@@ -100,7 +100,7 @@ export function MemorySourceDetail({
         <div className="source-detail-meta">
           <span>{source.category}</span>
           <span>{new Date(source.modifiedAt).toLocaleString(locale)}</span>
-          <span>{source.chunkCount} chunk</span>
+          <span>{source.chunkCount} {t('frammenti')}</span>
           {source.title && <span>{source.title}</span>}
         </div>
         {isCoreFile && (

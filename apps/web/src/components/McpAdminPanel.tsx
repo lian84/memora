@@ -22,6 +22,7 @@ export function McpAdminPanel() {
   const [message, setMessage] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<AccountForm>(EMPTY_FORM);
+  const [formOpen, setFormOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<McpAccount | null>(null);
   const [testing, setTesting] = useState(false);
   const [testMessage, setTestMessage] = useState<string | null>(null);
@@ -44,12 +45,14 @@ export function McpAdminPanel() {
   const startNew = () => {
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setFormOpen(true);
     setError(null);
     setMessage(null);
   };
 
   const startEdit = (account: McpAccount) => {
     setEditingId(account.id);
+    setFormOpen(true);
     setForm({
       serverId: account.serverId,
       label: account.label,
@@ -78,6 +81,7 @@ export function McpAdminPanel() {
       await load();
       setEditingId(null);
       setForm(EMPTY_FORM);
+      setFormOpen(false);
       setMessage(editingId ? t('Account aggiornato.') : t('Account globale creato.'));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -114,7 +118,7 @@ export function McpAdminPanel() {
         {t('Gli account globali sono disponibili per tutti i progetti. I token non vengono salvati qui: usa un riferimento env: o secret:.')}
       </div>
 
-      <div className="mcp-admin-layout">
+      <div className={`mcp-admin-layout${formOpen ? '' : ' is-list-only'}`}>
         <section className="admin-card">
           <div className="admin-card-heading">
             <div>
@@ -139,7 +143,7 @@ export function McpAdminPanel() {
           </div>
         </section>
 
-        <section className="admin-card">
+        {formOpen && <section className="admin-card">
           <h3>{editingId ? t('Modifica account globale') : t('Nuovo account globale')}</h3>
           <label className="admin-label">{t('Server')}
             <select value={form.serverId} onChange={event => setForm(current => ({ ...current, serverId: event.target.value as McpServerId }))} disabled={Boolean(editingId)}>
@@ -165,10 +169,10 @@ export function McpAdminPanel() {
           <div className="admin-actions">
             <button type="button" className="admin-primary" onClick={() => void save()} disabled={saving}>{saving ? t('Salvo…') : t('Salva account')}</button>
             <button type="button" onClick={() => { setTesting(true); setTestMessage(null); setError(null); void testMcpAccount({ serverId: form.serverId, ...(form.token.trim() ? { token: form.token.trim() } : editingId ? { accountId: editingId } : {}) }).then(() => setTestMessage(t('Connessione riuscita.'))).catch((err) => setError(err instanceof Error ? err.message : String(err))).finally(() => setTesting(false)); }} disabled={testing || saving || (!form.token.trim() && !editingId)}>{testing ? t('Testo…') : t('Testa connessione')}</button>
-            {editingId && <button type="button" onClick={startNew}>{t('Annulla')}</button>}
+            <button type="button" onClick={() => { setFormOpen(false); setEditingId(null); setForm(EMPTY_FORM); }}>{t('Annulla')}</button>
           </div>
           {testMessage && <div role="status" className="admin-alert is-success">{testMessage}</div>}
-        </section>
+        </section>}
       </div>
 
       {projects.length > 0 && (

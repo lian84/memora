@@ -93,9 +93,13 @@ export function SecondBrainPage({ projects, refreshKey = 0, initialScope = 'all'
     <section className="second-brain-page" aria-label={t('Second Brain')}>
       <header className="second-brain-page-header">
         <div>
-          <span className="admin-eyebrow">{t('Memoria personale')}</span>
-          <h2>{t('Second Brain')}</h2>
+          <h2>{t('Le tue memorie')}</h2>
           <p>{t('Tutte le memorie e le fonti indicizzate, globali e di progetto. Puoi modificare il Markdown direttamente da qui.')}</p>
+          <div className="second-brain-page-stats">
+            <span><strong>{sources.length}</strong>{t('Fonti')}</span>
+            <span><strong>{sources.filter(source => !source.projectId).length}</strong>{t('Globali')}</span>
+            <span><strong>{sources.filter(source => source.projectId).length}</strong>{t('Di progetto')}</span>
+          </div>
         </div>
         {onClose && <button type="button" className="admin-close" onClick={onClose}>{t('Torna alla chat')}</button>}
       </header>
@@ -117,13 +121,16 @@ export function SecondBrainPage({ projects, refreshKey = 0, initialScope = 'all'
       ) : (
         <>
           <div className="second-brain-page-toolbar">
-            <input
-              type="search"
-              value={query}
-              onChange={event => setQuery(event.target.value)}
-              placeholder={t('Cerca per file, titolo o categoria…')}
-              aria-label={t('Cerca nella memoria')}
-            />
+            <div className="second-brain-search-wrap">
+              <input
+                type="search"
+                value={query}
+                onChange={event => setQuery(event.target.value)}
+                placeholder={t('Cerca per file, titolo o categoria…')}
+                aria-label={t('Cerca nella memoria')}
+              />
+              {query && <button type="button" className="second-brain-search-clear" aria-label={t('Cancella ricerca')} onClick={() => setQuery('')}>×</button>}
+            </div>
             <select value={scope} onChange={event => setScope(event.target.value)} aria-label={t('Filtro memoria')}>
               <option value="all">{t('Tutte le memorie')}</option>
               <option value="global">{t('Solo globale')}</option>
@@ -142,7 +149,7 @@ export function SecondBrainPage({ projects, refreshKey = 0, initialScope = 'all'
                   <strong>{source.title ?? source.relativePath}</strong>
                   <small>{scopeLabel(source)} · {source.relativePath}</small>
                 </span>
-                <span className="second-brain-page-source-meta">{source.chunkCount} chunk · {new Date(source.modifiedAt).toLocaleDateString(language === 'it' ? 'it-IT' : language === 'fr' ? 'fr-FR' : 'en-GB')}</span>
+                <span className="second-brain-page-source-meta">{source.chunkCount} {t('frammenti')} · {new Date(source.modifiedAt).toLocaleDateString(language === 'it' ? 'it-IT' : language === 'fr' ? 'fr-FR' : 'en-GB')}</span>
               </button>
             ))}
           </div>

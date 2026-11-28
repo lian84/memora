@@ -223,7 +223,7 @@ export function BackupAdminPanel() {
             <div className="backup-stat"><span>{t('Cartella locale')}</span><code>{status.localDir}</code></div>
             <div className="backup-stat"><span>{t('Password')}</span><strong>{status.passwordConfigured ? t('Configurata') : t('Da configurare')}</strong></div>
             <div className="backup-stat"><span>{t('Ultimo backup')}</span><strong>{status.lastBackup ? new Date(status.lastBackup.createdAt).toLocaleString() : t('Nessuno')}</strong></div>
-            <div className="backup-stat"><span>{t('Prossimo automatico')}</span><strong>{status.nextRunAt ? new Date(status.nextRunAt).toLocaleString() : t('Disattivato')}</strong></div>
+            <div className="backup-stat"><span>{t('Prossimo backup automatico')}</span><strong>{status.nextRunAt ? new Date(status.nextRunAt).toLocaleString() : t('Disattivato')}</strong></div>
           </div>
         )}
         {status && !status.passwordConfigured && <div className="admin-inline-warning">{t('Configura la password del backup prima di creare un archivio.')}</div>}

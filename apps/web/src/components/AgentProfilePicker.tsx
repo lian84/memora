@@ -51,6 +51,17 @@ export function AgentProfilePicker({ profiles, selected, saving = false, error =
           </button>
         ))}
       </div>
+      <label className="agent-picker-mobile">
+        <span>{t('Scegli un agente')}</span>
+        <select
+          value={selected?.id ?? ''}
+          disabled={saving}
+          onChange={event => onSelect(event.target.value || null)}
+        >
+          <option value="">{t('Memo base')}</option>
+          {profiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
+        </select>
+      </label>
       {error && <p className="agent-picker-error" role="alert">{error}</p>}
     </section>
   );

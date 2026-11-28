@@ -417,6 +417,15 @@ function ModelField({ role, provider, value, reasoningLevel, state, settings, on
   );
 }
 
+function AdminCloseButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="admin-close admin-close-compact" onClick={onClick} aria-label={label}>
+      <span className="admin-close-label">{label}</span>
+      <svg className="admin-close-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+    </button>
+  );
+}
+
 export function AdminSettingsView({
   settings,
   status,
@@ -475,7 +484,7 @@ export function AdminSettingsView({
           <h2>{t('Impostazioni')}</h2>
           <p>{t('Configurazione runtime persistente. Le API key sono nel secret store locale e non vengono mai restituite.')}</p>
         </div>
-        <button type="button" className="admin-close" onClick={onClose}>{t('Torna alla chat')}</button>
+        <AdminCloseButton label={t('Torna alla chat')} onClick={onClose} />
       </div>
 
       {error && <div role="alert" className="admin-alert is-error">{error}</div>}
@@ -494,15 +503,26 @@ export function AdminSettingsView({
             type="button"
             aria-current={activePage === id ? 'page' : undefined}
             className={activePage === id ? 'is-active' : ''}
-            onClick={() => {
-              setActivePage(id);
-              document.getElementById('admin-pages-nav')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }}
+            onClick={() => setActivePage(id)}
           >
             {t(label)}
           </button>
         ))}
       </nav>
+
+      <label className="admin-mobile-nav">
+        <span>{t('Pagine impostazioni')}</span>
+        <select
+          aria-label={t('Pagine impostazioni')}
+          value={activePage}
+          onChange={event => {
+            setActivePage(event.target.value);
+            document.querySelector('.admin-settings')?.scrollTo({ top: 0 });
+          }}
+        >
+          {groups.map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
+        </select>
+      </label>
 
       <div className="admin-content">
 
@@ -621,22 +641,22 @@ export function AdminSettingsView({
         <FieldLock field={field('memory', 'searchMode')} />
         {semanticUnavailable && <div className="admin-inline-warning">{t('Semantic/Hybrid richiede un modello embedding locale disponibile; senza di esso il runtime usa Lexical.')}</div>}
         <div className="admin-grid-2">
-          <label className="admin-label">{t('Top K')}
+          <label className="admin-label">{t('Risultati massimi (Top K)')}
             <input type="number" min={1} max={50} value={draft.memory.topK} disabled={disabled('memory', 'topK')} onChange={(event) => onDraftChange('memory', 'topK', Number(event.target.value))} />
             <FieldLock field={field('memory', 'topK')} />
           </label>
-          <label className="admin-label">{t('Max characters')}
+          <label className="admin-label">{t('Caratteri massimi')}
             <input type="number" min={500} max={50000} value={draft.memory.maxChars} disabled={disabled('memory', 'maxChars')} onChange={(event) => onDraftChange('memory', 'maxChars', Number(event.target.value))} />
             <FieldLock field={field('memory', 'maxChars')} />
           </label>
-          <label className="admin-label">{t('Token budget (stimati)')}
+          <label className="admin-label">{t('Budget token stimato')}
             <input type="number" min={50} max={50000} value={draft.memory.maxTokens} disabled={disabled('memory', 'maxTokens')} onChange={(event) => onDraftChange('memory', 'maxTokens', Number(event.target.value))} />
             <small>{t('Limite del contesto dopo filtri e diversità. Stima: caratteri / 4.')}</small>
             <FieldLock field={field('memory', 'maxTokens')} />
           </label>
           <label className="admin-label">{t('Diversità:')} {draft.memory.diversity.toFixed(2)}
             <input type="range" min={0} max={1} step={0.05} value={draft.memory.diversity} disabled={disabled('memory', 'diversity')} onChange={(event) => onDraftChange('memory', 'diversity', Number(event.target.value))} />
-            <small>{t('Penalizza chunk ridondanti. 0 = disabilitata.')}</small>
+            <small>{t('Penalizza frammenti ridondanti. 0 = disabilitata.')}</small>
             <FieldLock field={field('memory', 'diversity')} />
           </label>
         </div>
@@ -795,14 +815,14 @@ export function AdminSettingsView({
           <div><span>Uptime</span><strong>{status ? `${status.uptimeSeconds}s` : '—'}</strong></div>
           <div><span>Data dir</span><strong title={status?.dataDir}>{status?.dataDir ?? '—'}</strong></div>
           <div><span>{t('Retrieval effettivo')}</span><strong>{status?.memory.effectiveMode ?? '—'}</strong></div>
-          <div><span>{t('Token budget / diversità')}</span><strong>{status ? `${status.memory.maxTokens} / ${status.memory.diversity.toFixed(2)}` : '—'}</strong></div>
+          <div><span>{t('Budget token / diversità')}</span><strong>{status ? `${status.memory.maxTokens} / ${status.memory.diversity.toFixed(2)}` : '—'}</strong></div>
           <div><span>{t('Chat attuale')}</span><strong>{status ? `${PROVIDER_LABELS[status.chat.provider]} / ${status.chat.model}` : '—'}</strong></div>
           <div><span>{t('Chat credential')}</span><strong>{status ? (status.chat.credential.configured ? t('configurata') : t('mancante')) : '—'}</strong></div>
           <div><span>{t('Turni simultanei')}</span><strong>{status?.chat.maxConcurrentTurns ?? '—'}</strong></div>
           <div><span>Curator</span><strong>{status ? `${PROVIDER_LABELS[status.curator.provider]} / ${status.curator.model || '—'}` : '—'}</strong></div>
           <div><span>{t('Curator credential')}</span><strong>{status ? (status.curator.credential.configured ? t('configurata') : t('mancante')) : '—'}</strong></div>
           <div><span>{t('Curator queue')}</span><strong>{status ? `${status.curator.queueLength ?? 0} ${t('in coda')} · ${status.curator.queueFailed} ${t('falliti')} · ${status.curator.queueAttempts} ${t('tentativi')}` : '—'}</strong></div>
-          <div><span>{t('Sources / chunks')}</span><strong>{status ? `${status.secondBrain.sourceCount} / ${status.secondBrain.chunkCount}` : '—'}</strong></div>
+          <div><span>{t('Fonti / frammenti')}</span><strong>{status ? `${status.secondBrain.sourceCount} / ${status.secondBrain.chunkCount}` : '—'}</strong></div>
           <div><span>{t('Vectors')}</span><strong>{status?.secondBrain.vectorCount ?? '—'}</strong></div>
         </div>
         <p className="admin-security-note">{t('Non esporre Memora pubblicamente senza autenticazione. Le API amministrative sono centralizzate sotto')} <code>/api/admin/*</code>.</p>
@@ -816,7 +836,7 @@ export function AdminSettingsView({
       </div>
 
       {['general', 'models', 'memory'].includes(activePage) && <div className="admin-savebar">
-        <span>{hasChanges ? t('Modifiche non salvate') : t('Nessuna modifica non salvata')} · {t('I valori gestiti dall’ambiente non vengono inviati.')}</span>
+        <span>{hasChanges ? t('Modifiche non salvate') : t('Nessuna modifica da salvare.')} · {t('I valori gestiti dall’ambiente non vengono inviati.')}</span>
         <div className="admin-savebar-actions">
           <button type="button" onClick={onResetDraft} disabled={saving || !hasChanges}>{t('Annulla')}</button>
           <button type="button" className="admin-primary" onClick={onSave} disabled={saving}>{saving ? t('Salvo…') : t('Salva impostazioni')}</button>
@@ -1054,7 +1074,7 @@ export function AdminSettings({ onClose }: { onClose: () => void }) {
   if (!settings || !draft) {
     return (
       <section className="admin-settings">
-        <div className="admin-settings-header"><div><h2>{t('Impostazioni')}</h2><p>{t('Caricamento configurazione…')}</p></div><button type="button" className="admin-close" onClick={onClose}>{t('Torna alla chat')}</button></div>
+        <div className="admin-settings-header"><div><h2>{t('Impostazioni')}</h2><p>{t('Caricamento configurazione…')}</p></div><AdminCloseButton label={t('Torna alla chat')} onClick={onClose} /></div>
         {error && <div role="alert" className="admin-alert is-error">{error}</div>}
       </section>
     );

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { AGENT_COLOR_PALETTE, isAgentColor, type AgentProfileSummary, type AgentSkillDetail, type ProjectIcon } from '@memora/shared';
 import { createAgentProfile, deleteAgentProfile, deleteAgentSkill, getAgentProfileDetail, listAgentProfiles, saveAgentSkill, updateAgentProfile } from '../lib/api';
@@ -44,7 +44,14 @@ export function AgentsAdminPanel() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const editorRef = useRef<HTMLElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!editorOpen || !window.matchMedia('(max-width: 900px)').matches) return;
+    const timer = window.setTimeout(() => editorRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 0);
+    return () => window.clearTimeout(timer);
+  }, [editorOpen, editingId]);
   const [form, setForm] = useState<ProfileForm>(EMPTY_PROFILE);
   const [colorInput, setColorInput] = useState(EMPTY_PROFILE.color);
   const [skills, setSkills] = useState<AgentSkillDetail[]>([]);
@@ -284,7 +291,7 @@ export function AgentsAdminPanel() {
           </div>
         </section>
 
-        <section className="agents-admin-editor" aria-label={t('Editor agente')}>
+        <section ref={editorRef} className="agents-admin-editor" aria-label={t('Editor agente')}>
           {!editorOpen && (
             <div className="agents-admin-placeholder">
               <AppIcon name="lightbulb" size={24} />
@@ -355,7 +362,7 @@ export function AgentsAdminPanel() {
                 </div>
               </div>
               <label className="admin-label">{t('Icona')}
-                <IconPicker value={form.icon} onChange={icon => updateForm('icon', icon)} />
+                <IconPicker value={form.icon} onChange={icon => updateForm('icon', icon)} compact />
               </label>
               <label className="admin-label">{t('Prompt del profilo')}
                 <textarea rows={11} value={form.prompt} onChange={event => updateForm('prompt', event.target.value)} spellCheck={false} />

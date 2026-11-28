@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import type { ChatAttachment, SessionAgentInfo } from '@memora/shared';
 import { AppIcon } from './AppIcon';
 import { useI18n } from '../i18n';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 interface ComposerProps {
   onSend: (text: string) => void;
@@ -28,6 +29,7 @@ interface ComposerProps {
 
 export function Composer({ onSend, onQueue, onAbort, disabled = false, isStreaming = false, focusKey = null, attachments = [], onFilesSelected, onRemoveAttachment, attachmentBusy = false, attachmentError = null, webEnabled = false, webAvailable = false, onToggleWeb, telegramShareActive = false, onTelegramShare, agent = null, agentSaving = false }: ComposerProps) {
   const { t } = useI18n();
+  const compactComposer = useMediaQuery('(max-width: 640px)');
   const [text, setText] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -40,11 +42,11 @@ export function Composer({ onSend, onQueue, onAbort, disabled = false, isStreami
   useEffect(() => {
     const element = textareaRef.current;
     if (!element) return;
-    const maxHeight = 180;
+    const maxHeight = compactComposer ? 120 : 180;
     element.style.height = 'auto';
     element.style.height = `${Math.min(element.scrollHeight, maxHeight)}px`;
     element.style.overflowY = element.scrollHeight > maxHeight ? 'auto' : 'hidden';
-  }, [text]);
+  }, [text, compactComposer]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -145,7 +147,7 @@ export function Composer({ onSend, onQueue, onAbort, disabled = false, isStreami
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder={t('Scrivi un messaggio… (Invio per inviare, Shift+Invio per andare a capo)')}
+        placeholder={compactComposer ? t('Messaggio…') : t('Scrivi un messaggio… (Invio per inviare, Shift+Invio per andare a capo)')}
         disabled={disabled || (isStreaming && !onQueue) || attachmentBusy}
         rows={1}
       />

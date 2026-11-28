@@ -139,7 +139,7 @@ describe('AdminSettings UI', () => {
 
   test('espone token budget, diversità e la navigazione tra sezioni', () => {
     const markup = renderToStaticMarkup(<AdminSettingsView {...baseProps} />);
-    expect(markup).toContain('Token budget (stimati)');
+    expect(markup).toContain('Budget token stimato');
     expect(markup).toContain('Diversità:');
     expect(markup).toContain('Pagine impostazioni');
     expect(markup).toContain('admin-page-appearance');
@@ -148,6 +148,7 @@ describe('AdminSettings UI', () => {
     expect(markup).toContain('admin-page-system');
     expect(markup).toContain('Osservabilità');
     expect(markup).toContain('admin-side-nav');
+    expect(markup).toContain('admin-mobile-nav');
     expect(markup).toContain('data-page="general"');
     expect(markup).toContain('Modelli');
     expect(markup).toContain('Integrazioni');
@@ -163,7 +164,7 @@ describe('AdminSettings UI', () => {
     expect(markup).toContain('Test connessione');
     expect(markup).toContain('Modello chat predefinito');
     expect(markup).toContain('Livello reasoning');
-    expect((markup.match(/type="password"/g) ?? []).length).toBe(5); // 2 provider keys + 2 backup password fields + Mega password
+    expect((markup.match(/type="password"/g) ?? []).length).toBe(4); // 2 provider keys + 2 backup password fields; MCP form is closed
     expect(markup).toContain('Usa la stessa chiave già associata a OpenRouter');
   });
 
@@ -178,7 +179,7 @@ describe('AdminSettings UI', () => {
       },
     };
     const markup = renderToStaticMarkup(<AdminSettingsView {...baseProps} settings={data} draft={settingsValues(data)} providerUi={ui} />);
-    expect((markup.match(/type="password"/g) ?? []).length).toBe(6); // 3 provider keys + 2 backup password fields + Mega password
+    expect((markup.match(/type="password"/g) ?? []).length).toBe(5); // 3 provider keys + 2 backup password fields; MCP form is closed
     expect(markup).toContain('API key OpenCode Go');
   });
 

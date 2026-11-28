@@ -6,6 +6,7 @@ import { ReasoningSelector } from './components/ReasoningSelector';
 import { SecondBrainPage } from './components/SecondBrainPage';
 import { ChatMemoryPanel } from './components/ChatMemoryPanel';
 import { AdminSettings } from './components/AdminSettings';
+import { useMediaQuery } from './hooks/useMediaQuery';
 import { AutomationsPage } from './components/AutomationsPage';
 import { ProjectSettings } from './components/ProjectSettings';
 import { NewProjectDialog } from './components/NewProjectDialog';
@@ -120,6 +121,7 @@ export default function App() {
   const appearance = useAppearance();
   const { logout } = useAuth();
   const { t } = useI18n();
+  const compactChatControls = useMediaQuery('(max-width: 640px)');
 
   useEffect(() => { initAppearance(); }, []);
 
@@ -625,6 +627,29 @@ export default function App() {
     });
   }, []);
 
+  const chatModelControls = (
+    <>
+      <ModelSelector
+        sessionId={selectedSessionId}
+        currentModelId={selectedModelId}
+        provider={selectedProvider}
+        onModelChange={(modelId) => {
+          explicitModelSelection.current = true;
+          setSelectedModelId(modelId);
+          saveStoredModelSelection({ modelId, provider: selectedProvider, reasoningLevel: selectedReasoningLevel });
+        }}
+      />
+      <ReasoningSelector
+        value={selectedReasoningLevel}
+        onChange={(level) => {
+          setSelectedReasoningLevel(level);
+          if (selectedSessionId) void setSessionReasoningLevel(selectedSessionId, level);
+          if (selectedModelId) saveStoredModelSelection({ modelId: selectedModelId, provider: selectedProvider, reasoningLevel: level });
+        }}
+      />
+    </>
+  );
+
   return (
     <div className={`app${appearance.sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
       <div
@@ -702,28 +727,17 @@ export default function App() {
 
           <div className="topbar-actions">
             {!adminOpen && !automationsOpen && !projectOpen && !secondBrainOpen && (
-              <>
-              <div className="chat-model-fields">
-                <ModelSelector
-                  sessionId={selectedSessionId}
-                  currentModelId={selectedModelId}
-                  provider={selectedProvider}
-                  onModelChange={(modelId) => {
-                    explicitModelSelection.current = true;
-                    setSelectedModelId(modelId);
-                    saveStoredModelSelection({ modelId, provider: selectedProvider, reasoningLevel: selectedReasoningLevel });
-                  }}
-                />
-                <ReasoningSelector
-                  value={selectedReasoningLevel}
-                  onChange={(level) => {
-                    setSelectedReasoningLevel(level);
-                    if (selectedSessionId) void setSessionReasoningLevel(selectedSessionId, level);
-                    if (selectedModelId) saveStoredModelSelection({ modelId: selectedModelId, provider: selectedProvider, reasoningLevel: level });
-                  }}
-                />
-              </div>
-              </>
+              compactChatControls ? (
+                <details className="chat-model-menu">
+                  <summary aria-label={t('Modello e reasoning')}>
+                    <span className="chat-model-menu-model">{selectedModelId ? selectedModelId.split('/').pop() : t('Modello')}</span>
+                    <span className="chat-model-menu-reasoning">{selectedReasoningLevel}</span>
+                  </summary>
+                  <div className="chat-model-menu-popover">{chatModelControls}</div>
+                </details>
+              ) : (
+                <div className="chat-model-fields">{chatModelControls}</div>
+              )
             )}
           </div>
         </header>

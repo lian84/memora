@@ -268,8 +268,7 @@ export function ProjectSettings({ project, onClose, onSaved, onSourcesChanged, o
     <section className="project-settings" aria-label={`${t('Progetto')} ${project.name}`}>
       <div className="project-settings-header">
         <div>
-          <span className="admin-eyebrow">{t('Progetto')}</span>
-          <h2>{project.name}</h2>
+          <h2>{t('Impostazioni progetto')}</h2>
           <p><code>{project.id}</code> · {project.status} · {project.source === 'legacy' ? 'legacy' : 'project.json'}</p>
         </div>
         <div className="project-header-actions">
@@ -298,7 +297,7 @@ export function ProjectSettings({ project, onClose, onSaved, onSourcesChanged, o
           </select>
         </label>
         <label className="admin-label">{t('Icona')}
-          <IconPicker value={icon} onChange={setIcon} />
+          <IconPicker value={icon} onChange={setIcon} compact />
         </label>
         <label className="admin-label">{t('Prompt di progetto')}
           <textarea rows={6} value={prompt} onChange={event => setPrompt(event.target.value)} />
@@ -374,7 +373,7 @@ export function ProjectSettings({ project, onClose, onSaved, onSourcesChanged, o
             {sources.map(item => (
               <button type="button" key={item.id} className={`project-source-item${source?.id === item.id ? ' is-selected' : ''}`} onClick={() => void openSource(item)}>
                 <strong>{item.relativePath}</strong>
-                <span>{item.chunkCount} chunk</span>
+                <span>{item.chunkCount} {t('frammenti')}</span>
               </button>
             ))}
           </div>

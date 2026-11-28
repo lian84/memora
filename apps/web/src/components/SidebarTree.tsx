@@ -84,10 +84,11 @@ export function SidebarTree({
 }: SidebarTreeProps) {
   const { t } = useI18n();
   const storedSections = useRef(readSet(SECTION_STATE_KEY));
+  const populatedSectionIds = new Set(projects.map(project => project.sectionId).filter((id): id is string => Boolean(id)));
   const storedProjects = useRef(readSet(PROJECT_STATE_KEY));
   const initialized = useRef(false);
   const knownSections = useRef<Set<string>>(new Set());
-  const [openSections, setOpenSections] = useState<Set<string>>(() => storedSections.current ?? new Set([UNASSIGNED_PROJECTS, ...sections.map(section => section.id)]));
+  const [openSections, setOpenSections] = useState<Set<string>>(() => storedSections.current ?? new Set([UNASSIGNED_PROJECTS, ...sections.filter(section => populatedSectionIds.has(section.id)).map(section => section.id)]));
   const [openProjects, setOpenProjects] = useState<Set<string>>(() => new Set([...(storedProjects.current ?? []), ...(selectedProjectId ? [selectedProjectId] : [])]));
 
   useEffect(() => {
@@ -96,19 +97,19 @@ export function SidebarTree({
     if (sections.length === 0 && projects.length === 0) return;
     if (!initialized.current) {
       initialized.current = true;
-      if (!storedSections.current) setOpenSections(new Set([UNASSIGNED_PROJECTS, ...sections.map(section => section.id)]));
+      if (!storedSections.current) setOpenSections(new Set([UNASSIGNED_PROJECTS, ...sections.filter(section => populatedSectionIds.has(section.id)).map(section => section.id)]));
       if (!storedProjects.current && selectedProjectId) setOpenProjects(new Set([selectedProjectId]));
       return;
     }
     if (addedSections.length > 0) {
       setOpenSections(current => {
         const next = new Set(current);
-        for (const section of addedSections) next.add(section.id);
+        for (const section of addedSections) if (populatedSectionIds.has(section.id)) next.add(section.id);
         persistSet(SECTION_STATE_KEY, next);
         return next;
       });
     }
-  }, [projects.length, sections, selectedProjectId]);
+  }, [projects, sections, selectedProjectId]);
 
   useEffect(() => {
     if (!selectedProjectId) return;

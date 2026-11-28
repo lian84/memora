@@ -11,6 +11,15 @@ All notable changes to Memora are documented here.
   the content area is narrow.
 - The automations workspace has a clearer header, compact cards, status and
   next-run details, an accessible enable switch and grouped actions.
+- Mobile chat now collapses model and reasoning into a compact menu, uses a
+  one-line message placeholder and replaces the agent chip strip with a native
+  selector.
+- Settings use a section selector on small screens, a compact close action and a
+  wider content area; the agent editor scrolls into view on mobile.
+- Project and agent icon pickers are compact, the MCP create form opens on
+  demand, and the Second Brain has source counters and a clear-search action.
+- Localized technical labels and copy, including fragment counts and the
+  settings save bar message.
 
 ## [0.2.1] - 2026-11-28
 
