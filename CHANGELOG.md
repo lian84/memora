@@ -12,8 +12,8 @@ All notable changes to Memora are documented here.
 - The automations workspace has a clearer header, compact cards, status and
   next-run details, an accessible enable switch and grouped actions.
 - Mobile chat now collapses model and reasoning into a compact menu, uses a
-  one-line message placeholder and replaces the agent chip strip with a native
-  selector.
+  one-line message placeholder, replaces the agent chip strip with a native
+  selector and moves composer actions below the full-width input.
 - Settings use a section selector on small screens, a compact close action and a
   wider content area; the agent editor scrolls into view on mobile.
 - Project and agent icon pickers are compact, the MCP create form opens on

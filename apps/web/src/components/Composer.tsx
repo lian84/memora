@@ -96,6 +96,7 @@ export function Composer({ onSend, onQueue, onAbort, disabled = false, isStreami
           event.target.value = '';
         }}
       />
+      <div className="composer-tools">
       {agent && (
         <span className="composer-agent" role="img" style={{ '--agent-color': agent.color } as CSSProperties} title={t('Chat con {name}', { name: agent.name })} aria-label={t('Chat con {name}', { name: agent.name })}>
           <AppIcon name={agent.icon} size={18} />
@@ -141,6 +142,7 @@ export function Composer({ onSend, onQueue, onAbort, disabled = false, isStreami
           </svg>
         </button>
       )}
+      </div>
       <textarea
         ref={textareaRef}
         className="composer-input"
