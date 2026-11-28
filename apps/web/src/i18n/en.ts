@@ -1136,4 +1136,13 @@ export const en: Record<string, string> = {
   'Cancella ricerca': 'Clear search',
   'Messaggio…': 'Message…',
   'Le tue memorie': 'Your memories',
+  'App': 'App',
+  'Installa Memora': 'Install Memora',
+  'Aggiungi Memora alla schermata Home per aprirla come un’app, senza la barra del browser.': 'Add Memora to your Home screen to open it like an app, without the browser bar.',
+  'Installa app': 'Install app',
+  'Installazione…': 'Installing…',
+  'Memora è stata aggiunta alla schermata Home.': 'Memora was added to your Home screen.',
+  'Installazione annullata.': 'Installation cancelled.',
+  'Su iPhone/iPad: Condividi → Aggiungi alla schermata Home.': 'On iPhone/iPad: Share → Add to Home Screen.',
+  'Apri il menu del browser e scegli “Installa app” oppure “Aggiungi alla schermata Home”.': 'Open the browser menu and choose “Install app” or “Add to Home screen”.',
 };

@@ -10,3 +10,13 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <I18nProvider><AuthGate><App /></AuthGate></I18nProvider>
   </React.StrictMode>,
 );
+
+// In produzione registra il service worker PWA. In development non va attivato
+// per evitare cache di bundle e HMR non aggiornati.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(error => {
+      console.warn('[memora] Service worker non registrato:', error);
+    });
+  });
+}

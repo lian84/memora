@@ -27,6 +27,7 @@ import {
 } from '../lib/api';
 import { ModelCombobox, filterModels } from './ModelCombobox';
 import { AppearanceSettings } from './AppearanceSettings';
+import { PwaInstallPanel } from './PwaInstallPanel';
 import { AgentsAdminPanel } from './AgentsAdminPanel';
 import { McpAdminPanel } from './McpAdminPanel';
 import { TelegramAdminPanel } from './TelegramAdminPanel';
@@ -532,6 +533,7 @@ export function AdminSettingsView({
       </div>
 
       <div id="admin-page-general" className="admin-page" hidden={activePage !== 'general'}>
+      <PwaInstallPanel />
       <section id="admin-section-general" className="admin-card">
         <h3>{t('Generale')}</h3>
         <p className="admin-card-description">{t('Nessun preset viene applicato senza anteprima e conferma.')}</p>

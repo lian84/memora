@@ -153,6 +153,7 @@ Vedi [Installazione, ripristino e aggiornamento](docs/INSTALL.it.md).
 - [Esportazione dati](docs/EXPORT.it.md)
 - [Aggiornamenti](docs/UPDATES.it.md)
 - [Note di release v0.2.1](docs/RELEASE-0.2.1.it.md)
+- [Installa Memora come app](docs/PWA.it.md)
 - [Rilasciare Memora](docs/RELEASING.it.md)
 - [Monitoraggio](docs/MONITORING.it.md)
 - [Ricerca web](docs/WEB-SEARCH.it.md)

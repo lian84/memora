@@ -24,11 +24,14 @@ export async function registerWebStatic(app: FastifyInstance, webDistDir: string
     index: ['index.html'],
     cacheControl: false,
     setHeaders(response, filePath) {
-      if (path.basename(filePath) === 'index.html') {
+      const name = path.basename(filePath);
+      const noCache = name === 'index.html' || name === 'sw.js' || name === 'site.webmanifest' || name === 'offline.html';
+      if (noCache) {
         response.header('Cache-Control', 'no-cache');
       } else {
         response.header('Cache-Control', 'public, max-age=31536000, immutable');
       }
+      if (name === 'sw.js') response.header('Service-Worker-Allowed', '/');
     },
   });
 

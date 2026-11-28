@@ -1,12 +1,18 @@
 {
+  "id": "/",
   "name": "Memora",
   "short_name": "Memora",
   "description": "Self-hosted, file-first personal AI assistant built on Pi.",
+  "lang": "it",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone"],
+  "orientation": "any",
   "background_color": "#f8fafc",
   "theme_color": "#0b1220",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/brand/icon-192.png",

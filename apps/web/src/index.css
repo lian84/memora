@@ -2156,3 +2156,17 @@ html[data-theme="dark"] .brand-logo-dark { display: block; }
   .composer-actions .send-button,
   .composer-actions .stop-button { height: 42px; padding: 0 12px; border-radius: 11px; }
 }
+
+/* PWA install card */
+.pwa-install-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.pwa-install-copy { min-width: 0; }
+.pwa-install-copy h3 { margin: 3px 0 5px; }
+.pwa-install-copy p { max-width: 620px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.pwa-install-action { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+.pwa-install-action .admin-primary { height: 32px; padding: 0 12px; border: 1px solid var(--accent); border-radius: 7px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.pwa-install-action .admin-primary:hover:not(:disabled) { border-color: var(--accent-strong); background: var(--accent-strong); }
+.pwa-install-action .admin-primary:disabled { cursor: wait; opacity: .6; }
+@media (max-width: 640px) {
+  .pwa-install-card { flex-direction: column; gap: 10px; }
+  .pwa-install-action { align-items: flex-start; }
+}

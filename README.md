@@ -154,6 +154,7 @@ See [Install, restore and update](docs/INSTALL.md).
 - [Readable export](docs/EXPORT.md)
 - [Updates](docs/UPDATES.md)
 - [Release notes v0.2.1](docs/RELEASE-0.2.1.md)
+- [Install Memora as an app](docs/PWA.md)
 - [Releasing](docs/RELEASING.md)
 - [Monitoring](docs/MONITORING.md)
 - [Web search](docs/WEB-SEARCH.md)

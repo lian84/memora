@@ -4,6 +4,12 @@ All notable changes to Memora are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Installable PWA support: complete web manifest, production service worker,
+  offline fallback, iOS home-screen metadata and an install action in settings.
+  API and authenticated responses are never cached.
+
 ### Changed
 
 - Settings navigation now uses compact buttons and the agent editor receives

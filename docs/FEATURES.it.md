@@ -148,6 +148,7 @@ Ultimo aggiornamento: 2026-11-26.
 - [x] Focus visibile, dialoghi accessibili, `aria-*` per tab e pannelli.
 - [x] Anteprime HTML/SVG sempre sandboxed e senza JavaScript.
 - [x] Logo dell’agente per tema chiaro/scuro, favicon, icone Apple/PWA e avatar dell’agente.
+- [x] PWA installabile con manifest, service worker, fallback offline e metadata iOS.
 
 ## 8. Amministrazione e sicurezza
 

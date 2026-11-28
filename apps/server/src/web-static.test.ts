@@ -15,6 +15,9 @@ async function fixture() {
   dirs.push(dir);
   await fs.mkdir(path.join(dir, 'assets'), { recursive: true });
   await fs.writeFile(path.join(dir, 'index.html'), '<html><body>old</body></html>');
+  await fs.writeFile(path.join(dir, 'site.webmanifest'), '{"name":"Memora"}');
+  await fs.writeFile(path.join(dir, 'sw.js'), 'self.addEventListener("install", () => undefined);');
+  await fs.writeFile(path.join(dir, 'offline.html'), '<html>offline</html>');
   await fs.writeFile(path.join(dir, 'assets', 'old.js'), 'console.log("old")');
   const app = fastify();
   await registerWebStatic(app, dir);
@@ -40,6 +43,23 @@ describe('production web static', () => {
     expect(response.statusCode).toBe(200);
     expect(response.body).toContain('new');
     expect(response.headers['cache-control']).toBe('no-cache');
+    await app.close();
+  });
+
+  it('serve manifest, service worker e fallback offline senza cache immutable', async () => {
+    const { app } = await fixture();
+    const manifest = await app.inject({ method: 'GET', url: '/site.webmanifest' });
+    expect(manifest.statusCode).toBe(200);
+    expect(manifest.headers['cache-control']).toBe('no-cache');
+    expect(manifest.headers['content-type']).toContain('manifest');
+    const worker = await app.inject({ method: 'GET', url: '/sw.js' });
+    expect(worker.statusCode).toBe(200);
+    expect(worker.headers['cache-control']).toBe('no-cache');
+    expect(worker.headers['service-worker-allowed']).toBe('/');
+    expect(worker.headers['content-type']).toContain('javascript');
+    const offline = await app.inject({ method: 'GET', url: '/offline.html' });
+    expect(offline.statusCode).toBe(200);
+    expect(offline.headers['cache-control']).toBe('no-cache');
     await app.close();
   });
 
