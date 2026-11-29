@@ -17,7 +17,7 @@ tailnet.
 - Credenziali di Memora; l’accesso al tailnet non sostituisce l’autenticazione
   dell’app.
 
-L’installer Memora propone l’installazione opzionale di Tailscale. Se abilitata, installa il pacchetto e abilita `tailscaled`, ma non accede né configura il tailnet. Servono comunque `tailscale up`, MagicDNS/HTTPS e il permesso operator descritto sopra.
+L’installer Memora propone l’installazione opzionale di Tailscale. Se abilitata, installa il pacchetto e abilita `tailscaled`. Le installazioni interattive possono eseguire subito `tailscale up --operator=<utente-del-servizio-memora>`; quelle automatiche possono fornire `MEMORA_TAILSCALE_AUTH_KEY`. MagicDNS/HTTPS e i passaggi nella console richiedono comunque il proprietario dell’account.
 
 ## Dal pannello amministrativo
 

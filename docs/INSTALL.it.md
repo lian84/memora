@@ -53,15 +53,19 @@ opzionale. Rispondi no se non ti serve. Per un’installazione non interattiva:
 MEMORA_INSTALL_TAILSCALE=1 sudo -E ./install.sh
 ```
 
-Tailscale viene installato e `tailscaled` viene abilitato, ma nessun account viene
-configurato automaticamente. Completa poi con:
+Tailscale viene installato e `tailscaled` viene abilitato. Durante
+un’installazione interattiva puoi autorizzarlo subito: l’installer esegue
+`tailscale up --operator=<utente-del-servizio-memora>` e mostra il link di
+autenticazione. Il permesso operator viene applicato nello stesso passaggio.
+
+Per il provisioning completamente automatico, passa una auth key Tailscale
+tramite ambiente (non viene scritta nella configurazione di Memora):
 
 ```bash
-sudo tailscale up
-sudo tailscale set --operator=<utente-del-servizio-memora>
+sudo -E MEMORA_INSTALL_TAILSCALE=1 MEMORA_TAILSCALE_AUTH_KEY=tskey-... ./install.sh
 ```
 
-Poi abilita MagicDNS/HTTPS nella console Tailscale e apri
+Dopo il login abilita MagicDNS/HTTPS nella console Tailscale e apri
 **Amministrazione → Sistema → Accesso remoto con Tailscale**.
 
 L’installer chiede se ripristinare un backup o importare un export leggibile.

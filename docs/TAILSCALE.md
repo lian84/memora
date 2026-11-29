@@ -15,7 +15,7 @@ Tailscale client provides an HTTPS URL available only inside your tailnet.
 - Tailscale installed and logged in on the client device, in the same tailnet.
 - Memora login credentials; tailnet access does not replace Memora authentication.
 
-The Memora installer offers an optional Tailscale installation. If enabled, it installs the package and enables `tailscaled`, but does not log in or configure the tailnet. You still need `tailscale up`, MagicDNS/HTTPS and the operator permission above.
+The Memora installer offers an optional Tailscale installation. If enabled, it installs the package and enables `tailscaled`. Interactive installs can run `tailscale up --operator=<memora-service-user>` immediately; unattended installs can provide `MEMORA_TAILSCALE_AUTH_KEY`. MagicDNS/HTTPS and the admin-console steps still require the account owner.
 
 ## From the admin panel
 

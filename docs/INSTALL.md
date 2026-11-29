@@ -53,15 +53,19 @@ access. Answer no if you do not need it. For a non-interactive installation use:
 MEMORA_INSTALL_TAILSCALE=1 sudo -E ./install.sh
 ```
 
-Tailscale is installed and `tailscaled` is enabled, but no account is configured
-automatically. Complete the setup later with:
+Tailscale is installed and `tailscaled` is enabled. During an interactive
+installation you can authorize it immediately: the installer runs
+`tailscale up --operator=<memora-service-user>` and shows the authentication
+link. The operator permission is applied in the same step.
+
+For fully unattended provisioning, provide a Tailscale auth key through the
+environment (it is not written to the Memora configuration):
 
 ```bash
-sudo tailscale up
-sudo tailscale set --operator=<memora-service-user>
+sudo -E MEMORA_INSTALL_TAILSCALE=1 MEMORA_TAILSCALE_AUTH_KEY=tskey-... ./install.sh
 ```
 
-Then enable MagicDNS/HTTPS in the Tailscale admin console and open
+After login, enable MagicDNS/HTTPS in the Tailscale admin console and open
 **Administration → System → Remote access with Tailscale**.
 
 The installer asks whether to restore a backup or import a readable export. For

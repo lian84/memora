@@ -6,9 +6,9 @@ All notable changes to Memora are documented here.
 
 ### Added
 
-- The Debian installer offers an optional Tailscale installation
-  (`MEMORA_INSTALL_TAILSCALE=1` for non-interactive installs), enables
-  `tailscaled` and leaves account/MagicDNS/HTTPS setup to the administrator.
+- The Debian installer offers an optional Tailscale installation, runs
+  interactive login with operator permission, accepts an auth key for unattended
+  provisioning, and leaves MagicDNS/HTTPS setup to the account owner.
 
 ## [0.3.0] - 2026-11-29
 

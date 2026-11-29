@@ -25,6 +25,8 @@ MEMORA_RESTORE_FILE="${MEMORA_RESTORE_FILE:-}"
 MEMORA_IMPORT_FILE="${MEMORA_IMPORT_FILE:-}"
 MEMORA_VERSION="${MEMORA_VERSION:-$(git -C "$SOURCE_DIR" describe --tags --always 2>/dev/null || echo 0.0.0)}"
 MEMORA_INSTALL_TAILSCALE="${MEMORA_INSTALL_TAILSCALE:-}"
+MEMORA_TAILSCALE_AUTH_KEY="${MEMORA_TAILSCALE_AUTH_KEY:-}"
+TAILSCALE_INSTALLED=0
 
 systemctl stop memora.service >/dev/null 2>&1 || true
 
@@ -116,8 +118,7 @@ case "${MEMORA_INSTALL_TAILSCALE:-false}" in
       echo "Tailscale non risulta installato dopo il setup."
       exit 1
     fi
-    echo "Tailscale installato. Per configurarlo esegui: sudo tailscale up"
-    echo "Per abilitare l'attivazione dal pannello: sudo tailscale set --operator=$MEMORA_USER"
+    TAILSCALE_INSTALLED=1
     ;;
 esac
 
@@ -148,6 +149,35 @@ if ! id -u "$MEMORA_USER" >/dev/null 2>&1; then
 fi
 install -d -m 0700 -o "$MEMORA_USER" -g "$MEMORA_USER" "$MEMORA_DATA_DIR" "$MEMORA_BACKUP_DIR" "$MEMORA_EXPORT_DIR" "$MEMORA_DATA_DIR/tools"
 install -d -m 0750 -o root -g "$MEMORA_USER" "$MEMORA_CONFIG_DIR"
+
+if [[ "$TAILSCALE_INSTALLED" -eq 1 ]]; then
+  if [[ -n "$MEMORA_TAILSCALE_AUTH_KEY" ]]; then
+    echo "Connessione Tailscale con auth key…"
+    tailscale_auth_file="$(mktemp)"
+    chmod 0600 "$tailscale_auth_file"
+    printf '%s' "$MEMORA_TAILSCALE_AUTH_KEY" > "$tailscale_auth_file"
+    if ! tailscale up --auth-key="file:$tailscale_auth_file" --operator="$MEMORA_USER" --timeout=2m; then
+      echo "Accesso Tailscale non riuscito. Potrai configurarlo dal pannello o con: sudo tailscale up --operator=$MEMORA_USER"
+    fi
+    rm -f "$tailscale_auth_file"
+  elif [[ -t 0 ]]; then
+    read -r -p "Accedere ora a Tailscale? Verrà mostrato un link di autenticazione. [Y/n] " tailscale_login_reply
+    case "$tailscale_login_reply" in
+      n|N|no|NO) ;;
+      *)
+        echo "Apri il link mostrato da Tailscale per autorizzare questo server."
+        if ! tailscale up --operator="$MEMORA_USER" --timeout=10m; then
+          echo "Accesso Tailscale non riuscito o scaduto. Potrai riprovare con: sudo tailscale up --operator=$MEMORA_USER"
+        fi
+        ;;
+    esac
+  else
+    echo "Tailscale installato ma non connesso. Esegui: sudo tailscale up --operator=$MEMORA_USER"
+  fi
+  if tailscale status >/dev/null 2>&1; then
+    tailscale set --operator="$MEMORA_USER" >/dev/null 2>&1 || true
+  fi
+fi
 
 if [[ "$SOURCE_DIR" != "$MEMORA_HOME" ]]; then
   install -d -m 0750 -o "$MEMORA_USER" -g "$MEMORA_USER" "$MEMORA_HOME"
