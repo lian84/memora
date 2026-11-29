@@ -2,7 +2,7 @@
 
 All notable changes to Memora are documented here.
 
-## [Unreleased]
+## [0.3.0] - 2026-11-29
 
 ### Added
 
@@ -148,3 +148,5 @@ All notable changes to Memora are documented here.
 [0.2.0]: https://github.com/lian84/memora/releases/tag/v0.2.0
 
 [0.2.1]: https://github.com/lian84/memora/releases/tag/v0.2.1
+
+[0.3.0]: https://github.com/lian84/memora/releases/tag/v0.3.0
