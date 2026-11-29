@@ -15,6 +15,8 @@ export interface TailscaleRemoteStatus {
   serve: TailscaleServeInfo;
   port: number;
   command: string;
+  /** Utente di sistema che esegue Memora, utile per il comando operatore. */
+  serviceUser?: string;
   error?: string;
 }
 

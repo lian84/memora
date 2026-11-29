@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { userInfo } from 'node:os';
 import { promisify } from 'node:util';
 import type { TailscaleActivationResult, TailscaleRemoteStatus } from '@memora/shared';
 
@@ -42,6 +43,10 @@ export class TailscaleRemoteService {
     return `${this.options.bin} serve --bg --yes ${this.options.port}`;
   }
 
+  private serviceUser(): string | undefined {
+    try { return userInfo().username; } catch { return undefined; }
+  }
+
   private emptyStatus(error?: string): TailscaleRemoteStatus {
     return {
       installed: false,
@@ -50,6 +55,7 @@ export class TailscaleRemoteService {
       serve: { enabled: false },
       port: this.options.port,
       command: this.command(),
+      ...(this.serviceUser() ? { serviceUser: this.serviceUser() } : {}),
       ...(error ? { error } : {}),
     };
   }
@@ -101,6 +107,7 @@ export class TailscaleRemoteService {
       serve,
       port: this.options.port,
       command: this.command(),
+      ...(this.serviceUser() ? { serviceUser: this.serviceUser() } : {}),
       ...(error ? { error } : {}),
     };
   }

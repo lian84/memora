@@ -22,8 +22,11 @@ L’installer Memora propone l’installazione opzionale di Tailscale. Se abilit
 ## Dal pannello amministrativo
 
 Apri **Amministrazione → Sistema → Accesso remoto con Tailscale**. Il pannello
-mostra se Tailscale è installato, connesso, con MagicDNS/HTTPS e se Serve è
-attivo. Quando disponibile, **Attiva accesso remoto** esegue:
+mostra una guida numerata per installazione sul server, login Tailscale,
+MagicDNS/HTTPS, attivazione Serve e accesso dal telefono. I passaggi manuali sul
+sito Tailscale hanno link diretti alla console DNS e alla pagina di download.
+
+Quando disponibile, **Attiva accesso remoto** esegue:
 
 ```bash
 tailscale serve --bg --yes <MEMORA_PORT>

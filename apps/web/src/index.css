@@ -2195,3 +2195,20 @@ html[data-theme="dark"] .brand-logo-dark { display: block; }
 .tailscale-actions button:disabled { cursor: wait; opacity: .55; }
 .tailscale-actions button.admin-primary { border-color: var(--accent); background: var(--accent); color: #fff; }
 .tailscale-actions code { max-width: 100%; overflow: hidden; padding: 4px 6px; border-radius: 5px; background: var(--surface-muted); color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+
+.tailscale-guide { display: flex; flex-direction: column; gap: 0; margin: 10px 0 12px; padding: 0; list-style: none; }
+.tailscale-guide li { position: relative; display: flex; gap: 9px; padding: 0 0 12px 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.tailscale-guide li:not(:last-child)::before { content: ""; position: absolute; top: 21px; left: 9px; bottom: 0; width: 1px; background: var(--border); }
+.tailscale-guide li:last-child { padding-bottom: 0; }
+.tailscale-guide li > div { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.tailscale-guide strong { color: var(--text-soft); font-size: 10px; }
+.tailscale-guide p { margin: 0; }
+.tailscale-guide a { width: fit-content; color: var(--accent-strong); font-size: 10px; font-weight: 650; text-decoration: none; }
+.tailscale-guide a:hover { text-decoration: underline; }
+.tailscale-step-number { position: relative; z-index: 1; width: 20px; height: 20px; flex: 0 0 20px; display: grid; place-items: center; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--surface-muted); color: var(--muted); font-size: 9px; font-weight: 750; }
+.tailscale-guide li.is-done .tailscale-step-number { border-color: var(--success); background: var(--success); color: #fff; }
+.tailscale-guide li.is-done strong { color: var(--text); }
+.tailscale-command { display: flex; align-items: center; gap: 5px; margin-top: 3px; max-width: 100%; }
+.tailscale-command code { min-width: 0; flex: 1; overflow: hidden; padding: 4px 6px; border-radius: 5px; background: var(--surface-muted); color: var(--text-soft); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.tailscale-command button { flex: 0 0 auto; height: 26px; padding: 0 7px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--text-soft); font-size: 9px; font-weight: 650; cursor: pointer; }
+@media (max-width: 640px) { .tailscale-command { align-items: stretch; flex-direction: column; } .tailscale-command button { align-self: flex-start; } }

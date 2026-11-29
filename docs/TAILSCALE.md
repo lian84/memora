@@ -20,8 +20,11 @@ The Memora installer offers an optional Tailscale installation. If enabled, it i
 ## From the admin panel
 
 Open **Administration → System → Remote access with Tailscale**. The panel shows
-whether Tailscale is installed, connected, MagicDNS/HTTPS-enabled and whether
-Serve is active. When available, **Enable remote access** runs:
+a numbered guide for server installation, Tailscale login, MagicDNS/HTTPS,
+Serve activation and phone access. Manual website steps link directly to the
+Tailscale DNS console and device download page.
+
+When available, **Enable remote access** runs:
 
 ```bash
 tailscale serve --bg --yes <MEMORA_PORT>

@@ -55,9 +55,19 @@ export function TailscaleRemotePanel() {
     }
   };
 
+  const copyLoginCommand = async () => {
+    try {
+      await navigator.clipboard.writeText(loginCommand);
+      setMessage(t('Comando copiato.'));
+    } catch {
+      setError(t('Impossibile copiare il comando.'));
+    }
+  };
+
   const running = status?.backendState === 'Running';
   const ready = Boolean(status?.installed && running);
   const serveUrl = status?.serve.url;
+  const loginCommand = status?.serviceUser ? `sudo tailscale up --operator=${status.serviceUser}` : 'sudo tailscale up --operator=<utente>';
 
   return (
     <section className="admin-card tailscale-remote" aria-label={t('Accesso remoto Tailscale')}>
@@ -87,20 +97,58 @@ export function TailscaleRemotePanel() {
 
           {status.dnsName && <p className="tailscale-name"><strong>{t('Nodo Tailscale')}:</strong> <code>{status.dnsName}</code>{status.version ? <span> · v{status.version}</span> : null}</p>}
 
+          <ol className="tailscale-guide">
+            <li className={status.installed ? 'is-done' : ''}>
+              <span className="tailscale-step-number">1</span>
+              <div>
+                <strong>{t('Installa Tailscale sul server')}</strong>
+                <p>{status.installed ? t('Tailscale è installato.') : t('Scarica Tailscale e installalo sul server che ospita Memora.')}</p>
+                {!status.installed && <a href={DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">{t('Scarica Tailscale')} ↗</a>}
+              </div>
+            </li>
+            <li className={running ? 'is-done' : ''}>
+              <span className="tailscale-step-number">2</span>
+              <div>
+                <strong>{t('Connetti il server al tuo account')}</strong>
+                {running ? <p>{t('Il server è connesso a Tailscale.')}</p> : (
+                  <>
+                    <p>{t('Esegui una volta sul server:')}</p>
+                    <div className="tailscale-command"><code>{loginCommand}</code><button type="button" onClick={() => void copyLoginCommand()}>{t('Copia')}</button></div>
+                  </>
+                )}
+                <a href={ADMIN_URL} target="_blank" rel="noopener noreferrer">{t('Apri Tailscale')} ↗</a>
+              </div>
+            </li>
+            <li className={status.magicDnsEnabled && status.httpsAvailable ? 'is-done' : ''}>
+              <span className="tailscale-step-number">3</span>
+              <div>
+                <strong>{t('Abilita MagicDNS e HTTPS')}</strong>
+                <p>{t('Nella console Tailscale apri DNS e attiva MagicDNS e HTTPS certificates.')}</p>
+                <a href={DNS_URL} target="_blank" rel="noopener noreferrer">{t('Apri impostazioni DNS')} ↗</a>
+              </div>
+            </li>
+            <li className={status.serve.enabled ? 'is-done' : ''}>
+              <span className="tailscale-step-number">4</span>
+              <div>
+                <strong>{t('Attiva accesso remoto')}</strong>
+                <p>{status.serve.enabled ? t('Tailscale Serve è attivo.') : t('Usa il pulsante “Attiva accesso remoto” qui sotto.')}</p>
+                {serveUrl && <a href={serveUrl} target="_blank" rel="noopener noreferrer">{serveUrl} ↗</a>}
+              </div>
+            </li>
+            <li>
+              <span className="tailscale-step-number">5</span>
+              <div>
+                <strong>{t('Collega il telefono')}</strong>
+                <p>{t('Installa Tailscale sul telefono, accedi allo stesso account e apri l’URL remoto. Poi puoi installare Memora come app.')}</p>
+                <a href={DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">{t('Scarica Tailscale per il telefono')} ↗</a>
+              </div>
+            </li>
+          </ol>
+
           {serveUrl && (
             <div className="tailscale-url">
               <span>{t('URL remoto')}</span>
               <a href={serveUrl} target="_blank" rel="noopener noreferrer">{serveUrl} ↗</a>
-            </div>
-          )}
-
-          {!status.installed && (
-            <div className="tailscale-help">
-              <p>{t('Installa Tailscale sul server e accedi con il tuo account. Poi torna qui per attivare Serve.')}</p>
-              <div className="tailscale-links">
-                <a href={DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">{t('Scarica Tailscale')} ↗</a>
-                <a href={ADMIN_URL} target="_blank" rel="noopener noreferrer">{t('Apri Tailscale')} ↗</a>
-              </div>
             </div>
           )}
 

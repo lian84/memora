@@ -151,6 +151,8 @@ install -d -m 0700 -o "$MEMORA_USER" -g "$MEMORA_USER" "$MEMORA_DATA_DIR" "$MEMO
 install -d -m 0750 -o root -g "$MEMORA_USER" "$MEMORA_CONFIG_DIR"
 
 if [[ "$TAILSCALE_INSTALLED" -eq 1 ]]; then
+  # Consente al servizio Memora di usare tailscale serve/status anche senza root.
+  tailscale set --operator="$MEMORA_USER" >/dev/null 2>&1 || true
   if [[ -n "$MEMORA_TAILSCALE_AUTH_KEY" ]]; then
     echo "Connessione Tailscale con auth key…"
     tailscale_auth_file="$(mktemp)"

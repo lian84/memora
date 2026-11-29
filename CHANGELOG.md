@@ -9,6 +9,9 @@ All notable changes to Memora are documented here.
 - The Debian installer offers an optional Tailscale installation, runs
   interactive login with operator permission, accepts an auth key for unattended
   provisioning, and leaves MagicDNS/HTTPS setup to the account owner.
+- The Tailscale administration panel now presents a numbered setup guide for
+  server login, MagicDNS/HTTPS, Serve and phone access, with copyable commands
+  and direct Tailscale admin links.
 
 ## [0.3.0] - 2026-11-29
 
