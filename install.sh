@@ -24,6 +24,7 @@ MEMORA_EXPORT_DIR="${MEMORA_EXPORT_DIR:-${MEMORA_DATA_DIR%/}/../memora-exports}"
 MEMORA_RESTORE_FILE="${MEMORA_RESTORE_FILE:-}"
 MEMORA_IMPORT_FILE="${MEMORA_IMPORT_FILE:-}"
 MEMORA_VERSION="${MEMORA_VERSION:-$(git -C "$SOURCE_DIR" describe --tags --always 2>/dev/null || echo 0.0.0)}"
+MEMORA_INSTALL_TAILSCALE="${MEMORA_INSTALL_TAILSCALE:-}"
 
 systemctl stop memora.service >/dev/null 2>&1 || true
 
@@ -90,6 +91,35 @@ need() {
 
 apt-get update
 apt-get install -y --no-install-recommends ca-certificates curl tar unzip git
+
+if [[ -z "$MEMORA_INSTALL_TAILSCALE" && -t 0 ]]; then
+  read -r -p "Installare Tailscale per l'accesso remoto? [y/N] " tailscale_reply
+  case "$tailscale_reply" in
+    1|y|Y|yes|YES|s|S|si|SI) MEMORA_INSTALL_TAILSCALE=true ;;
+    *) MEMORA_INSTALL_TAILSCALE=false ;;
+  esac
+fi
+
+case "${MEMORA_INSTALL_TAILSCALE:-false}" in
+  1|true|TRUE|yes|YES|y|Y|s|S|si|SI)
+    if command -v tailscale >/dev/null 2>&1; then
+      echo "Tailscale è già installato."
+    else
+      echo "Installazione di Tailscale…"
+      tailscale_script="$(mktemp)"
+      curl -fsSL --proto '=https' --tlsv1.2 https://tailscale.com/install.sh -o "$tailscale_script"
+      sh "$tailscale_script"
+      rm -f "$tailscale_script"
+    fi
+    systemctl enable --now tailscaled.service >/dev/null 2>&1 || true
+    if ! command -v tailscale >/dev/null 2>&1; then
+      echo "Tailscale non risulta installato dopo il setup."
+      exit 1
+    fi
+    echo "Tailscale installato. Per configurarlo esegui: sudo tailscale up"
+    echo "Per abilitare l'attivazione dal pannello: sudo tailscale set --operator=$MEMORA_USER"
+    ;;
+esac
 
 if command -v node >/dev/null 2>&1; then
   NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"

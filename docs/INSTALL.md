@@ -46,6 +46,24 @@ MEMORA_DEPLOYMENT=vps MEMORA_DOMAIN=memora.example.com ./install.sh
 MEMORA_DEPLOYMENT=local ./install.sh
 ```
 
+The installer also asks whether to install **Tailscale** for optional remote
+access. Answer no if you do not need it. For a non-interactive installation use:
+
+```bash
+MEMORA_INSTALL_TAILSCALE=1 sudo -E ./install.sh
+```
+
+Tailscale is installed and `tailscaled` is enabled, but no account is configured
+automatically. Complete the setup later with:
+
+```bash
+sudo tailscale up
+sudo tailscale set --operator=<memora-service-user>
+```
+
+Then enable MagicDNS/HTTPS in the Tailscale admin console and open
+**Administration → System → Remote access with Tailscale**.
+
 The installer asks whether to restore a backup or import a readable export. For
 a first test choose neither. At the end open:
 

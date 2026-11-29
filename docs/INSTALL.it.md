@@ -46,6 +46,24 @@ MEMORA_DEPLOYMENT=vps MEMORA_DOMAIN=memora.example.com ./install.sh
 MEMORA_DEPLOYMENT=local ./install.sh
 ```
 
+L’installer chiede anche se installare **Tailscale** per l’accesso remoto
+opzionale. Rispondi no se non ti serve. Per un’installazione non interattiva:
+
+```bash
+MEMORA_INSTALL_TAILSCALE=1 sudo -E ./install.sh
+```
+
+Tailscale viene installato e `tailscaled` viene abilitato, ma nessun account viene
+configurato automaticamente. Completa poi con:
+
+```bash
+sudo tailscale up
+sudo tailscale set --operator=<utente-del-servizio-memora>
+```
+
+Poi abilita MagicDNS/HTTPS nella console Tailscale e apri
+**Amministrazione → Sistema → Accesso remoto con Tailscale**.
+
 L’installer chiede se ripristinare un backup o importare un export leggibile.
 Per un primo test non scegliere nessuno dei due. Alla fine apri:
 
