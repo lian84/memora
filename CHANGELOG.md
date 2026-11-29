@@ -6,6 +6,9 @@ All notable changes to Memora are documented here.
 
 ### Added
 
+- Optional Tailscale Serve remote access: admin panel status, guided setup,
+  one-click activation when the service user can manage Serve, and manual
+  fallback instructions. Funnel is never used automatically.
 - Installable PWA support: complete web manifest, production service worker,
   offline fallback, iOS home-screen metadata and an install action in settings.
   API and authenticated responses are never cached.

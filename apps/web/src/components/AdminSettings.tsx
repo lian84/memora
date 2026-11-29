@@ -28,6 +28,7 @@ import {
 import { ModelCombobox, filterModels } from './ModelCombobox';
 import { AppearanceSettings } from './AppearanceSettings';
 import { PwaInstallPanel } from './PwaInstallPanel';
+import { TailscaleRemotePanel } from './TailscaleRemotePanel';
 import { AgentsAdminPanel } from './AgentsAdminPanel';
 import { McpAdminPanel } from './McpAdminPanel';
 import { TelegramAdminPanel } from './TelegramAdminPanel';
@@ -617,6 +618,7 @@ export function AdminSettingsView({
       </div>
 
       <div id="admin-page-backup" className="admin-page" hidden={activePage !== 'system'}>
+        {activePage === 'system' && <TailscaleRemotePanel />}
         <BackupAdminPanel />
       </div>
 

@@ -54,6 +54,8 @@ import {
   type MonitorStatus,
   type DataExportRecord,
   type DataExportStatus,
+  type TailscaleActivationResult,
+  type TailscaleRemoteStatus,
 } from '@memora/shared';
 import { localizeServerMessage } from './server-messages';
 
@@ -1304,4 +1306,17 @@ export async function deleteDataExport(id: string): Promise<{ id: string }> {
 
 export function dataExportDownloadUrl(id: string): string {
   return `/api/admin/export/${encodeURIComponent(id)}/download`;
+}
+
+export async function getTailscaleStatus(): Promise<TailscaleRemoteStatus> {
+  const res = await request('/api/admin/tailscale');
+  return res.json() as Promise<TailscaleRemoteStatus>;
+}
+
+export async function enableTailscaleRemote(): Promise<TailscaleActivationResult> {
+  const res = await request('/api/admin/tailscale/enable', {
+    method: 'POST',
+    body: JSON.stringify({ confirm: true }),
+  });
+  return res.json() as Promise<TailscaleActivationResult>;
 }

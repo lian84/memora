@@ -33,6 +33,8 @@ Safari non espone il prompt di installazione di Chromium. Usa:
 
 **Condividi → Aggiungi alla schermata Home**
 
+- Per l’accesso remoto privato, vedi [Tailscale Serve](TAILSCALE.it.md).
+
 ## Service worker e privacy
 
 Il service worker mette in cache solo:

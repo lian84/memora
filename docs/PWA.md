@@ -31,6 +31,8 @@ Safari does not expose the Chromium install prompt. Use:
 
 **Share → Add to Home Screen**
 
+- For private remote access, see [Tailscale Serve](TAILSCALE.md).
+
 ## Service worker and privacy
 
 The service worker caches only:

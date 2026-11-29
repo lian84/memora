@@ -169,6 +169,7 @@ Last updated: 2026-11-26.
 - [x] HTML/SVG previews always sandboxed and without JavaScript.
 - [x] Light/dark agent logos, favicon, Apple/PWA icons and agent avatar.
 - [x] Installable PWA with manifest, service worker, offline fallback and iOS metadata.
+- [x] Optional Tailscale Serve remote access with admin status and one-click activation.
 
 ## 8. Administration and security
 

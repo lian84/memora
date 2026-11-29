@@ -28,6 +28,8 @@ import { RcloneService } from './rclone.js';
 import { UpdateService } from './update-check.js';
 import { resolveAppVersion } from './version.js';
 import { registerWebStatic } from './web-static.js';
+import { TailscaleRemoteService } from './tailscale-remote.js';
+import { registerTailscaleRoutes } from './tailscale-routes.js';
 import { registerUpdateRoutes } from './update-routes.js';
 import { MonitorService } from './monitor.js';
 import { registerMonitorRoutes } from './monitor-routes.js';
@@ -102,6 +104,10 @@ function sendAgentProfileError(reply: FastifyReply, err: unknown) {
 // --- Configurazione da environment (nessun percorso hardcoded) ---
 const host = memoraEnv('HOST') ?? '127.0.0.1';
 const port = Number(memoraEnv('PORT') ?? 3000);
+const tailscaleRemote = new TailscaleRemoteService({
+  bin: memoraEnv('TAILSCALE_BIN') ?? 'tailscale',
+  port,
+});
 const dataDir = memoraEnv('DATA_DIR') ?? './data';
 const cwd = memoraEnv('CWD') ?? process.cwd();
 const assistantCwdValue = memoraEnv('ASSISTANT_CWD');
@@ -389,6 +395,8 @@ const catalog = new ModelCatalogService({
 registerTelegramInboundRoutes(app, { accounts: telegramStore, bindings: telegramBindings, inbound: telegramInbound, shares: telegramShares });
 registerTelegramGroupRoutes(app, { accounts: telegramStore, bindings: telegramBindings, groups: telegramGroups, inbound: telegramInbound });
 registerTelegramShareRoutes(app, { accounts: telegramStore, bindings: telegramBindings, shares: telegramShares, inbound: telegramInbound, sessions: agentService });
+registerTailscaleRoutes(app, tailscaleRemote);
+
 registerAutomationRoutes(app, { store: automationStore, scheduler: automationScheduler, telegramStore, telegram: telegramService, inbound: telegramInbound, mirror: telegramMirror, groups: telegramGroups, log: (event, details) => app.log.info({ event, ...(details ?? {}) }, 'automations') });
 
 registerAdminRoutes(app, {
