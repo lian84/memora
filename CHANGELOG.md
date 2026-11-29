@@ -29,6 +29,8 @@ All notable changes to Memora are documented here.
   demand, and the Second Brain has source counters and a clear-search action.
 - Localized technical labels and copy, including fragment counts and the
   settings save bar message.
+- The settings save bar stays at the bottom of the page instead of remaining
+  sticky while scrolling.
 
 ## [0.2.1] - 2026-11-28
 

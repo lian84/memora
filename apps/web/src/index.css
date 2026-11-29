@@ -738,7 +738,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .admin-egress-grid p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
 .admin-egress-warning { margin: 12px 0 0; padding: 9px 10px; border-radius: 6px; background: var(--warning-soft); color: var(--warning-text); font-size: 10px; line-height: 1.5; }
 .admin-security-note { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--border); color: var(--warning-text); font-size: 10px; line-height: 1.45; }
-.admin-savebar { position: sticky; bottom: -1px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; background: var(--surface); border-top: 1px solid var(--border); color: var(--muted); font-size: 10px; }
+.admin-savebar { position: static; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; background: transparent; border-top: 1px solid var(--border); color: var(--muted); font-size: 10px; }
 .admin-savebar button { height: 34px; padding: 0 14px; border: 1px solid var(--accent); border-radius: 7px; font-size: 12px; font-weight: 650; cursor: pointer; }
 .admin-savebar button:disabled { cursor: wait; opacity: .6; }
 
@@ -2044,14 +2044,11 @@ html[data-theme="dark"] .brand-logo-dark { display: block; }
 .admin-settings { --admin-nav-width: 142px; --admin-nav-gap: 16px; }
 .admin-layout { grid-template-columns: var(--admin-nav-width) minmax(0, 1fr); gap: var(--admin-nav-gap); }
 .admin-savebar {
-  position: sticky;
-  bottom: -1px;
-  z-index: 4;
+  position: static;
   margin-top: 20px;
   padding: 12px 0 10px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  background: transparent;
   border-top: 1px solid var(--border);
-  backdrop-filter: blur(12px);
 }
 @media (max-width: 900px) {
   .admin-settings { --admin-nav-width: 0px; --admin-nav-gap: 12px; }
