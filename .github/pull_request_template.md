@@ -9,6 +9,7 @@ Describe the change and the problem it solves.
 - [ ] `pnpm test`
 - [ ] `pnpm build`
 - [ ] `pnpm smoke:dist` / `pnpm smoke:prod` / `pnpm smoke:restore` when relevant
+- [ ] `pnpm test:e2e` when relevant
 
 ## Checklist
 

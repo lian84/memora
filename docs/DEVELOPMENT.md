@@ -15,6 +15,28 @@ pnpm --filter @memora/web dev
 - Vite: `http://127.0.0.1:5173`
 - Vite proxies `/api` to the backend through `VITE_PROXY_TARGET`.
 
+## Browser end-to-end tests
+
+The Playwright suite runs against the production build with an isolated temporary
+data directory and no provider credentials:
+
+```bash
+pnpm build
+pnpm exec playwright install --with-deps chromium
+pnpm test:e2e
+```
+
+To use a custom Chromium binary instead of the Playwright download:
+
+```bash
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chromium pnpm test:e2e
+```
+
+The test starts its own server on port `4173`; it does not touch the configured
+`MEMORA_DATA_DIR`. It covers first-run password setup, login, the administration
+shell, the mobile settings selector, the mobile composer width and the PWA
+manifest.
+
 ## Production
 
 A single Fastify process:

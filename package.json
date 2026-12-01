@@ -16,6 +16,7 @@
     "format": "prettier --write .",
     "typecheck": "tsc --build",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "smoke:dist": "node --input-type=module -e \"import('./packages/memory/dist/index.js').then(m => console.log('SMOKE: modules exported:', Object.keys(m).join(','))).catch(e => { console.error('SMOKE FAILED:', e.message); process.exit(1); });\"",
     "start": "pnpm --filter @memora/server start",
     "smoke:prod": "node scripts/smoke-production.mjs",
@@ -39,6 +40,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",
     "eslint": "^10.15.0",
     "prettier": "^3.10.1",

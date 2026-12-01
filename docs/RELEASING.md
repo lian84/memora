@@ -24,6 +24,8 @@ CI but do not create a release.
    pnpm build
    pnpm smoke:prod
    pnpm smoke:restore
+   pnpm exec playwright install --with-deps chromium
+   pnpm test:e2e
    ```
 
 6. Commit on `main` and push it:

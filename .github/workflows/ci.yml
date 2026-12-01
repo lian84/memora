@@ -48,10 +48,17 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: End-to-end browser tests
+        run: pnpm test:e2e
+
       - name: Smoke test built modules
         run: pnpm smoke:dist
 
       - name: Smoke test production runtime
         run: pnpm smoke:prod
+
       - name: Smoke test backup and restore
         run: pnpm smoke:restore

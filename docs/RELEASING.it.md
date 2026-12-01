@@ -24,6 +24,8 @@ ma non creano release.
    pnpm build
    pnpm smoke:prod
    pnpm smoke:restore
+   pnpm exec playwright install --with-deps chromium
+   pnpm test:e2e
    ```
 
 6. Committa su `main` e pusha:
