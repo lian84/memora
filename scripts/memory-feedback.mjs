@@ -1,6 +1,5 @@
 import { memoraEnv } from './env.mjs';
 // Feedback advisory su approvazioni/rifiuti. Nessun contenuto e nessuna modifica.
-import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

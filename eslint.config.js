@@ -26,7 +26,7 @@ const browserGlobals = {
 
 export default [
   {
-    ignores: ['dist/**', 'node_modules/**', '.env', '*.config.js', '*.config.ts'],
+    ignores: ['dist/**', 'node_modules/**', '.env', '*.config.js', 'vite.config.ts', 'vitest.config.ts'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -45,6 +45,19 @@ export default [
     files: ['**/*.{tsx,jsx}'],
     languageOptions: {
       globals: browserGlobals,
+    },
+  },
+  {
+    files: ['scripts/**/*.mjs', 'playwright.config.ts', 'e2e/**/*.ts'],
+    languageOptions: {
+      globals: {
+        process: 'readonly',
+        fetch: 'readonly',
+        URL: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
+        console: 'readonly',
+      },
     },
   },
 ];

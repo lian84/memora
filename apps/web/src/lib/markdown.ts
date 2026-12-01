@@ -71,6 +71,7 @@ export function renderMarkdown(text: string, options: MarkdownOptions = {}): str
         return `<a class="message-citation" href="${escapeHtml(href)}" target="_blank" rel="noreferrer" aria-label="${escapeHtml(label)}">[${number}]${tooltip}</a>`;
       });
     }
+    // eslint-disable-next-line no-control-regex -- placeholder sentinels are internal, never rendered
     return inline.replace(/\u0000(\d+)\u0000/g, (_match, index: string) => placeholders[Number(index)] ?? '');
   };
 
@@ -114,7 +115,7 @@ export function renderMarkdown(text: string, options: MarkdownOptions = {}): str
     return `<div class="markdown-table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
   };
 
-  let paraBuf: string[] = [];
+  const paraBuf: string[] = [];
 
   while (i < lines.length) {
     const line = lines[i];

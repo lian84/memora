@@ -21,7 +21,6 @@ import {
 } from '../packages/memory/dist/index.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const evaluationDir = path.join(repoRoot, 'evaluation');
 const args = process.argv.slice(2);
 const flags = new Set(args.filter(argument => argument.startsWith('--') && !argument.includes('=')));
 const options = Object.fromEntries(args.filter(argument => argument.startsWith('--') && argument.includes('=')).map(argument => {

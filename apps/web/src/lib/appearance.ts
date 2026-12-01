@@ -13,7 +13,7 @@ export interface AppearanceSettings {
   sidebarCollapsed: boolean;
 }
 
-export interface AppearanceUpdate extends Partial<AppearanceSettings> {}
+export type AppearanceUpdate = Partial<AppearanceSettings>;
 
 export const APPEARANCE_STORAGE_KEY = 'memora-appearance';
 

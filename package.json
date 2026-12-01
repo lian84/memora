@@ -12,7 +12,7 @@
   "scripts": {
     "dev": "pnpm --filter @memora/server dev",
     "build": "pnpm --filter @memora/server build && pnpm --filter @memora/web build",
-    "lint": "eslint apps/server/src packages/agent/src packages/shared/src packages/memory/src",
+    "lint": "eslint apps/server/src apps/web/src packages/agent/src packages/shared/src packages/memory/src e2e scripts playwright.config.ts",
     "format": "prettier --write .",
     "typecheck": "tsc --build",
     "test": "vitest run",

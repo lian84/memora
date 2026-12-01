@@ -62,13 +62,12 @@ async function main() {
   const id = path.basename(archive).replace(/\.tar\.gz$/, '');
   const manifestPath = path.join(path.dirname(archive), `${id}.manifest.json`);
   const entries = await list(archive);
-  let manifest;
   try {
-    manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
+    const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
     if (manifest.version !== 1 || !manifest.record || manifest.record.id !== id) throw new Error('invalid');
   } catch {
-    // L'archivio scaricato dalla UI è autosufficiente: il manifest è al suo interno.
-    manifest = { version: 1, record: { id }, internal: await readInternalManifest(archive) };
+    // L'archivio scaricato dalla UI è autosufficiente: valida il manifest interno.
+    await readInternalManifest(archive);
   }
   for (const entry of entries) {
     const normalized = entry.replace(/\\/g, '/');
