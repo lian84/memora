@@ -11,6 +11,8 @@ All notable changes to Memora are documented here.
   directory and runs in CI/release workflows after the production build.
 - Frontend, end-to-end and test-runner sources are now covered by the lint
   command.
+- Dependency security overrides for `cross-spawn`, `image-size` and `uuid`,
+  a production audit in CI/release and weekly Dependabot updates.
 
 ## [0.3.1] - 2026-12-01
 

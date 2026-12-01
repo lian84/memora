@@ -17,6 +17,15 @@ Memora contiene dati personali e può invocare tool di filesystem/shell.
 - `.env` mai committato (solo `.env.example`);
 - backup cifrati se contengono dati personali.
 
+## Dipendenze
+
+- `pnpm audit` viene eseguito in CI e nel workflow di release.
+- Gli override di sicurezza sono in `pnpm-workspace.yaml` e vengono rivalutati a
+  ogni aggiornamento delle dipendenze.
+- Dependabot propone aggiornamenti settimanali per npm e GitHub Actions.
+- Un audit con vulnerabilità note blocca la release; non usare `ignore` senza
+  una valutazione esplicita del rischio.
+
 ## Ricerca web
 
 - Web disattivato per default e abilitato per singola chat.
