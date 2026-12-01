@@ -71,6 +71,19 @@ stato “non letta” tra dispositivi.
 4. conservare separatamente le credenziali environment/secret store;
 5. riavviare e verificare `/api/health`.
 
+## Verifica backup e restore
+
+Dopo `pnpm build`, eseguire:
+
+```bash
+pnpm smoke:restore
+```
+
+Il test crea una data directory sintetica, produce un backup cifrato con il
+percorso CLI reale, lo ripristina in una directory nuova e verifica contenuti,
+permessi, esclusione di modelli/runtime, copia di sicurezza e rifiuto di una
+password errata. Non usa dati personali e non richiede systemd.
+
 ## Restore
 
 1. fermare il servizio;

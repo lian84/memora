@@ -53,3 +53,5 @@ jobs:
 
       - name: Smoke test production runtime
         run: pnpm smoke:prod
+      - name: Smoke test backup and restore
+        run: pnpm smoke:restore

@@ -12,6 +12,8 @@ All notable changes to Memora are documented here.
 - The Tailscale administration panel now presents a numbered setup guide for
   server login, MagicDNS/HTTPS, Serve and phone access, with copyable commands
   and direct Tailscale admin links.
+- Added a production smoke test for the full encrypted backup and restore
+  cycle, including wrong-password failure and preservation of a safety copy.
 
 ## [0.3.0] - 2026-11-29
 

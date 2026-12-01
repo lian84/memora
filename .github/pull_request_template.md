@@ -8,7 +8,7 @@ Describe the change and the problem it solves.
 - [ ] `pnpm lint`
 - [ ] `pnpm test`
 - [ ] `pnpm build`
-- [ ] `pnpm smoke:dist` / `pnpm smoke:prod` when relevant
+- [ ] `pnpm smoke:dist` / `pnpm smoke:prod` / `pnpm smoke:restore` when relevant
 
 ## Checklist
 

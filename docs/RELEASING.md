@@ -23,6 +23,7 @@ CI but do not create a release.
    pnpm test
    pnpm build
    pnpm smoke:prod
+   pnpm smoke:restore
    ```
 
 6. Commit on `main` and push it:
