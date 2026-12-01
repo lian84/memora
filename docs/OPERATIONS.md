@@ -151,14 +151,28 @@ pnpm eval:memory:check
 
 `memory:consolidate` e `eval:memory` sono read-only.
 
+Pulizia esplicita degli allegati orfani:
+
+```bash
+pnpm build
+pnpm attachments:cleanup
+pnpm attachments:cleanup -- --older-than-days=30 --apply
+```
+
+Il primo comando è sempre dry-run. Il secondo rimuove solo allegati non
+referenziati e più vecchi della soglia; non tocca sessioni, Markdown o backup.
+
 
 ## Allegati chat e file progetto
 
 - Gli allegati caricati sono in `$MEMORA_DATA_DIR/chat-attachments/<sessionId>/`
   con permessi `0600`; i metadati sono nel JSONL Pi.
 - La directory viene rimossa insieme alla sessione dal delete della UI.
-- I file rimasti da upload mai inviati non vengono ancora raccolti
-  automaticamente: vanno inclusi nella retention/backup della data directory.
+- I file rimasti da upload mai inviati possono essere raccolti con
+  `pnpm attachments:cleanup`. Il comando è dry-run di default, considera solo
+  file non referenziati nel JSONL della sessione e più vecchi di 30 giorni
+  (`--older-than-days`), non segue symlink e richiede `--apply` per rimuovere.
+  Includere comunque `chat-attachments/` nei backup.
 - Il pannello progetto legge solo `$MEMORA_DATA_DIR/projects/<id>/`, rifiuta
   symlink e path traversal, e non esegue HTML o documenti.
 - HTML viene mostrato in iframe sandboxed; PDF usa il viewer del browser;

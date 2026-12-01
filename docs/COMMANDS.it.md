@@ -13,6 +13,8 @@ pnpm typecheck        # TypeScript strict
 pnpm test             # Vitest
 pnpm smoke:dist       # smoke dei moduli compilati
 pnpm smoke:prod       # smoke del runtime production completo
+pnpm smoke:restore       # smoke di backup e restore cifrato
+pnpm attachments:cleanup # dry-run degli allegati orfani; --apply per rimuoverli
 pnpm embeddings:setup     # download esplicito e verifica offline del modello
 pnpm embeddings:benchmark # benchmark sintetico locale (richiede setup)
 pnpm eval:memory          # valutazione memoria: lexical, più semantic/hybrid se disponibili

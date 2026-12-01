@@ -21,6 +21,7 @@
     "start": "pnpm --filter @memora/server start",
     "smoke:prod": "node scripts/smoke-production.mjs",
     "smoke:restore": "node scripts/smoke-backup-restore.mjs",
+    "attachments:cleanup": "node scripts/cleanup-attachments.mjs",
     "embeddings:setup": "pnpm --filter @memora/memory build && node scripts/embeddings-setup.mjs",
     "embeddings:benchmark": "pnpm --filter @memora/memory build && node scripts/benchmark-hybrid.mjs",
     "eval:memory": "pnpm --filter @memora/memory build && node scripts/evaluate-memory.mjs",

@@ -13,6 +13,9 @@ All notable changes to Memora are documented here.
   command.
 - Dependency security overrides for `cross-spawn`, `image-size` and `uuid`,
   a production audit in CI/release and weekly Dependabot updates.
+- Explicit `attachments:cleanup` command for orphaned chat attachments:
+  dry-run by default, age threshold, Pi-session reference check and `--apply`
+  confirmation.
 
 ## [0.3.1] - 2026-12-01
 
