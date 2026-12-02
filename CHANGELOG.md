@@ -20,6 +20,8 @@ All notable changes to Memora are documented here.
 - Observability: `/api/health` now includes version and uptime, every response
   carries `X-Request-Id`, and `MEMORA_TRUST_PROXY` supports trusted reverse
   proxies without trusting client-supplied headers by default.
+- Synthetic `bench:runtime` command for startup, RSS, session-list and memory
+  search baselines.
 
 ## [0.3.1] - 2026-12-01
 

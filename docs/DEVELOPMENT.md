@@ -37,6 +37,24 @@ The test starts its own server on port `4173`; it does not touch the configured
 shell, the mobile settings selector, the mobile composer width and the PWA
 manifest.
 
+## Runtime benchmark
+
+After `pnpm build`, run a synthetic production benchmark:
+
+```bash
+pnpm bench:runtime
+pnpm bench:runtime -- --sessions=100 --searches=50 --memory-files=500
+```
+
+It starts an isolated server, seeds synthetic Markdown, creates draft sessions,
+and reports startup time, RSS, session-list latency and lexical memory-search
+latency. It is not a CI gate and never reads the configured `MEMORA_DATA_DIR`.
+
+A local baseline on the development host with 50 draft sessions and 200 synthetic
+memory files was approximately: startup 2.4 s, RSS 350 MB, session list p50
+17 ms, lexical memory search p50 1 ms. Treat these as a reference, not a CI
+threshold.
+
 ## Production
 
 A single Fastify process:
