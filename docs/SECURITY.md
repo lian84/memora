@@ -92,6 +92,16 @@ In sintesi:
 - nomi, indirizzi e altre PII non riconoscibili possono ancora essere inviati
   al provider scelto.
 
+## Reverse proxy
+
+- `MEMORA_TRUST_PROXY=true` solo quando Memora ascolta esclusivamente dietro un
+  reverse proxy controllato e il proxy sovrascrive gli header `X-Forwarded-*`.
+- Non abilitarlo su un servizio esposto direttamente: un client potrebbe
+  falsificare l’IP e aggirare il rate limiting del login.
+- Caddy e Tailscale Serve devono preservare `Host`; il controllo `Origin` sulle
+  richieste di scrittura resta attivo.
+- HTTPS richiede `MEMORA_COOKIE_SECURE=true`.
+
 ## Autenticazione Web
 
 - L’accesso è single-user, senza username e senza registrazione.

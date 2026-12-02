@@ -13,6 +13,16 @@ espongono solo aggregati:
 
 I log non contengono query, prompt o contenuto delle memorie.
 
+## Health e correlazione
+
+`GET /api/health` restituisce stato, servizio, versione e uptime. Tutte le
+risposte includono `X-Request-Id`, lo stesso identificatore presente nei log
+Fastify; usalo per correlare una segnalazione senza cercare contenuti personali.
+
+Per un reverse proxy trusted, imposta `MEMORA_TRUST_PROXY=true` solo se Memora
+non è raggiungibile direttamente: abilita l’uso di `X-Forwarded-For`,
+`X-Forwarded-Proto` e `X-Forwarded-Host` per IP client e rate limiting.
+
 ## Alert
 
 Alert calcolati:

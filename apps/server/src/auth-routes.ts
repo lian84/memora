@@ -34,7 +34,8 @@ function sameOrigin(request: FastifyRequest): boolean {
   const origin = request.headers.origin;
   if (!origin) return true;
   try {
-    return new URL(origin).host === request.headers.host;
+    const host = request.host || request.headers.host;
+    return new URL(origin).host === host;
   } catch {
     return false;
   }

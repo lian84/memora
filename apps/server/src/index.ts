@@ -54,7 +54,14 @@ import { WebSettingsStore, WebSettingsError } from './web-settings.js';
 import { WebError, WebService } from '@memora/agent';
 import { MemoryService, MemorySourceError, MemoryWriter, MemoryWriterError, MemoryCurator, OpenRouterCuratorProvider, OpenCodeGoCuratorProvider, TransformersEmbeddingService, DEFAULT_EMBEDDING_DIMENSIONS } from '@memora/memory';
 
-const app = fastify({ logger: true });
+const trustProxy = memoraEnv('TRUST_PROXY') === 'true';
+const app = fastify({ logger: true, trustProxy });
+
+// Ogni risposta porta un identificatore correlabile con i log Fastify.
+app.addHook('onSend', async (request, reply, payload) => {
+  reply.header('X-Request-Id', String(request.id));
+  return payload;
+});
 
 function sendMemorySourceError(reply: FastifyReply, err: unknown) {
   if (err instanceof MemorySourceError) {
@@ -431,7 +438,12 @@ registerTurnRoutes(app, {
 });
 
 app.get('/api/health', async () => {
-  return { status: 'ok', service: 'memora' };
+  return {
+    status: 'ok',
+    service: 'memora',
+    version: memoraVersion,
+    uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
+  };
 });
 
 registerAuthRoutes(app, { store: authStore, secureCookie: secureAuthCookie });

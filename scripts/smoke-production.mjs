@@ -106,7 +106,14 @@ async function main() {
 
     const health = await fetch(`${baseUrl}/api/health`);
     assert.equal(health.status, 200);
-    assert.deepEqual(await health.json(), { status: 'ok', service: 'memora' });
+    assert.ok(health.headers.get('x-request-id'), 'health deve restituire X-Request-Id');
+    const healthBody = await health.json();
+    assert.equal(healthBody.status, 'ok');
+    assert.equal(healthBody.service, 'memora');
+    assert.equal(typeof healthBody.version, 'string');
+    assert.ok(healthBody.version.length > 0);
+    assert.equal(typeof healthBody.uptimeSeconds, 'number');
+    assert.ok(healthBody.uptimeSeconds >= 0);
 
     const setup = await fetch(`${baseUrl}/api/auth/setup`, {
       method: 'POST',

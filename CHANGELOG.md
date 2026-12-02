@@ -11,11 +11,15 @@ All notable changes to Memora are documented here.
   directory and runs in CI/release workflows after the production build.
 - Frontend, end-to-end and test-runner sources are now covered by the lint
   command.
-- Dependency security overrides for `cross-spawn`, `image-size` and `uuid`,
-  a production audit in CI/release and weekly Dependabot updates.
+- Dependency security overrides for `cross-spawn`, `image-size`, `uuid` and
+  the patched `minimatch` 11 line, a production audit in CI/release and weekly
+  Dependabot updates.
 - Explicit `attachments:cleanup` command for orphaned chat attachments:
   dry-run by default, age threshold, Pi-session reference check and `--apply`
   confirmation.
+- Observability: `/api/health` now includes version and uptime, every response
+  carries `X-Request-Id`, and `MEMORA_TRUST_PROXY` supports trusted reverse
+  proxies without trusting client-supplied headers by default.
 
 ## [0.3.1] - 2026-12-01
 
