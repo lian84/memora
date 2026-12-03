@@ -20,14 +20,18 @@ Implemented:
   web access and limits;
 - manual task creation with objective, acceptance criteria and project scope;
 - task execution through the existing Pi Coding Agent `AgentService`;
-- task state, attempts, output, session ID and artifacts;
+- task state, attempts, output, session ID and artifacts; the task chat is
+  reachable while the task is running;
 - **Office** button in the sidebar and the Office workspace;
 - opening a task session in the normal chat, where reasoning and artifacts are
   available;
 - a dedicated **Project Manager** chat with Office tools to list bots/tasks,
   create and start specialist tasks and wait for their results;
 - task approval gates: tasks can wait for approval before completion, with
-  explicit approve/reject actions and a pending-approval counter.
+  explicit approve/reject actions, a pending-approval counter and artifact
+  previews; raw technical output is collapsed;
+- the PM is a dedicated chat and is not offered as a task assignee; existing PM
+  bots are migrated to the `project-manager` profile.
 
 Not yet implemented:
 
@@ -77,8 +81,9 @@ sessionId, output, error, artifacts
 createdAt, startedAt, finishedAt, updatedAt
 ```
 
-A completed task keeps its session so the user can open the chat and inspect
-reasoning and artifacts. Running tasks are marked `interrupted` on restart.
+A task persists its session as soon as it is created, so the chat is available
+while it runs. A completed task keeps that session for reasoning and artifact
+inspection. Running tasks are marked `interrupted` on restart.
 
 ## API
 
@@ -124,7 +129,8 @@ change configuration.
 - A paused bot cannot receive new tasks.
 - A task cannot exceed its configured attempt limit.
 - Tasks with `approvalRequired` stop in `waiting_approval`; only the user can
-  approve or reject them.
+  approve or reject them. Approval shows artifacts first and collapses raw
+  technical output.
 - Running tasks are interrupted on process restart rather than silently resumed.
 - Task output is capped in storage; full transcripts remain in Pi session files.
 

@@ -27,7 +27,7 @@ test('first-run setup, administration, mobile shell, login and fake chat stream'
   await expect(page.locator('.office-page')).toBeHidden();
 
   await page.getByRole('button', { name: 'Ufficio', exact: true }).click();
-  await page.getByRole('button', { name: 'Chat con il PM' }).click();
+  await page.getByRole('button', { name: 'Chat con il PM', exact: true }).click();
   await expect(page.locator('.composer-input')).toBeVisible();
 
   const manifest = await page.evaluate(async () => (await fetch('/site.webmanifest')).json());

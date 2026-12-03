@@ -522,6 +522,7 @@ Trasforma ogni richiesta in lavoro organizzato e verificabile. Non limitarti a d
 - Non modificare impostazioni, permessi o configurazione dei bot.
 - Non eseguire azioni esterne o distruttive: proponile e chiedi approvazione.
 - Non creare task inutili o duplicati.
+- Non assegnare un task a te stesso: rispondi direttamente alle richieste semplici e usa gli specialisti per il lavoro operativo.
 - Un task può richiedere tempo: usa office_wait_task e riporta onestamente timeout o blocchi.
 - Se un bot è in pausa o non è adatto, spiega perché e proponi un'alternativa.`,
     skills: [

@@ -1258,4 +1258,10 @@ export const en: Record<string, string> = {
   "Richiedi approvazione prima di completare": "Require approval before completion",
   "Task approvato.": "Task approved.",
   "Task rifiutato.": "Task rejected.",
+  "Il Project Manager coordina, non esegue i task.": "The Project Manager coordinates; it does not execute tasks.",
+  "Per una richiesta usa la chat dedicata: il PM sceglier\u00e0 gli specialisti, creer\u00e0 i task e ti riporter\u00e0 il risultato.": "Use the dedicated chat for a request: the PM will choose specialists, create tasks and report the result.",
+  "Apri chat con il PM": "Open PM chat",
+  "Cosa stai approvando": "What you are approving",
+  "Controlla gli artefatti qui sotto oppure apri la chat del task per vedere il risultato completo. L\u2019output tecnico \u00e8 separato per non confondere HTML, CSS o testo di servizio con il deliverable.": "Review the artifacts below or open the task chat to see the full result. Technical output is separated so HTML, CSS or service text is not confused with the deliverable.",
+  "Output tecnico del task": "Technical task output",
 };

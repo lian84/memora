@@ -12,6 +12,7 @@ import {
   isChatProvider,
   isMcpServerId,
   isProjectIcon,
+  OFFICE_PM_PROFILE_ID,
   REASONING_LEVELS,
   type OfficeBot,
   type OfficeBotPatch,
@@ -385,6 +386,17 @@ export class OfficeStore {
         this.warn('office bot ignored: invalid entry');
       }
     }
+    // Migrazione dei dati creati prima del profilo PM: il manager deve usare il
+    // profilo che abilita i tool Office, altrimenti una chat PM non può delegare.
+    let migrated = false;
+    for (let index = 0; index < bots.length; index += 1) {
+      const bot = bots[index];
+      if (bot.id === 'pm' && !bot.agentProfileId) {
+        bots[index] = { ...bot, agentProfileId: OFFICE_PM_PROFILE_ID, updatedAt: this.now() };
+        migrated = true;
+      }
+    }
+    if (migrated) await this.persistBots(bots);
     return bots;
   }
 
@@ -520,6 +532,16 @@ export class OfficeStore {
     this.tasks = this.tasks.slice(0, OFFICE_LIMITS.taskListLimit);
     await this.persistTask(task);
     return structuredClone(task);
+  }
+
+  async setTaskSession(id: string, sessionId: string): Promise<OfficeTask> {
+    const index = this.tasks.findIndex((item) => item.id === id);
+    if (index < 0) throw new OfficeStoreError('office_task_not_found', 'Task non trovato', 404);
+    if (typeof sessionId !== 'string' || !sessionId.trim()) throw new OfficeStoreError('invalid_office_task', 'Sessione task non valida');
+    const updated: OfficeTask = { ...this.tasks[index], sessionId: sessionId.trim(), updatedAt: this.now() };
+    this.tasks[index] = updated;
+    await this.persistTask(updated);
+    return structuredClone(updated);
   }
 
   async startTask(id: string): Promise<OfficeTask> {

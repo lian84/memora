@@ -48,6 +48,23 @@ describe('OfficeStore', () => {
     expect(reloaded.getBot('scout')).toMatchObject({ modelId: 'gpt-5-mini', status: 'paused' });
   });
 
+  it('migrates the PM bot to the office profile and persists the task session early', async () => {
+    const { root } = await fixture();
+    const file = path.join(root, 'office', 'bots.json');
+    const document = JSON.parse(await fs.readFile(file, 'utf8'));
+    const pm = document.bots.find((bot: { id: string }) => bot.id === 'pm');
+    delete pm.agentProfileId;
+    await fs.writeFile(file, JSON.stringify(document), { mode: 0o600 });
+    const migrated = new OfficeStore({ dataDir: root });
+    await migrated.load();
+    expect(migrated.getBot('pm')?.agentProfileId).toBe('project-manager');
+
+    const task = await migrated.createTask({ botId: 'scribe', objective: 'Bozza' });
+    await migrated.startTask(task.id);
+    const withSession = await migrated.setTaskSession(task.id, 'session-office-1');
+    expect(withSession).toMatchObject({ status: 'running', sessionId: 'session-office-1' });
+  });
+
   it('creates, starts and finishes a task with artifacts', async () => {
     const { root, store } = await fixture();
     const task = await store.createTask({

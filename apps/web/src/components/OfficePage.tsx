@@ -433,8 +433,18 @@ export function OfficePage({ onClose, onOpenSession }: OfficePageProps) {
                 </div>
               </div>
 
+              {selectedBot.role === 'manager' && (
+                <div className="office-manager-note">
+                  <strong>{t('Il Project Manager coordina, non esegue i task.')}</strong>
+                  <p>{t('Per una richiesta usa la chat dedicata: il PM sceglierà gli specialisti, creerà i task e ti riporterà il risultato.')}</p>
+                  <button type="button" className="admin-primary" onClick={() => void openPmChat()} disabled={openingPm}>
+                    {openingPm ? t('Apro…') : t('Apri chat con il PM')}
+                  </button>
+                </div>
+              )}
               <form
                 className="office-task-form"
+                hidden={selectedBot.role === 'manager'}
                 onSubmit={(event) => {
                   event.preventDefault();
                   void createAndRun();
@@ -713,7 +723,21 @@ export function OfficePage({ onClose, onOpenSession }: OfficePageProps) {
                   <span>{t('{count} artefatti', { count: task.artifacts.length })}</span>
                 )}
               </div>
-              {task.output && <div className="office-task-output">{task.output}</div>}
+              {task.status === 'waiting_approval' && (
+                <div className="office-approval-preview">
+                  <strong>{t('Cosa stai approvando')}</strong>
+                  <p>{t('Controlla gli artefatti qui sotto oppure apri la chat del task per vedere il risultato completo. L’output tecnico è separato per non confondere HTML, CSS o testo di servizio con il deliverable.')}</p>
+                </div>
+              )}
+              {task.output && task.artifacts.length === 0 && task.status !== 'waiting_approval' && (
+                <div className="office-task-output">{task.output}</div>
+              )}
+              {task.output && (task.artifacts.length > 0 || task.status === 'waiting_approval') && (
+                <details className="office-task-technical">
+                  <summary>{t('Output tecnico del task')}</summary>
+                  <div className="office-task-output">{task.output}</div>
+                </details>
+              )}
               {task.error && <div className="office-task-error">{task.error}</div>}
               {task.artifacts.length > 0 && (
                 <div className="office-artifacts">

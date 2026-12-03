@@ -19,6 +19,10 @@ All notable changes to Memora are documented here.
   actions in the Office UI and API, a pending-approval counter, and a hard
   per-task attempt limit. The gate applies to task completion; action-level
   external gates and the deterministic revision loop remain future work.
+- Office task sessions are now visible while running; the PM task form was
+  replaced by a dedicated PM chat, existing PM bots are migrated to the
+  `project-manager` profile, and approval previews show artifacts instead of raw
+  HTML/CSS output.
 
 ## [0.4.0] - 2026-12-03
 

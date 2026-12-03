@@ -2839,3 +2839,46 @@ limite di tentativi configurato.
   azione esterna; un futuro gate per azione dovrà registrare payload e scope.
 - Un task rifiutato conserva output e sessione per l’ispezione.
 - Pulsanti Telegram e inbox delle approvazioni restano lavoro futuro.
+
+---
+## ADR-082 — Una chat per esecuzione, chat PM per l’orchestrazione
+**Data:** 2026-12-03
+**Stato:** accepted
+
+### Contesto
+
+I primi test Office hanno mostrato tre problemi d’uso: la chat del task era
+raggiungibile solo dopo il completamento, il form dei task invitava ad assegnare
+lavoro al manager e l’approvazione mostrava HTML grezzo invece del deliverable.
+Il bot PM nei dati Office esistenti inoltre non aveva il nuovo profilo, quindi un
+task PM non riceveva i tool Office.
+
+### Decisione
+
+- Uno specialista possiede una sessione Pi separata per ogni task, e il task è
+  l’unità di lavoro. L’ID sessione viene salvato subito dopo la creazione, così
+  la chat del task si può aprire mentre il task è ancora in esecuzione. Una chat
+  per task è intenzionale: lega reasoning, artefatti e verifica a una singola
+  esecuzione.
+- Il Project Manager non è più selezionabile come assegnatario nell’Office. Il PM
+  ha una chat persistente dedicata e delega agli specialisti. I task PM esistenti
+  restano leggibili, ma il nuovo lavoro passa dalla chat PM.
+- Migrare i bot PM esistenti al profilo `project-manager` al caricamento dello
+  store. Il profilo abilita i tool Office e il prompt di orchestrazione.
+- Su un task in attesa di approvazione mostrare prima una spiegazione breve e
+  l’anteprima/link degli artefatti. L’output grezzo va in una sezione “output
+  tecnico” chiusa, così HTML/CSS non viene scambiato per il deliverable.
+- I link agli artefatti restano la fonte diretta per ispezione/download; la chat
+  del task espone gli artefatti live mentre il task è in esecuzione.
+
+### Conseguenze
+
+- La chat del task si può aprire prima del completamento e mostra il worklog
+  reale.
+- Gli specialisti non hanno ancora una chat continua unica; la continuità deriva
+  da missione e memoria di progetto, non dalla mescolanza di task diversi.
+- Il form PM non produce più esecuzioni ambigue.
+- I task PM esistenti conservano la cronologia ma possono non avere i tool
+  Office.
+- L’approvazione è più comprensibile ma resta a livello di task, non di singola
+  azione.

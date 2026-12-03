@@ -2310,3 +2310,13 @@ html[data-theme="dark"] .brand-logo-dark { display: block; }
 }
 .office-task-card.is-approval { border-left-color: var(--warning, #d97706); }
 .office-task-status.is-approval { border-color: color-mix(in srgb, var(--warning, #d97706) 35%, var(--border)); color: var(--warning-text, #b45309); }
+.office-manager-note { margin-bottom: 14px; padding: 12px; border: 1px solid var(--accent-border); border-radius: 10px; background: var(--accent-soft); }
+.office-manager-note strong { display: block; color: var(--accent-strong); font-size: 12px; }
+.office-manager-note p { margin: 4px 0 9px; color: var(--text-soft); font-size: 10px; line-height: 1.5; }
+.office-manager-note .admin-primary { height: 32px; }
+.office-approval-preview { margin-top: 9px; padding: 9px 10px; border: 1px solid color-mix(in srgb, var(--warning, #d97706) 28%, var(--border)); border-radius: 8px; background: color-mix(in srgb, var(--warning, #d97706) 8%, var(--surface)); }
+.office-approval-preview strong { display: block; color: var(--warning-text, #b45309); font-size: 11px; }
+.office-approval-preview p { margin: 3px 0 0; color: var(--text-soft); font-size: 10px; line-height: 1.5; }
+.office-task-technical { margin-top: 8px; }
+.office-task-technical summary { color: var(--muted); font-size: 10px; cursor: pointer; }
+.office-task-technical .office-task-output { margin-top: 6px; }

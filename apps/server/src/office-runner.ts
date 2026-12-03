@@ -100,6 +100,7 @@ export class OfficeRunner {
         { autoTitle: false }
       );
       sessionId = created.sessionId;
+      await this.store.setTaskSession(taskId, sessionId);
       if (bot.tools.web) await this.agentService.setSessionWebEnabled(sessionId, true);
       if (bot.tools.mcp.enabled.length > 0) {
         await this.agentService.setSessionMcp(

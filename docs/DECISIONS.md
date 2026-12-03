@@ -2957,3 +2957,42 @@ limit.
   a future action-level gate must record the exact payload and scope.
 - A rejected task keeps its output and session for inspection.
 - Telegram approval buttons and an approval inbox are still future work.
+
+---
+## ADR-082 — One task chat per execution, PM chat for orchestration
+**Date:** 2026-12-03
+**Status:** accepted
+
+### Context
+
+The first Office tests showed three usability problems: a task chat was only
+reachable after completion, the PM task form encouraged assigning work to the
+manager, and approval showed raw HTML instead of the deliverable. The PM bot in
+existing office data also lacked the new PM profile, so a PM task did not receive
+Office tools.
+
+### Decision
+
+- A specialist task owns a separate Pi session and is the unit of work. The
+  session ID is persisted immediately after creation, so the task chat can be
+  opened while the task is still running. One chat per task is intentional; it
+  keeps reasoning, artifacts and verification tied to one execution.
+- The Project Manager is not offered as a task assignee in the Office form. The
+  PM has a dedicated persistent chat and delegates to specialists. Existing PM
+  tasks remain readable, but new work goes through the PM chat.
+- Migrate existing PM bots to the `project-manager` profile on store load. The
+  profile enables the Office tools and the orchestration prompt.
+- On an approval-pending task, show a short explanation and the artifact
+  preview/link first. Raw output is placed in a collapsed “technical output”
+  section so HTML/CSS is not mistaken for the deliverable.
+- Task artifact links remain the direct source for inspection/download; the task
+  chat exposes live artifacts while the task is running.
+
+### Consequences
+
+- A task chat can be opened before completion and shows the actual worklog.
+- Specialists still do not have a single continuous chat; continuity comes from
+  their mission and project memory, not from mixing unrelated tasks.
+- The PM form no longer produces confusing PM executions.
+- Existing PM tasks keep their history but may not have Office tools.
+- Approval is easier to understand but remains task-level, not action-level.

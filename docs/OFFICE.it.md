@@ -20,15 +20,19 @@ Implementato:
   approvazione, accesso web e limiti per ogni bot;
 - creazione manuale di task con obiettivo, criteri di accettazione e progetto;
 - esecuzione del task tramite l’`AgentService` esistente di Pi Coding Agent;
-- stato, tentativi, output, ID sessione e artefatti del task;
+- stato, tentativi, output, ID sessione e artefatti del task; la chat del task
+  è raggiungibile mentre il task è in esecuzione;
 - pulsante **Ufficio** nella sidebar e workspace Office;
 - apertura della sessione del task nella chat normale, dove sono disponibili
   reasoning e artefatti;
 - una chat dedicata del **Project Manager** con tool Office per elencare bot e
   task, creare e avviare task specialistici e attenderne i risultati;
 - gate di approvazione: i task possono attendere approvazione prima del
-  completamento, con azioni esplicite di approvazione/rifiuto e contatore delle
-  approvazioni pendenti.
+  completamento, con azioni esplicite di approvazione/rifiuto, contatore delle
+  approvazioni pendenti e anteprima degli artefatti; l’output tecnico grezzo è
+  chiuso;
+- il PM è una chat dedicata e non viene offerto come assegnatario dei task; i bot
+  PM esistenti vengono migrati al profilo `project-manager`.
 
 Non ancora implementato:
 
@@ -78,7 +82,8 @@ sessionId, output, error, artifacts
 createdAt, startedAt, finishedAt, updatedAt
 ```
 
-Un task completato conserva la sessione, così l’utente può aprire la chat e
+Un task salva la sessione appena viene creata, quindi la chat è disponibile
+mentre è in esecuzione. Un task completato conserva quella sessione per
 ispezionare reasoning e artefatti. I task in esecuzione vengono marcati
 `interrupted` al riavvio.
 
@@ -126,7 +131,8 @@ cambiare la configurazione.
 - Un bot in pausa non può ricevere nuovi task.
 - Un task non può superare il limite di tentativi configurato.
 - I task con `approvalRequired` si fermano in `waiting_approval`; solo l’utente
-  può approvarli o rifiutarli.
+  può approvarli o rifiutarli. L’approvazione mostra prima gli artefatti e chiude
+  l’output tecnico grezzo.
 - I task in esecuzione vengono interrotti al riavvio, non ripresi in modo
   silenzioso.
 - L’output del task è limitato nello storage; il transcript completo resta nei
