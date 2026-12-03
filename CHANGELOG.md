@@ -4,6 +4,12 @@ All notable changes to Memora are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- Upgraded the Pi SDK and MCP client from 1.5.2 to 1.7.0 after a compatibility
+  pass covering typecheck, the full test suite, production build and smoke test.
+  No database or session-format migration is required.
+
 ### Added
 
 - Playwright end-to-end tests for first-run setup, login, administration,
