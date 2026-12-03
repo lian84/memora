@@ -23,6 +23,8 @@ All notable changes to Memora are documented here.
   replaced by a dedicated PM chat, existing PM bots are migrated to the
   `project-manager` profile, and approval previews show artifacts instead of raw
   HTML/CSS output.
+- Open Office task chats now poll transcript and artifacts while the task runs,
+  without resetting the scroll when nothing changed.
 
 ## [0.4.0] - 2026-12-03
 

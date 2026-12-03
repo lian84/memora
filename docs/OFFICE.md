@@ -21,7 +21,7 @@ Implemented:
 - manual task creation with objective, acceptance criteria and project scope;
 - task execution through the existing Pi Coding Agent `AgentService`;
 - task state, attempts, output, session ID and artifacts; the task chat is
-  reachable while the task is running;
+  reachable while the task is running and polls transcript/artifacts live;
 - **Office** button in the sidebar and the Office workspace;
 - opening a task session in the normal chat, where reasoning and artifacts are
   available;

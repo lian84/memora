@@ -245,10 +245,17 @@ export default function App() {
   const loadMessages = useCallback(
     async (sessionId: string) => {
       const msgs = await getMessages(sessionId);
-      setMessages(msgs.map((message, index) => ({ ...message, id: `history-${message.timestamp}-${index}` })));
+      const next = msgs.map((message, index) => ({ ...message, id: `history-${message.timestamp}-${index}` }));
+      // Il polling Office rilegge anche quando nulla è cambiato: non forzare
+      // re-render e scroll se il transcript è identico.
+      setMessages(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
     },
     [getMessages],
   );
+
+  const refreshSelectedMessages = useCallback(async () => {
+    if (selectedSessionId) await loadMessages(selectedSessionId);
+  }, [loadMessages, selectedSessionId]);
 
   // Ripristina solo un ID realmente presente nella lista. In particolare, non
   // provare mai a fare resume/get messages di un valore stale in URL/storage.
@@ -858,6 +865,7 @@ export default function App() {
               agent={selectedSession?.agent ?? null}
               onAgentChange={() => void load()}
               allowAgentPicker={Boolean(selectedSession?.draft || selectedSession?.messageCount === 0)}
+              onRefreshMessages={selectedSessionId ? refreshSelectedMessages : undefined}
             />
           )}
         </div>

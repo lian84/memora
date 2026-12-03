@@ -55,6 +55,8 @@ interface ChatProps {
   onAgentChange?: () => void;
   /** Consente il selettore solo nella bozza di una nuova chat. */
   allowAgentPicker?: boolean;
+  /** Rilegge messaggi/artefatti per sessioni gestite fuori dal TurnManager (es. task Office). */
+  onRefreshMessages?: () => Promise<void>;
 }
 
 function getMemorySources(payload: unknown): MemorySource[] {
@@ -65,7 +67,7 @@ function getMemorySources(payload: unknown): MemorySource[] {
     return typeof value.relativePath === 'string' && typeof value.category === 'string' && (typeof value.heading === 'string' || value.heading === null) && typeof value.startLine === 'number' && typeof value.endLine === 'number';
   });
 }
-export function Chat({ sessionId, messages, onStartTurn, onStreamingUpdate, onTurnComplete, onSessionTitle, turnStatus = null, queuedTurn = null, onTruncateFromMessage, project = null, projects = [], onSessionUnavailable, agentProfiles = [], agent = null, onAgentChange, allowAgentPicker = false }: ChatProps) {
+export function Chat({ sessionId, messages, onStartTurn, onStreamingUpdate, onTurnComplete, onSessionTitle, turnStatus = null, queuedTurn = null, onTruncateFromMessage, project = null, projects = [], onSessionUnavailable, agentProfiles = [], agent = null, onAgentChange, allowAgentPicker = false, onRefreshMessages }: ChatProps) {
   const { t } = useI18n();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeAssistantIdRef = useRef<string | null>(null);
@@ -191,6 +193,23 @@ export function Chat({ sessionId, messages, onStartTurn, onStreamingUpdate, onTu
   }, [openPanelTab, sessionId]);
 
   useEffect(() => { void refreshArtifacts(); }, [refreshArtifacts]);
+
+  // Le sessioni Office non usano TurnManager/SSE: mentre la chat è aperta
+  // rileggiamo periodicamente transcript e artefatti, senza disturbare i turni live.
+  useEffect(() => {
+    if (!sessionId || !onRefreshMessages || isStreaming) return;
+    let cancelled = false;
+    const refresh = () => {
+      if (cancelled || document.visibilityState !== 'visible') return;
+      void onRefreshMessages();
+      void refreshArtifacts({ autoOpen: true });
+    };
+    const timer = window.setInterval(refresh, 2_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [isStreaming, onRefreshMessages, refreshArtifacts, sessionId]);
 
   const ingestWebSources = useCallback((incoming: WebSource[]) => {
     const current = webSourcesRef.current;
