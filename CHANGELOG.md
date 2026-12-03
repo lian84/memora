@@ -17,6 +17,9 @@ All notable changes to Memora are documented here.
 
 ### Added
 
+- OpenAI and Anthropic are now selectable chat providers alongside OpenRouter
+  and OpenCode Go, using Pi’s native model catalogs and the local secret store.
+  The Memory Curator remains limited to OpenRouter/OpenCode Go.
 - Playwright end-to-end tests for first-run setup, login, administration,
   mobile layout and the PWA manifest. The suite uses an isolated temporary data
   directory and runs in CI/release workflows after the production build.

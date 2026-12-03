@@ -25,6 +25,8 @@ import {
   ChatAttachment,
   ChatAttachmentContext,
   ChatProvider,
+  isChatProvider,
+  CHAT_PROVIDER_IDS,
   DEFAULT_SESSION_CONTEXT,
   SessionContextSettings,
   CreateSessionResult,
@@ -65,12 +67,6 @@ import { McpClient, StdioTransport, toLlmContent } from '@earendil-works/pi-mcp'
 import { renderDocxFromMarkdown } from './office-docx.js';
 import { readXlsxPreview, renderXlsxFromMarkdown } from './office-xlsx.js';
 import { renderPptxFromMarkdown } from './office-pptx.js';
-
-const CHAT_PROVIDERS: readonly ChatProvider[] = ['openrouter', 'opencode-go'];
-
-function isChatProvider(value: unknown): value is ChatProvider {
-  return value === 'openrouter' || value === 'opencode-go';
-}
 
 function isReasoningLevel(value: unknown): value is ReasoningLevel {
   return typeof value === 'string' && (REASONING_LEVELS as readonly string[]).includes(value);
@@ -2358,7 +2354,7 @@ export class AgentService {
     const modelId = requestedModelId?.trim() || this.defaultModelId;
     const providers = strictProvider && requestedProvider
       ? [requestedProvider]
-      : [preferredProvider, ...CHAT_PROVIDERS.filter(p => p !== preferredProvider)];
+      : [preferredProvider, ...CHAT_PROVIDER_IDS.filter(p => p !== preferredProvider)];
 
     for (const provider of providers) {
       if (!isChatProvider(provider)) continue;

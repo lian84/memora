@@ -12,7 +12,7 @@ import type {
   RuntimeSettingsPatch,
   SettingField,
 } from '@memora/shared';
-import { PROVIDER_LABELS, REASONING_LEVELS } from '@memora/shared';
+import { CHAT_PROVIDER_IDS, CURATOR_PROVIDER_IDS, PROVIDER_LABELS, REASONING_LEVELS } from '@memora/shared';
 import { useI18n } from '../i18n';
 import { WebSettingsPanel } from './WebSettingsPanel';
 import {
@@ -46,7 +46,7 @@ import {
 type Preset = 'lite' | 'standard' | 'custom';
 type Category = keyof RuntimeSettings;
 type ModelRole = 'chat' | 'curator';
-type ProviderSecrets = Record<ProviderId, ProviderSecretStatus>;
+type ProviderSecrets = Partial<Record<ProviderId, ProviderSecretStatus>>;
 type KeyMessage = { ok: boolean; text: string };
 
 function BrowserNotificationsSetting() {
@@ -118,7 +118,7 @@ interface AdminSettingsViewProps {
 
 interface ProviderUiState {
   secrets: ProviderSecrets | null;
-  keyDrafts: Record<ProviderId, string>;
+  keyDrafts: Partial<Record<ProviderId, string>>;
   keySaving: ProviderId | null;
   keyTesting: ProviderId | null;
   keyMessages: Partial<Record<ProviderId, KeyMessage>>;
@@ -323,13 +323,13 @@ function ProviderCredential({ provider, status, state, showInput, onKeyDraft, on
             type="password"
             autoComplete="new-password"
             placeholder={status?.configured ? t('Inserisci una nuova chiave per sostituirla') : t('Inserisci API key')}
-            value={state.keyDrafts[provider]}
+            value={state.keyDrafts[provider] ?? ''}
             onChange={(event) => onKeyDraft(provider, event.target.value)}
           />
-          <button type="button" onClick={() => onSaveKey(provider)} disabled={busy || !state.keyDrafts[provider].trim()}>
+          <button type="button" onClick={() => onSaveKey(provider)} disabled={busy || !(state.keyDrafts[provider] ?? '').trim()}>
             {state.keySaving === provider ? t('Salvo…') : t('Salva/Cambia')}
           </button>
-          <button type="button" onClick={() => onTestKey(provider)} disabled={busy || (!state.keyDrafts[provider].trim() && !status?.configured)}>
+          <button type="button" onClick={() => onTestKey(provider)} disabled={busy || (!(state.keyDrafts[provider] ?? '').trim() && !status?.configured)}>
             {state.keyTesting === provider ? t('Verifico…') : t('Test connessione')}
           </button>
         </div>
@@ -378,8 +378,9 @@ function ModelField({ role, provider, value, reasoningLevel, state, settings, on
             disabled={!providerMeta.editable}
             onChange={(event) => onProviderChange(role, event.target.value as ProviderId)}
           >
-            <option value="openrouter">OpenRouter</option>
-            <option value="opencode-go">OpenCode Go</option>
+            {(role === 'chat' ? CHAT_PROVIDER_IDS : CURATOR_PROVIDER_IDS).map(id => (
+              <option key={id} value={id}>{PROVIDER_LABELS[id]}</option>
+            ))}
           </select>
           <FieldLock field={providerMeta} />
         </label>
@@ -853,7 +854,7 @@ export function AdminSettingsView({
   );
 }
 
-const emptyKeys: Record<ProviderId, string> = { openrouter: '', 'opencode-go': '' };
+const emptyKeys: Partial<Record<ProviderId, string>> = { openrouter: '', 'opencode-go': '', openai: '', anthropic: '' };
 
 export function AdminSettings({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
@@ -866,7 +867,7 @@ export function AdminSettings({ onClose }: { onClose: () => void }) {
   const [message, setMessage] = useState<string | null>(null);
   const [restartRequired, setRestartRequired] = useState<string[]>([]);
   const [preset, setPreset] = useState<Preset | null>(null);
-  const [keyDrafts, setKeyDrafts] = useState<Record<ProviderId, string>>({ ...emptyKeys });
+  const [keyDrafts, setKeyDrafts] = useState<Partial<Record<ProviderId, string>>>({ ...emptyKeys });
   const [secrets, setSecrets] = useState<ProviderSecrets | null>(null);
   const [keySaving, setKeySaving] = useState<ProviderId | null>(null);
   const [keyTesting, setKeyTesting] = useState<ProviderId | null>(null);
@@ -953,7 +954,7 @@ export function AdminSettings({ onClose }: { onClose: () => void }) {
   }, []);
 
   const handleSaveKey = useCallback(async (provider: ProviderId) => {
-    const key = keyDrafts[provider].trim();
+    const key = (keyDrafts[provider] ?? '').trim();
     if (!key) return;
     setKeySaving(provider);
     setKeyMessages(current => ({ ...current, [provider]: undefined }));
@@ -975,7 +976,7 @@ export function AdminSettings({ onClose }: { onClose: () => void }) {
     setKeyTesting(provider);
     setKeyMessages(current => ({ ...current, [provider]: undefined }));
     try {
-      const result: ProviderConnectionResult = await testProviderConnection(provider, keyDrafts[provider].trim() || undefined);
+      const result: ProviderConnectionResult = await testProviderConnection(provider, (keyDrafts[provider] ?? '').trim() || undefined);
       setKeyMessages(current => ({
         ...current,
         [provider]: result.ok

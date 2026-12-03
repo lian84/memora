@@ -80,6 +80,27 @@ describe('ModelCatalogService', () => {
     expect(calls[1]?.[0]).toBe('https://opencode.ai/inference/go/v1/models');
   });
 
+  it('uses the Pi catalog for OpenAI and Anthropic and tests their endpoints', async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(new Response('{}', { status: 200 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 401 }));
+    const catalog = new ModelCatalogService({
+      getPiModels: async provider => provider === 'openai'
+        ? [{ id: 'gpt-4.1', name: 'GPT-4.1', provider: 'openai', api: 'openai-responses', isFree: false }]
+        : [{ id: 'claude-sonnet', name: 'Claude Sonnet', provider: 'anthropic', api: 'anthropic-messages', isFree: false }],
+      getApiKey: () => 'test-key',
+      fetch: fetchImpl as unknown as typeof fetch,
+    });
+    expect(await catalog.getCatalog('openai')).toMatchObject({ provider: 'openai', source: 'pi', models: [{ id: 'gpt-4.1' }] });
+    expect(await catalog.getCatalog('anthropic')).toMatchObject({ provider: 'anthropic', source: 'pi', models: [{ id: 'claude-sonnet' }] });
+    expect(await catalog.testConnection('openai')).toEqual({ ok: true, httpStatus: 200 });
+    expect(await catalog.testConnection('anthropic')).toEqual({ ok: false, httpStatus: 401, error: 'invalid_credentials' });
+    const calls = (fetchImpl as unknown as { mock: { calls: Array<[string, RequestInit]> } }).mock.calls;
+    expect(calls[0]?.[0]).toBe('https://api.openai.com/v1/models');
+    expect(calls[1]?.[0]).toBe('https://api.anthropic.com/v1/models');
+    expect(calls[1]?.[1].headers).toMatchObject({ 'x-api-key': 'test-key', 'anthropic-version': '2023-06-01' });
+  });
+
   it('returns a sanitized missing-credential result', async () => {
     const catalog = new ModelCatalogService({ getPiModels: async () => [], getApiKey: () => undefined, fetch: vi.fn() as unknown as typeof fetch });
     expect(await catalog.testConnection('openrouter')).toEqual({ ok: false, error: 'missing_credentials' });

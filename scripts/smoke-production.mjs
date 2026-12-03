@@ -125,6 +125,13 @@ async function main() {
     assert.match(cookie, /^memora_session=/, 'il setup deve restituire il cookie di sessione');
     const authFetch = (url, init = {}) => fetch(url, { ...init, headers: { ...(init.headers ?? {}), cookie } });
 
+    const openaiModels = await authFetch(`${baseUrl}/api/models?provider=openai`);
+    assert.equal(openaiModels.status, 200, 'GET /api/models?provider=openai deve funzionare');
+    assert.ok(Array.isArray((await openaiModels.json()).models), 'models OpenAI deve essere un array');
+    const anthropicModels = await authFetch(`${baseUrl}/api/models?provider=anthropic`);
+    assert.equal(anthropicModels.status, 200, 'GET /api/models?provider=anthropic deve funzionare');
+    assert.ok(Array.isArray((await anthropicModels.json()).models), 'models Anthropic deve essere un array');
+
     const sessions = await authFetch(`${baseUrl}/api/sessions`);
     assert.equal(sessions.status, 200, 'GET /api/sessions deve funzionare');
     assert.ok(Array.isArray((await sessions.json()).sessions), 'sessions deve essere un array');

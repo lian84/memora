@@ -160,6 +160,8 @@ describe('AdminSettings UI', () => {
     const markup = renderToStaticMarkup(<AdminSettingsView {...baseProps} settings={data} draft={settingsValues(data)} providerUi={ui} />);
     expect(markup).toContain('OpenRouter');
     expect(markup).toContain('OpenCode Go');
+    expect(markup).toContain('OpenAI');
+    expect(markup).toContain('Anthropic');
     expect(markup).toContain('API key OpenRouter');
     expect(markup).toContain('Test connessione');
     expect(markup).toContain('Modello chat predefinito');

@@ -19,15 +19,16 @@ PATCH /api/admin/settings
 GET   /api/admin/status
 ```
 
-La sezione **Chat** permette di scegliere OpenRouter o OpenCode Go, salvare la
-chiave nel secret store locale, testare la connessione, cercare e selezionare un
-modello dal catalogo reale. Il nuovo default vale per le nuove sessioni; le
+La sezione **Chat** permette di scegliere OpenRouter, OpenCode Go, OpenAI o
+Anthropic, salvare la chiave nel secret store locale, testare la connessione,
+cercare e selezionare un modello dal catalogo reale. OpenAI e Anthropic sono
+provider chat; il Memory Curator opzionale resta su OpenRouter/OpenCode Go. Il nuovo default vale per le nuove sessioni; le
 sessioni esistenti non vengono modificate. Da questa sezione si possono anche
 abilitare o disabilitare i titoli automatici delle nuove chat; il fallback
 locale resta sempre disponibile. La sezione **Memory Curator** sceglie
 provider e modello separati e riutilizza la stessa chiave del provider, senza
-chiederne una seconda. Il catalogo OpenRouter usa il catalogo Pi; OpenCode Go usa
-l'endpoint remoto con cache di 10 minuti e fallback al catalogo Pi.
+chiederne una seconda. OpenRouter, OpenAI e Anthropic usano il catalogo Pi;
+OpenCode Go usa l'endpoint remoto con cache di 10 minuti e fallback al catalogo Pi.
 
 Retrieval mode, topK/maxChars, soglie Curator, reasoning, provider/modello Curator,
 default Chat e titoli automatici si applicano a caldo; embeddings e abilitazione/disabilitazione del

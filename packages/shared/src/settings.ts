@@ -1,10 +1,8 @@
-import type { ProviderId, ProviderSecretStatus, ReasoningLevel } from './providers.js';
+import type { ChatProvider, ProviderSecretStatus, ReasoningLevel } from './providers.js';
 
 export const SETTINGS_SCHEMA_VERSION = 1;
 
 export type MemorySearchModeSetting = 'lexical' | 'semantic' | 'hybrid';
-export type ChatProvider = ProviderId;
-
 export interface RuntimeSettings {
   memory: {
     searchMode: MemorySearchModeSetting;

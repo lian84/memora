@@ -28,7 +28,7 @@ Ultimo aggiornamento: 2026-11-26.
 - [x] Amministrazione → MCP: account globali e project-scoped Notion/Todoist, token mascherato salvato nel secret store locale, test connessione e binding di progetto.
 - [x] Runtime MCP: toggle server per chat nel pannello destro, default spento, risoluzione account progetto/globale e tool `mcp_call` per Notion/Todoist. Le scritture richiedono la conferma esplicita **Consenti scritture**.
 - [x] Accesso Notion/Todoist a privilegio minimo: token di integrazione separati per account e condivisione Notion limitata a pagine o database specifici, così un progetto può accedere solo ai contenuti e all’account necessari.
-- [x] Modello, provider e livello di reasoning configurabili per chat.
+- [x] Modello, provider e livello di reasoning configurabili per chat; la chat supporta OpenRouter, OpenCode Go, OpenAI e Anthropic.
 - [x] Esportazione della risposta in PDF.
 - [x] Estrazione di memorie dalla risposta con revisione esplicita.
 - [x] Titoli automatici delle chat dal primo scambio richiesta/risposta: fallback locale immediato + titolo LLM asincrono.

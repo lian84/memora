@@ -5,6 +5,8 @@ import type { ProviderId, ProviderSecretStatus } from '@memora/shared';
 export const PROVIDER_SECRET_ENV: Record<ProviderId, string> = {
   openrouter: 'OPENROUTER_API_KEY',
   'opencode-go': 'OPENCODE_API_KEY',
+  openai: 'OPENAI_API_KEY',
+  anthropic: 'ANTHROPIC_API_KEY',
 };
 
 interface SecretsFile {

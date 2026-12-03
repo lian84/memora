@@ -186,7 +186,7 @@ function sendSettingsError(reply: { status: (code: number) => { send: (body: unk
 }
 
 function isProvider(value: string): value is ProviderId {
-  return value === 'openrouter' || value === 'opencode-go';
+  return value === 'openrouter' || value === 'opencode-go' || value === 'openai' || value === 'anthropic';
 }
 
 function sendSecretError(reply: { status: (code: number) => { send: (body: unknown) => unknown } }, error: unknown): unknown {
@@ -271,6 +271,8 @@ export function registerAdminRoutes(app: FastifyInstance, deps: AdminRouteDepend
     return reply.send({
       openrouter: deps.secrets.getStatus('openrouter'),
       'opencode-go': deps.secrets.getStatus('opencode-go'),
+      openai: deps.secrets.getStatus('openai'),
+      anthropic: deps.secrets.getStatus('anthropic'),
     });
   });
 

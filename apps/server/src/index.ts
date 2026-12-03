@@ -2,7 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fastify, { type FastifyReply } from 'fastify';
 import { AgentService } from '@memora/agent';
-import { AgentServiceError, REASONING_LEVELS, isOfficeArtifactKind, type MemoryCandidateStatus, type ProviderId, type ReasoningLevel, type RuntimeSettings, type SessionContextSettings } from '@memora/shared';
+import { AgentServiceError, REASONING_LEVELS, isChatProvider, isOfficeArtifactKind, type MemoryCandidateStatus, type ProviderId, type ReasoningLevel, type RuntimeSettings, type SessionContextSettings } from '@memora/shared';
 import { MemoryWriterQueue } from './memory-writer-queue.js';
 import { AdminSettingsStore } from './settings.js';
 import { RuntimeMetrics } from './metrics.js';
@@ -137,7 +137,7 @@ if (authStore.setupRequired) app.log.warn('Nessuna password configurata: Memora 
 const secretStore = new SecretStore({ dataDir, env: process.env, warn: message => app.log.warn(message) });
 await secretStore.load();
 const openRouterApiKey = secretStore.getKey('openrouter') ?? '';
-if (!secretStore.getKey('openrouter') && !secretStore.getKey('opencode-go')) {
+if (!secretStore.getKey('openrouter') && !secretStore.getKey('opencode-go') && !secretStore.getKey('openai') && !secretStore.getKey('anthropic')) {
   app.log.warn('Nessuna API key provider configurata: le chiamate chat/curator falliranno finché non ne viene salvata una.');
 }
 
@@ -250,6 +250,8 @@ const agentService = new AgentService({
   providerApiKeys: {
     openrouter: secretStore.getKey('openrouter'),
     'opencode-go': secretStore.getKey('opencode-go'),
+    openai: secretStore.getKey('openai'),
+    anthropic: secretStore.getKey('anthropic'),
   },
   memoryService,
   memoryWriter: memoryWriterQueue ?? memoryWriter,
@@ -619,7 +621,7 @@ app.get('/api/agents', async (_req, reply) => {
 app.post('/api/sessions', async (req, reply) => {
   try {
     const body = req.body as { modelId?: string; provider?: string; reasoningLevel?: string; projectId?: string; agentProfileId?: string } | undefined;
-    if (body?.provider && body.provider !== 'openrouter' && body.provider !== 'opencode-go') return reply.status(400).send({ error: 'invalid_provider' });
+    if (body?.provider && !isChatProvider(body.provider)) return reply.status(400).send({ error: 'invalid_provider' });
     if (body?.reasoningLevel && !REASONING_LEVELS.includes(body.reasoningLevel as ReasoningLevel)) return reply.status(400).send({ error: 'invalid_reasoning_level' });
     if (body?.projectId !== undefined && (typeof body.projectId !== 'string' || !body.projectId)) return reply.status(400).send({ error: 'invalid_project_id' });
     if (body?.agentProfileId !== undefined && (typeof body.agentProfileId !== 'string' || !body.agentProfileId)) return reply.status(400).send({ error: 'invalid_agent_profile' });
@@ -968,9 +970,9 @@ app.get<{ Params: { id: string; artifactId: string } }>('/api/sessions/:id/artif
 // --- Lista modelli disponibili tramite Pi SDK ---
 app.get('/api/models', async (req, reply) => {
   try {
-    const provider = (req.query as { provider?: 'openrouter' | 'opencode-go' }).provider;
-    if (provider && provider !== 'openrouter' && provider !== 'opencode-go') return reply.status(400).send({ error: 'invalid_provider' });
-    const models = await agentService.getAvailableModels(provider);
+    const provider = (req.query as { provider?: string }).provider;
+    if (provider && !isChatProvider(provider)) return reply.status(400).send({ error: 'invalid_provider' });
+    const models = await agentService.getAvailableModels(provider as ProviderId | undefined);
     return reply.send({ models });
   } catch (err) {
     app.log.error(err);
@@ -1025,8 +1027,8 @@ app.patch<{ Params: { id: string }; Body: { modelId: string; provider?: string }
   '/api/sessions/:id/model',
   async (req, reply) => {
     try {
-      const provider = req.body.provider as 'openrouter' | 'opencode-go' | undefined;
-      if (provider && provider !== 'openrouter' && provider !== 'opencode-go') return reply.status(400).send({ error: 'invalid_provider' });
+      const provider = req.body.provider as ProviderId | undefined;
+      if (provider && !isChatProvider(provider)) return reply.status(400).send({ error: 'invalid_provider' });
       const result = await agentService.setSessionModel(req.params.id, req.body.modelId, provider);
       return reply.send(result);
     } catch (err) {

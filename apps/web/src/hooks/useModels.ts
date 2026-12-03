@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { ProviderId, ReasoningLevel } from '@memora/shared';
+import { isChatProvider, type ProviderId, type ReasoningLevel } from '@memora/shared';
 import { getModels, type AvailableModel } from '../lib/api';
 
 export const MODEL_STORAGE_KEY = 'memora-selected-model';
@@ -17,7 +17,7 @@ export function readStoredModelSelection(): StoredModelSelection | null {
   const modelId = localStorage.getItem(MODEL_STORAGE_KEY);
   const provider = localStorage.getItem(MODEL_PROVIDER_STORAGE_KEY);
   const reasoning = localStorage.getItem(MODEL_REASONING_STORAGE_KEY);
-  if (!modelId || (provider !== 'openrouter' && provider !== 'opencode-go')) return null;
+  if (!modelId || !isChatProvider(provider)) return null;
   const reasoningLevel: ReasoningLevel = reasoning === 'minimal' || reasoning === 'low' || reasoning === 'medium' || reasoning === 'high' || reasoning === 'xhigh' || reasoning === 'max' ? reasoning : 'medium';
   return { modelId, provider, reasoningLevel };
 }

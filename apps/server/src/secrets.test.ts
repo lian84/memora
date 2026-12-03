@@ -37,6 +37,12 @@ describe('SecretStore', () => {
     expect(restarted.getKey('opencode-go')).toBe('opencode-test-key');
   });
 
+  it('supports OpenAI and Anthropic environment credentials', async () => {
+    const { store } = await fixture({ OPENAI_API_KEY: 'env-openai-key', ANTHROPIC_API_KEY: 'env-anthropic-key' });
+    expect(store.getStatus('openai')).toEqual({ configured: true, source: 'environment', editable: false });
+    expect(store.getStatus('anthropic')).toEqual({ configured: true, source: 'environment', editable: false });
+  });
+
   it('gives environment precedence and locks editing', async () => {
     const { store, filePath } = await fixture({ OPENROUTER_API_KEY: 'env-openrouter-key' });
     expect(store.getKey('openrouter')).toBe('env-openrouter-key');

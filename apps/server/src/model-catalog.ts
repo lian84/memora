@@ -53,8 +53,8 @@ export class ModelCatalogService {
       return { provider, models: cached.models, cachedAt: cached.cachedAt, source: cached.source, stale: false };
     }
 
-    if (provider === 'openrouter') {
-      const models = await this.deps.getPiModels('openrouter');
+    if (provider !== 'opencode-go') {
+      const models = await this.deps.getPiModels(provider);
       const entry = { models, cachedAt: this.now(), source: 'pi' as const };
       this.cache.set(provider, entry);
       return { provider, ...entry, stale: false };
@@ -121,10 +121,19 @@ export class ModelCatalogService {
   async testConnection(provider: ProviderId, suppliedKey?: string): Promise<ProviderConnectionResult> {
     const apiKey = suppliedKey?.trim() || this.deps.getApiKey(provider);
     if (!apiKey) return { ok: false, error: 'missing_credentials' };
-    const endpoint = provider === 'openrouter' ? OPENROUTER_KEY_ENDPOINT : OPENCODE_MODELS_ENDPOINT;
+    const endpoint = provider === 'openrouter'
+      ? OPENROUTER_KEY_ENDPOINT
+      : provider === 'openai'
+        ? 'https://api.openai.com/v1/models'
+        : provider === 'anthropic'
+          ? 'https://api.anthropic.com/v1/models'
+          : OPENCODE_MODELS_ENDPOINT;
+    const headers = provider === 'anthropic'
+      ? { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', Accept: 'application/json' }
+      : { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' };
     try {
       const response = await this.fetchImpl(endpoint, {
-        headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+        headers,
         signal: AbortSignal.timeout(10_000),
       });
       if (response.ok) return { ok: true, httpStatus: response.status };
