@@ -165,7 +165,8 @@ function cellModel(cell: ExcelJS.Cell): SpreadsheetCell {
 /** Legge un workbook per la preview UI, con limiti espliciti. */
 export async function readXlsxPreview(buffer: Buffer): Promise<SpreadsheetPreview> {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer);
+  // ExcelJS types use the default Node Buffer generic; preserve the runtime buffer.
+  await workbook.xlsx.load(buffer as unknown as Parameters<typeof workbook.xlsx.load>[0]);
   const sheets: SpreadsheetSheet[] = [];
   let truncated = workbook.worksheets.length > MAX_SHEETS;
   for (const worksheet of workbook.worksheets.slice(0, MAX_SHEETS)) {

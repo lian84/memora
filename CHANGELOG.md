@@ -10,6 +10,11 @@ All notable changes to Memora are documented here.
   pass covering typecheck, the full test suite, production build and smoke test.
   No database or session-format migration is required.
 
+### Fixed
+
+- Made the XLSX preview compatible with the stricter Node `Buffer` typings used
+  by newer `@types/node` releases.
+
 ### Added
 
 - Playwright end-to-end tests for first-run setup, login, administration,
