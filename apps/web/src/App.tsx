@@ -8,6 +8,7 @@ import { ChatMemoryPanel } from './components/ChatMemoryPanel';
 import { AdminSettings } from './components/AdminSettings';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { AutomationsPage } from './components/AutomationsPage';
+import { OfficePage } from './components/OfficePage';
 import { ProjectSettings } from './components/ProjectSettings';
 import { NewProjectDialog } from './components/NewProjectDialog';
 import { ProjectDeleteDialog } from './components/ProjectDeleteDialog';
@@ -93,6 +94,7 @@ export default function App() {
   const [secondBrainOpen, setSecondBrainOpen] = useState(false);
   const [automations, setAutomations] = useState<AutomationJob[]>([]);
   const [automationsOpen, setAutomationsOpen] = useState(false);
+  const [officeOpen, setOfficeOpen] = useState(false);
   const [automationFocusId, setAutomationFocusId] = useState<string | null>(null);
   const [automationStartCreate, setAutomationStartCreate] = useState(false);
   const [automationDefaultProjectId, setAutomationDefaultProjectId] = useState<string | null>(null);
@@ -118,6 +120,7 @@ export default function App() {
   const [projectDeleteTarget, setProjectDeleteTarget] = useState<ProjectRecord | null>(null);
   const explicitModelSelection = useRef(false);
   const automationReturnRef = useRef<{ sessionId: string | null; projectId: string | null }>({ sessionId: null, projectId: null });
+  const officeReturnRef = useRef<{ sessionId: string | null; projectId: string | null }>({ sessionId: null, projectId: null });
   const appearance = useAppearance();
   const { logout } = useAuth();
   const { t } = useI18n();
@@ -217,6 +220,8 @@ export default function App() {
   const selectedAutomation = automations.find(job => job.id === automationFocusId);
   const selectedSessionTitle = adminOpen
     ? t('Amministrazione')
+    : officeOpen
+      ? t('Ufficio')
     : automationsOpen
       ? (selectedAutomation?.name ?? t('Automazioni'))
     : secondBrainOpen
@@ -348,6 +353,7 @@ export default function App() {
     setSelectedProjectId(projectId);
     setProjectOpen(false);
     setAutomationsOpen(false);
+    setOfficeOpen(false);
     setAdminOpen(false);
     setSecondBrainOpen(false);
     if (projectId) localStorage.setItem(PROJECT_STORAGE_KEY, projectId);
@@ -358,6 +364,7 @@ export default function App() {
     setSecondBrainScope(scope);
     setSecondBrainOpen(true);
     setAutomationsOpen(false);
+    setOfficeOpen(false);
     setAdminOpen(false);
     setProjectOpen(false);
     setSidebarOpen(false);
@@ -400,6 +407,7 @@ export default function App() {
     setAdminOpen(false);
     setSecondBrainOpen(false);
     setAutomationsOpen(false);
+    setOfficeOpen(false);
   }, []);
 
   const handleEditProject = useCallback((projectId: string) => {
@@ -415,6 +423,7 @@ export default function App() {
     setAdminOpen(false);
     setSecondBrainOpen(false);
     setAutomationsOpen(false);
+    setOfficeOpen(false);
     setSidebarOpen(false);
   }, [selectedSession]);
 
@@ -446,6 +455,7 @@ export default function App() {
       setAdminOpen(false);
       setSecondBrainOpen(false);
       setAutomationsOpen(false);
+      setOfficeOpen(false);
       const sessionProjectId = sessions.find(session => session.sessionId === sessionId)?.projectId ?? null;
       setSelectedProjectId(sessionProjectId);
       if (sessionProjectId) localStorage.setItem(PROJECT_STORAGE_KEY, sessionProjectId); else localStorage.removeItem(PROJECT_STORAGE_KEY);
@@ -467,6 +477,32 @@ export default function App() {
   );
   handleSelectSessionRef.current = handleSelectSession;
 
+  const openOffice = useCallback(() => {
+    if (!officeOpen) officeReturnRef.current = { sessionId: selectedSessionId, projectId: selectedProjectId };
+    setOfficeOpen(true);
+    setAdminOpen(false);
+    setProjectOpen(false);
+    setSecondBrainOpen(false);
+    setAutomationsOpen(false);
+    setSidebarOpen(false);
+  }, [officeOpen, selectedProjectId, selectedSessionId]);
+
+  const closeOffice = useCallback(() => {
+    setOfficeOpen(false);
+    const previous = officeReturnRef.current;
+    setSelectedSessionId(previous.sessionId);
+    setSelectedProjectId(previous.projectId);
+    if (previous.projectId) localStorage.setItem(PROJECT_STORAGE_KEY, previous.projectId); else localStorage.removeItem(PROJECT_STORAGE_KEY);
+    if (previous.sessionId) {
+      setSessionInUrl(previous.sessionId);
+      localStorage.setItem(SESSION_STORAGE_KEY, previous.sessionId);
+    } else {
+      setSessionInUrl(null);
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      setMessages([]);
+    }
+  }, []);
+
   const openAutomationsPage = useCallback((options: { jobId?: string | null; create?: boolean; projectId?: string | null } = {}) => {
     if (!automationsOpen) automationReturnRef.current = { sessionId: selectedSessionId, projectId: selectedProjectId };
     const projectId = options.projectId === undefined ? selectedProjectId : options.projectId;
@@ -478,6 +514,7 @@ export default function App() {
     setAdminOpen(false);
     setProjectOpen(false);
     setSecondBrainOpen(false);
+    setOfficeOpen(false);
     setSidebarOpen(false);
   }, [automationsOpen, selectedProjectId, selectedSessionId]);
 
@@ -523,6 +560,7 @@ export default function App() {
     setProjectOpen(false);
     setSecondBrainOpen(false);
     setAutomationsOpen(false);
+    setOfficeOpen(false);
     setSelectedProjectId(targetProjectId ?? null);
     if (targetProjectId) localStorage.setItem(PROJECT_STORAGE_KEY, targetProjectId); else localStorage.removeItem(PROJECT_STORAGE_KEY);
     setSelectedSessionId(id);
@@ -676,6 +714,7 @@ export default function App() {
           setProjectOpen(false);
           setSecondBrainOpen(false);
           setAutomationsOpen(false);
+          setOfficeOpen(false);
           setSidebarOpen(false);
         }}
         onOpenSecondBrain={() => handleOpenSecondBrain()}
@@ -700,6 +739,8 @@ export default function App() {
         selectedAutomationId={automationsOpen ? automationFocusId : null}
         onCreateAutomation={() => handleNewAutomation()}
         onOpenAutomations={handleOpenAutomations}
+        onOpenOffice={openOffice}
+        officeActive={officeOpen}
         onNewAutomationInProject={handleNewAutomation}
         onSelectAutomation={handleSelectAutomation}
         collapsed={appearance.sidebarCollapsed}
@@ -721,12 +762,12 @@ export default function App() {
           </button>
 
           <div className="topbar-heading">
-            <span className="topbar-eyebrow">{adminOpen ? t('Configurazione runtime') : automationsOpen ? t('Attività pianificate') : secondBrainOpen ? t('Memoria personale') : projectOpen ? t('Progetto') : t('Conversazione')}</span>
+            <span className="topbar-eyebrow">{adminOpen ? t('Configurazione runtime') : officeOpen ? t('Ufficio') : automationsOpen ? t('Attività pianificate') : secondBrainOpen ? t('Memoria personale') : projectOpen ? t('Progetto') : t('Conversazione')}</span>
             <h1 title={selectedSessionTitle}>{selectedSessionTitle}</h1>
           </div>
 
           <div className="topbar-actions">
-            {!adminOpen && !automationsOpen && !projectOpen && !secondBrainOpen && (
+            {!adminOpen && !automationsOpen && !projectOpen && !secondBrainOpen && !officeOpen && (
               compactChatControls ? (
                 <details className="chat-model-menu">
                   <summary aria-label={t('Modello e reasoning')}>
@@ -754,6 +795,10 @@ export default function App() {
             />
           )}
 
+          {!adminOpen && !secondBrainOpen && !automationsOpen && officeOpen && (
+            <OfficePage onClose={closeOffice} onOpenSession={handleSelectSession} />
+          )}
+
           {!adminOpen && !secondBrainOpen && automationsOpen && (
             <AutomationsPage
               key={automationPageKey}
@@ -765,7 +810,7 @@ export default function App() {
             />
           )}
 
-          {!adminOpen && !secondBrainOpen && !automationsOpen && projectOpen && selectedProject && (
+          {!adminOpen && !secondBrainOpen && !automationsOpen && !officeOpen && projectOpen && selectedProject && (
             <ProjectSettings
               project={selectedProject}
               onClose={() => setProjectOpen(false)}
@@ -776,7 +821,7 @@ export default function App() {
             />
           )}
 
-          {!adminOpen && !secondBrainOpen && !automationsOpen && !projectOpen && !selectedSessionId && (
+          {!adminOpen && !secondBrainOpen && !automationsOpen && !officeOpen && !projectOpen && !selectedSessionId && (
             <section className="empty-state">
               <span className="empty-state-icon" aria-hidden="true">
                 <img src="/brand/memora-avatar.png" alt="" />
@@ -795,7 +840,7 @@ export default function App() {
             </section>
           )}
 
-          {!adminOpen && !secondBrainOpen && !automationsOpen && !projectOpen && selectedSessionId && (
+          {!adminOpen && !secondBrainOpen && !automationsOpen && !officeOpen && !projectOpen && selectedSessionId && (
             <Chat
               sessionId={selectedSessionId}
               messages={messages}
@@ -817,7 +862,7 @@ export default function App() {
           )}
         </div>
 
-        {!adminOpen && !secondBrainOpen && !automationsOpen && !projectOpen && (
+        {!adminOpen && !secondBrainOpen && !automationsOpen && !projectOpen && !officeOpen && (
           <ChatMemoryPanel
             refreshKey={memoryRevision}
             projectId={chatProject?.id ?? selectedProjectId}

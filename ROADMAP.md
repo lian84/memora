@@ -7,6 +7,9 @@
 > Le fasi 0–7 descrivono il percorso del nucleo; le caselle indicano ciò che è
 > effettivamente completo. Le sezioni successive raccolgono integrazioni,
 > hardening e stabilizzazione. Non sono promesse di date.
+> L'ufficio è in sviluppo: il primo slice (roster, impostazioni e task manuali)
+> è disponibile sul branch `feat/office`; orchestrazione PM e trigger sono le
+> milestone successive.
 > Dettaglio funzionalità: [`docs/FEATURES.md`](docs/FEATURES.md).
 
 ## Fase 0 — Bootstrap
@@ -90,6 +93,21 @@
 - [x] Profili agente, icone e skill
 - [x] Editor dei profili in amministrazione
 
+## Office e bot
+
+- [x] Roster Office persistente con Project Manager, Scout, Scribe, Librarian e Sentinel
+- [x] Impostazioni per bot: provider, modello, reasoning, missione, memoria, tool e limiti
+- [x] Task manuali con progetto, obiettivi e criteri di accettazione
+- [x] Esecuzione dei task tramite Pi Coding Agent e sessioni ispezionabili
+- [x] Pulsante Ufficio, workspace bot e bacheca task
+- [x] Artefatti e chat del task apribili dalla UI
+- [ ] Orchestrazione autonoma del Project Manager: piano, delega, verifica e correzione
+- [ ] Approvazioni e inbox delle azioni esterne
+- [ ] Chat PM dedicata, anche su Telegram
+- [ ] Trigger persistenti schedule/email/webhook
+- [ ] Proposte e assunzione controllata di nuovi bot
+- [ ] Budget, quote e metriche dell'ufficio
+
 ## Provider LLM
 
 - [x] OpenRouter e OpenCode Go come provider chat e Curator
@@ -142,15 +160,19 @@
 
 ## Prossime priorità
 
-1. Raccogliere test reali del provider locale (Ollama, LM Studio, gateway) e
+1. Completare l'orchestrazione autonoma del Project Manager e il ciclo di
+   verifica/correzione dei task.
+2. Aggiungere approvazioni, trigger persistenti e chat PM dedicata, inclusa
+   Telegram.
+3. Raccogliere test reali del provider locale (Ollama, LM Studio, gateway) e
    validare OpenAI/Anthropic con credenziali live.
-2. Implementare l'installer SearXNG nativo con opzione `--web=...`.
-3. Documentare e implementare il gate di approvazione per le scritture MCP
+4. Implementare l'installer SearXNG nativo con opzione `--web=...`.
+5. Documentare e implementare il gate di approvazione per le scritture MCP
    distruttive.
-4. Completare security review e audit licenze.
-5. Riprendere Calendar/Gmail, ingestione documentale e condivisione web verso i
+6. Completare security review e audit licenze.
+7. Riprendere Calendar/Gmail, ingestione documentale e condivisione web verso i
    topic Telegram/streaming progressivo.
-6. Valutare un'immagine Docker/Compose solo su richiesta esplicita.
+8. Valutare un'immagine Docker/Compose solo su richiesta esplicita.
 
 ## Rimandato
 

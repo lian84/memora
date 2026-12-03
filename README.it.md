@@ -106,6 +106,7 @@ noti. Note di release: [v0.4.0](docs/RELEASE-0.4.0.it.md).
 - Ricerca web SSRF-safe tramite Brave o SearXNG, con citazioni numerate.
 - Automazioni pianificate con cron/timezone, cronologia e accesso MCP opzionale.
 - Scelta del provider chat: OpenRouter, OpenCode Go, OpenAI, Anthropic e un endpoint locale OpenAI-compatible sperimentale.
+- Bot Office con modello, missione, limiti, task e artefatti ispezionabili per singolo bot.
 - Login single-user, notifiche browser, consegna Telegram opzionale e sessioni Telegram bidirezionali, inclusi gruppi forum privati con un topic per sessione, progetti e profili agente per topic e prefissi progetto opzionali, con interfaccia IT/EN/FR.
 - PWA installabile con shell offline e accesso remoto opzionale tramite Tailscale Serve.
 - Aggiornamento con un clic da Amministrazione, con backup cifrato obbligatorio.
@@ -162,6 +163,7 @@ Vedi [Installazione, ripristino e aggiornamento](docs/INSTALL.it.md).
 - [Installa Memora come app](docs/PWA.it.md)
 - [Accesso remoto con Tailscale](docs/TAILSCALE.it.md)
 - [Provider locale OpenAI-compatible](docs/LOCAL-PROVIDER.it.md)
+- [Bot Office](docs/OFFICE.it.md)
 - [Rilasciare Memora](docs/RELEASING.it.md)
 - [Monitoraggio](docs/MONITORING.it.md)
 - [Ricerca web](docs/WEB-SEARCH.it.md)

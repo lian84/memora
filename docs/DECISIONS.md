@@ -2818,3 +2818,50 @@ a proxy.
 - Contributors can test the local path without a maintainer-owned local LLM.
 - The Curator, fallback behavior and capability-aware model selection remain
   future work.
+
+---
+## ADR-079 — Office bots on Pi Coding Agent, manual execution first
+**Date:** 2026-12-03
+**Status:** accepted
+
+### Context
+
+Memora already has chat agent profiles, scheduled automations and Telegram
+transport, but no durable identity that owns work, settings and artifacts.
+The Office vision needs bots that can be inspected, configured and given tasks
+without introducing a second agent runtime. Pi Durable is conceptually close,
+but its README declares it experimental and its API may change without notice.
+
+### Decision
+
+- Add a file-based Office domain under `$MEMORA_DATA_DIR/office/`, with a global
+  roster and project-scoped tasks. Agent profiles remain persona/skills; bots are
+  runtime identities with their own model, mission, tools, limits and artifacts.
+- Execute Office tasks through the existing Pi Coding Agent `AgentService`.
+  Memora provides orchestration, persistence, task state and UI; it does not
+  duplicate the Pi agent loop.
+- Ship manual task execution first. The Project Manager orchestration loop,
+  approval gates, persistent triggers and PM chat are separate milestones.
+- Every task has an objective, optional acceptance criteria, project scope,
+  attempt counter and a session ID. Specialist task sessions are retained so
+  chat, reasoning and artifacts can be inspected.
+- A bot can specify provider/model/reasoning and web access. MCP settings and
+  approval policies are stored now and enforced by later runners.
+- The Telegram PM-only interface is a product target, not part of this first
+  slice. Specialists remain silent; the user interacts with the PM in the web UI
+  first.
+- Do not add `@earendil-works/pi-durable` to the release dependency graph yet.
+  Evaluate it in an isolated spike for durable tasks, signals and restart
+  recovery; a migration requires a new ADR.
+
+### Consequences
+
+- The first Office slice is usable without provider-specific code or a second
+  session format.
+- Manual tasks make bot settings, task state and artifact inspection concrete
+  before autonomous delegation is introduced.
+- The UI can show a task session through the existing chat, including reasoning
+  and artifacts.
+- PM planning, revision loops, approvals, email/webhook triggers and bot hiring
+  remain explicitly unfinished and must not be presented as available.
+- The Office store is the migration boundary for a future durable runtime.

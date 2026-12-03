@@ -1,0 +1,182 @@
+import type { AgentService } from '@memora/agent';
+import type { OfficeBot, OfficeTask, OfficeTaskArtifact } from '@memora/shared';
+import type { OfficeStore } from './office-store.js';
+
+export class OfficeRunnerError extends Error {
+  constructor(
+    public readonly code: string,
+    message: string,
+    public readonly statusCode = 400
+  ) {
+    super(message);
+    this.name = 'OfficeRunnerError';
+  }
+}
+
+export interface OfficeRunnerOptions {
+  store: OfficeStore;
+  agentService: AgentService;
+  log?: (event: string, details?: Record<string, unknown>) => void;
+}
+
+function safeError(error: unknown): string {
+  return (error instanceof Error ? error.message : String(error)).slice(0, 4_000);
+}
+
+function taskPrompt(bot: OfficeBot, task: OfficeTask): string {
+  return `Sei ${bot.name}, ${bot.role === 'manager' ? 'il manager' : 'uno specialista'} dell'ufficio Memora.
+
+MISSIONE DEL BOT
+${bot.mission}
+
+TASK ASSEGNATO
+Obiettivo: ${task.objective}${task.acceptanceCriteria ? `\nCriteri di accettazione:\n${task.acceptanceCriteria}` : ''}
+
+REGOLE DI LAVORO
+- Lavora esclusivamente su questo task e non inventare dati, fonti o artefatti.
+- Usa gli strumenti disponibili solo quando servono e rispetta i permessi del bot.
+- Se manca un'informazione essenziale, dichiarala come blocco invece di indovinare.
+- Consegna un risultato finale utile e verificabile; se produci un documento, crea un artefatto con un nome chiaro.
+- Chiudi con un riepilogo breve, le fonti o i file prodotti e gli eventuali limiti.`;
+}
+
+/** Esecuzione headless di un task dell'ufficio tramite l'AgentService Pi esistente. */
+export class OfficeRunner {
+  private readonly store: OfficeStore;
+  private readonly agentService: AgentService;
+  private readonly log: (event: string, details?: Record<string, unknown>) => void;
+  private readonly active = new Set<string>();
+
+  constructor(options: OfficeRunnerOptions) {
+    this.store = options.store;
+    this.agentService = options.agentService;
+    this.log = options.log ?? (() => undefined);
+  }
+
+  isRunning(taskId: string): boolean {
+    return this.active.has(taskId);
+  }
+
+  /** Avvia il task e restituisce subito lo stato running; l'esecuzione continua in background. */
+  async start(taskId: string): Promise<OfficeTask> {
+    const current = this.store.getTask(taskId);
+    if (!current) throw new OfficeRunnerError('office_task_not_found', 'Task non trovato', 404);
+    const bot = this.store.getBot(current.botId);
+    if (!bot) throw new OfficeRunnerError('office_bot_not_found', 'Bot non trovato', 404);
+    if (bot.status !== 'active')
+      throw new OfficeRunnerError('office_bot_paused', 'Il bot è in pausa', 409);
+    if (this.active.has(taskId))
+      throw new OfficeRunnerError('office_task_busy', 'Task già in esecuzione', 409);
+    const running = await this.store.startTask(taskId);
+    this.active.add(taskId);
+    void this.execute(taskId, bot, running).finally(() => this.active.delete(taskId));
+    return running;
+  }
+
+  private async execute(taskId: string, bot: OfficeBot, task: OfficeTask): Promise<void> {
+    let sessionId: string | undefined;
+    let timedOut = false;
+    try {
+      const created = await this.agentService.createSession(
+        bot.modelId,
+        bot.provider,
+        bot.reasoningLevel,
+        task.projectId,
+        bot.agentProfileId,
+        { autoTitle: false }
+      );
+      sessionId = created.sessionId;
+      if (bot.tools.web) await this.agentService.setSessionWebEnabled(sessionId, true);
+      if (bot.tools.mcp.enabled.length > 0) {
+        await this.agentService.setSessionMcp(
+          sessionId,
+          bot.tools.mcp.enabled,
+          bot.tools.mcp.allowWrites === true
+        );
+      }
+
+      let timeoutHandle: NodeJS.Timeout | undefined;
+      const timeout = new Promise<'timeout'>((resolve) => {
+        timeoutHandle = setTimeout(() => {
+          timedOut = true;
+          void this.agentService.abort(sessionId!).catch(() => undefined);
+          resolve('timeout');
+        }, bot.limits.timeoutMinutes * 60_000);
+      });
+      let outcome: 'completed' | 'timeout';
+      try {
+        const sending = this.agentService
+          .sendMessage(sessionId, taskPrompt(bot, task), () => undefined)
+          .then(() => 'completed' as const)
+          .catch((error: unknown) => {
+            if (timedOut) return 'timeout' as const;
+            throw error;
+          });
+        outcome = await Promise.race([sending, timeout]);
+      } finally {
+        if (timeoutHandle) clearTimeout(timeoutHandle);
+      }
+
+      const output = await this.lastAssistantText(sessionId);
+      const artifacts = await this.artifacts(sessionId);
+      if (outcome === 'timeout') {
+        await this.store.finishTask(taskId, {
+          status: 'timeout',
+          error: `Timeout dopo ${bot.limits.timeoutMinutes} minuti`,
+          sessionId,
+          ...(output ? { output } : {}),
+          artifacts,
+        });
+      } else {
+        await this.store.finishTask(taskId, {
+          status: 'completed',
+          sessionId,
+          ...(output ? { output } : {}),
+          artifacts,
+        });
+      }
+      this.log('office_task_finished', { taskId, botId: bot.id, status: outcome });
+    } catch (error) {
+      if (sessionId) await this.agentService.abort(sessionId).catch(() => undefined);
+      const output = sessionId ? await this.lastAssistantText(sessionId).catch(() => '') : '';
+      const artifacts = sessionId ? await this.artifacts(sessionId).catch(() => []) : [];
+      await this.store
+        .finishTask(taskId, {
+          status: 'failed',
+          error: safeError(error),
+          ...(sessionId ? { sessionId } : {}),
+          ...(output ? { output } : {}),
+          artifacts,
+        })
+        .catch(() => undefined);
+      this.log('office_task_failed', { taskId, botId: bot.id, error: safeError(error) });
+    }
+  }
+
+  private async lastAssistantText(sessionId: string): Promise<string> {
+    try {
+      const messages = await this.agentService.getSessionMessages(sessionId);
+      for (let index = messages.length - 1; index >= 0; index -= 1) {
+        const message = messages[index];
+        if (message?.role === 'assistant' && message.content.trim()) return message.content.trim();
+      }
+    } catch {
+      // Il task può essere ancora in fase di chiusura; il risultato vuoto non blocca gli artefatti.
+    }
+    return '';
+  }
+
+  private async artifacts(sessionId: string): Promise<OfficeTaskArtifact[]> {
+    try {
+      const artifacts = await this.agentService.listArtifacts(sessionId);
+      return artifacts.map((artifact) => ({
+        id: artifact.id,
+        name: artifact.name,
+        kind: artifact.kind,
+        version: artifact.version,
+      }));
+    } catch {
+      return [];
+    }
+  }
+}

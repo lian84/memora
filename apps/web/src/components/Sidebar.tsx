@@ -64,6 +64,8 @@ interface SidebarProps {
   selectedAutomationId?: string | null;
   onCreateAutomation?: () => void;
   onOpenAutomations?: () => void;
+  onOpenOffice?: () => void;
+  officeActive?: boolean;
   onNewAutomationInProject?: (projectId: string) => void;
   onSelectAutomation?: (job: AutomationJob) => void;
   onOpenSecondBrain?: () => void;
@@ -103,6 +105,8 @@ export function Sidebar({
   selectedAutomationId = null,
   onCreateAutomation,
   onOpenAutomations,
+  onOpenOffice,
+  officeActive = false,
   onNewAutomationInProject,
   onSelectAutomation,
   onOpenSecondBrain,
@@ -288,6 +292,19 @@ export function Sidebar({
           <button type="button" className="new-automation-button" onClick={onCreateAutomation} title={t('Nuova automazione')} aria-label={t('Nuova automazione')}>
             <span aria-hidden="true">+</span>
             <span>{t('Automazione')}</span>
+          </button>
+        )}
+        {onOpenOffice && (
+          <button
+            type="button"
+            className={`new-office-button${officeActive ? ' is-active' : ''}`}
+            onClick={onOpenOffice}
+            title={t('Ufficio')}
+            aria-label={t('Ufficio')}
+            aria-current={officeActive ? 'page' : undefined}
+          >
+            <AppIcon name="briefcase" size={14} />
+            <span>{t('Ufficio')}</span>
           </button>
         )}
       </div>

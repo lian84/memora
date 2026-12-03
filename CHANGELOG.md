@@ -2,6 +2,16 @@
 
 All notable changes to Memora are documented here.
 
+## [Unreleased]
+
+### Added
+
+- First Office slice: persistent bot roster, per-bot model/reasoning/tool/limit
+  settings, manual tasks with project scope and acceptance criteria, Pi
+  Coding Agent execution, task sessions with reasoning/artifacts, and an
+  **Office** workspace with a sidebar entry point. Autonomous PM planning,
+  approvals, triggers and Telegram PM chat are not yet implemented.
+
 ## [0.4.0] - 2026-12-03
 
 ### Changed

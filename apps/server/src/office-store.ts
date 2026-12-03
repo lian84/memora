@@ -1,0 +1,558 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {
+  DEFAULT_OFFICE_BOTS,
+  OFFICE_APPROVAL_POLICIES,
+  OFFICE_BOT_STATUSES,
+  OFFICE_LIMITS,
+  OFFICE_MEMORY_SCOPES,
+  OFFICE_TASK_STATUSES,
+  isAgentColor,
+  isChatProvider,
+  isMcpServerId,
+  isProjectIcon,
+  REASONING_LEVELS,
+  type OfficeBot,
+  type OfficeBotPatch,
+  type OfficeSnapshot,
+  type OfficeTask,
+  type OfficeTaskInput,
+  type OfficeTaskStatus,
+} from '@memora/shared';
+
+interface BotsFile {
+  version: 1;
+  bots: OfficeBot[];
+}
+
+export class OfficeStoreError extends Error {
+  constructor(
+    public readonly code: string,
+    message: string,
+    public readonly statusCode = 400
+  ) {
+    super(message);
+    this.name = 'OfficeStoreError';
+  }
+}
+
+export interface OfficeStoreOptions {
+  dataDir: string;
+  warn?: (message: string) => void;
+  now?: () => number;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function text(value: unknown, field: string, max: number): string {
+  if (typeof value !== 'string')
+    throw new OfficeStoreError('invalid_office_bot', `${field} non valido`);
+  const normalized = value.replace(/\r\n/g, '\n').trim();
+  if (
+    !normalized ||
+    normalized.length > max ||
+    [...normalized].some((char) => char.charCodeAt(0) < 32 && char !== '\n' && char !== '\t')
+  ) {
+    throw new OfficeStoreError('invalid_office_bot', `${field} non valido`);
+  }
+  return normalized;
+}
+
+function optionalText(value: unknown, field: string, max: number): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  return text(value, field, max);
+}
+
+function optionalId(value: unknown, field: string): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(value)) {
+    throw new OfficeStoreError('invalid_office_bot', `${field} non valido`);
+  }
+  return value;
+}
+
+function integer(value: unknown, field: string, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min || value > max) {
+    throw new OfficeStoreError('invalid_office_bot', `${field} non valido`);
+  }
+  return value;
+}
+
+function normalizeLimit(
+  value: unknown,
+  previous: number,
+  field: string,
+  min: number,
+  max: number
+): number {
+  if (value === undefined) return previous;
+  return integer(value, field, min, max);
+}
+
+function normalizeBot(value: unknown, previous?: OfficeBot, now = Date.now()): OfficeBot {
+  if (!isRecord(value)) throw new OfficeStoreError('invalid_office_bot', 'Bot non valido');
+  const body = value;
+  const id = previous?.id ?? optionalId(body.id, 'ID bot');
+  if (!id) throw new OfficeStoreError('invalid_office_bot', 'ID bot non valido');
+  const name =
+    body.name === undefined && previous
+      ? previous.name
+      : text(body.name, 'Nome', OFFICE_LIMITS.nameMax);
+  const description =
+    body.description === undefined && previous
+      ? previous.description
+      : text(body.description, 'Descrizione', OFFICE_LIMITS.descriptionMax);
+  const mission =
+    body.mission === undefined && previous
+      ? previous.mission
+      : text(body.mission, 'Missione', OFFICE_LIMITS.missionMax);
+  const icon =
+    body.icon === undefined && previous
+      ? previous.icon
+      : isProjectIcon(body.icon)
+        ? body.icon
+        : null;
+  if (!icon) throw new OfficeStoreError('invalid_office_bot', 'Icona non valida');
+  const color =
+    body.color === undefined && previous
+      ? previous.color
+      : isAgentColor(body.color)
+        ? body.color
+        : null;
+  if (!color) throw new OfficeStoreError('invalid_office_bot', 'Colore non valido');
+  const role = previous?.role ?? (body.role === 'manager' ? 'manager' : 'specialist');
+  const agentProfileId =
+    body.agentProfileId === undefined
+      ? previous?.agentProfileId
+      : body.agentProfileId === null || body.agentProfileId === ''
+        ? undefined
+        : optionalId(body.agentProfileId, 'Profilo agente');
+  const provider =
+    body.provider === undefined
+      ? previous?.provider
+      : body.provider === null || body.provider === ''
+        ? undefined
+        : isChatProvider(body.provider)
+          ? body.provider
+          : null;
+  if (provider === null) throw new OfficeStoreError('invalid_office_bot', 'Provider non valido');
+  const modelId =
+    body.modelId === undefined
+      ? previous?.modelId
+      : body.modelId === null || body.modelId === ''
+        ? undefined
+        : optionalText(body.modelId, 'Modello', 200);
+  const reasoningLevel =
+    body.reasoningLevel === undefined
+      ? (previous?.reasoningLevel ?? 'medium')
+      : body.reasoningLevel;
+  if (!REASONING_LEVELS.includes(reasoningLevel as never))
+    throw new OfficeStoreError('invalid_office_bot', 'Reasoning non valido');
+  const status = body.status === undefined ? (previous?.status ?? 'active') : body.status;
+  if (!OFFICE_BOT_STATUSES.includes(status as never))
+    throw new OfficeStoreError('invalid_office_bot', 'Stato non valido');
+  const memoryScope =
+    body.memoryScope === undefined ? (previous?.memoryScope ?? 'project') : body.memoryScope;
+  if (!OFFICE_MEMORY_SCOPES.includes(memoryScope as never))
+    throw new OfficeStoreError('invalid_office_bot', 'Scope memoria non valido');
+  const approvalPolicy =
+    body.approvalPolicy === undefined
+      ? (previous?.approvalPolicy ?? 'external')
+      : body.approvalPolicy;
+  if (!OFFICE_APPROVAL_POLICIES.includes(approvalPolicy as never))
+    throw new OfficeStoreError('invalid_office_bot', 'Policy di approvazione non valida');
+
+  const rawTools = body.tools;
+  if (rawTools !== undefined && !isRecord(rawTools))
+    throw new OfficeStoreError('invalid_office_bot', 'Tool non validi');
+  const toolBody = isRecord(rawTools) ? rawTools : {};
+  const previousTools = previous?.tools ?? { web: false, mcp: { enabled: [] } };
+  const web = toolBody.web === undefined ? previousTools.web : toolBody.web === true;
+  const rawMcp = toolBody.mcp;
+  if (rawMcp !== undefined && !isRecord(rawMcp))
+    throw new OfficeStoreError('invalid_office_bot', 'MCP non valido');
+  const mcpBody = isRecord(rawMcp) ? rawMcp : {};
+  const enabled = mcpBody.enabled === undefined ? previousTools.mcp.enabled : mcpBody.enabled;
+  if (!Array.isArray(enabled) || enabled.some((server) => !isMcpServerId(server)))
+    throw new OfficeStoreError('invalid_office_bot', 'Server MCP non valido');
+  const allowWrites =
+    mcpBody.allowWrites === undefined
+      ? previousTools.mcp.allowWrites === true
+      : mcpBody.allowWrites === true;
+
+  const rawLimits = body.limits;
+  if (rawLimits !== undefined && !isRecord(rawLimits))
+    throw new OfficeStoreError('invalid_office_bot', 'Limiti non validi');
+  const limitBody = isRecord(rawLimits) ? rawLimits : {};
+  const previousLimits = previous?.limits ?? {
+    timeoutMinutes: 10,
+    maxAttempts: 1,
+    maxRunsPerDay: 50,
+  };
+
+  return {
+    id,
+    name,
+    role,
+    description,
+    icon,
+    color,
+    mission,
+    ...(agentProfileId ? { agentProfileId } : {}),
+    ...(provider ? { provider } : {}),
+    ...(modelId ? { modelId } : {}),
+    reasoningLevel: reasoningLevel as OfficeBot['reasoningLevel'],
+    status: status as OfficeBot['status'],
+    tools: {
+      web,
+      mcp: { enabled: [...new Set(enabled)], ...(allowWrites ? { allowWrites: true } : {}) },
+    },
+    memoryScope: memoryScope as OfficeBot['memoryScope'],
+    approvalPolicy: approvalPolicy as OfficeBot['approvalPolicy'],
+    limits: {
+      timeoutMinutes: normalizeLimit(
+        limitBody.timeoutMinutes,
+        previousLimits.timeoutMinutes,
+        'Timeout',
+        OFFICE_LIMITS.timeoutMinutesMin,
+        OFFICE_LIMITS.timeoutMinutesMax
+      ),
+      maxAttempts: normalizeLimit(
+        limitBody.maxAttempts,
+        previousLimits.maxAttempts,
+        'Tentativi',
+        1,
+        OFFICE_LIMITS.maxAttemptsMax
+      ),
+      maxRunsPerDay: normalizeLimit(
+        limitBody.maxRunsPerDay,
+        previousLimits.maxRunsPerDay,
+        'Run al giorno',
+        1,
+        OFFICE_LIMITS.maxRunsPerDayMax
+      ),
+    },
+    createdAt: previous?.createdAt ?? now,
+    updatedAt: now,
+  };
+}
+
+function normalizeTaskStatus(value: unknown): OfficeTaskStatus {
+  if (typeof value !== 'string' || !OFFICE_TASK_STATUSES.includes(value as never))
+    throw new OfficeStoreError('invalid_office_task', 'Stato task non valido');
+  return value as OfficeTaskStatus;
+}
+
+function taskFrom(value: unknown): OfficeTask {
+  if (!isRecord(value)) throw new OfficeStoreError('invalid_office_task', 'Task non valido');
+  if (
+    typeof value.id !== 'string' ||
+    typeof value.botId !== 'string' ||
+    typeof value.objective !== 'string'
+  ) {
+    throw new OfficeStoreError('invalid_office_task', 'Task non valido');
+  }
+  if (!Array.isArray(value.artifacts))
+    throw new OfficeStoreError('invalid_office_task', 'Artefatti task non validi');
+  return {
+    id: value.id,
+    botId: value.botId,
+    ...(typeof value.projectId === 'string' && value.projectId
+      ? { projectId: value.projectId }
+      : {}),
+    objective: value.objective,
+    ...(typeof value.acceptanceCriteria === 'string' && value.acceptanceCriteria
+      ? { acceptanceCriteria: value.acceptanceCriteria }
+      : {}),
+    status: normalizeTaskStatus(value.status),
+    attempts:
+      typeof value.attempts === 'number' && Number.isFinite(value.attempts)
+        ? Math.max(0, Math.floor(value.attempts))
+        : 0,
+    maxAttempts:
+      typeof value.maxAttempts === 'number' && Number.isFinite(value.maxAttempts)
+        ? Math.max(1, Math.floor(value.maxAttempts))
+        : 1,
+    ...(typeof value.sessionId === 'string' && value.sessionId
+      ? { sessionId: value.sessionId }
+      : {}),
+    ...(typeof value.output === 'string' && value.output ? { output: value.output } : {}),
+    ...(typeof value.error === 'string' && value.error ? { error: value.error } : {}),
+    artifacts: value.artifacts.flatMap((item) => {
+      if (
+        !isRecord(item) ||
+        typeof item.id !== 'string' ||
+        typeof item.name !== 'string' ||
+        typeof item.kind !== 'string' ||
+        typeof item.version !== 'number'
+      )
+        return [];
+      return [
+        {
+          id: item.id,
+          name: item.name,
+          kind: item.kind as OfficeTask['artifacts'][number]['kind'],
+          version: Math.max(1, Math.floor(item.version)),
+        },
+      ];
+    }),
+    createdAt: typeof value.createdAt === 'number' ? value.createdAt : Date.now(),
+    updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : Date.now(),
+    ...(typeof value.startedAt === 'number' ? { startedAt: value.startedAt } : {}),
+    ...(typeof value.finishedAt === 'number' ? { finishedAt: value.finishedAt } : {}),
+  };
+}
+
+async function writeAtomic(file: string, content: string): Promise<void> {
+  const temporary = `${file}.${process.pid}.${crypto.randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(temporary, content, { mode: 0o600, flag: 'wx' });
+    await fs.rename(temporary, file);
+    await fs.chmod(file, 0o600);
+  } catch (error) {
+    await fs.unlink(temporary).catch(() => undefined);
+    throw error;
+  }
+}
+
+/** Store file-based dell'ufficio: bot e task persistenti, senza database proprietario. */
+export class OfficeStore {
+  readonly rootDir: string;
+  readonly botsPath: string;
+  readonly tasksDir: string;
+  private readonly warn: (message: string) => void;
+  private readonly now: () => number;
+  private bots: OfficeBot[] = [];
+  private tasks: OfficeTask[] = [];
+
+  constructor(options: OfficeStoreOptions) {
+    this.rootDir = path.join(options.dataDir, 'office');
+    this.botsPath = path.join(this.rootDir, 'bots.json');
+    this.tasksDir = path.join(this.rootDir, 'tasks');
+    this.warn = options.warn ?? (() => undefined);
+    this.now = options.now ?? Date.now;
+  }
+
+  async load(): Promise<void> {
+    await fs.mkdir(this.rootDir, { recursive: true, mode: 0o700 });
+    await fs.mkdir(this.tasksDir, { recursive: true, mode: 0o700 });
+    this.bots = await this.loadBots();
+    this.tasks = await this.loadTasks();
+  }
+
+  private async loadBots(): Promise<OfficeBot[]> {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(await fs.readFile(this.botsPath, 'utf8'));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        const seeded = DEFAULT_OFFICE_BOTS.map((seed) =>
+          normalizeBot(seed, undefined, this.now())
+        ).slice(0, OFFICE_LIMITS.maxBots);
+        await this.persistBots(seeded);
+        return seeded;
+      }
+      this.warn('office bots file ignored: invalid or unreadable format');
+      return [];
+    }
+    if (!isRecord(raw) || raw.version !== 1 || !Array.isArray(raw.bots)) {
+      this.warn('office bots file ignored: invalid format');
+      return [];
+    }
+    const bots: OfficeBot[] = [];
+    for (const value of raw.bots.slice(0, OFFICE_LIMITS.maxBots)) {
+      try {
+        bots.push(normalizeBot(value, undefined, this.now()));
+      } catch {
+        this.warn('office bot ignored: invalid entry');
+      }
+    }
+    return bots;
+  }
+
+  private async loadTasks(): Promise<OfficeTask[]> {
+    const tasks: OfficeTask[] = [];
+    const entries = await fs.readdir(this.tasksDir).catch(() => [] as string[]);
+    for (const name of entries) {
+      if (!name.endsWith('.json')) continue;
+      try {
+        const task = taskFrom(
+          JSON.parse(await fs.readFile(path.join(this.tasksDir, name), 'utf8'))
+        );
+        if (task.status === 'running') {
+          const interrupted: OfficeTask = {
+            ...task,
+            status: 'interrupted',
+            updatedAt: this.now(),
+            error: 'Esecuzione interrotta dal riavvio di Memora',
+          };
+          await this.persistTask(interrupted);
+          tasks.push(interrupted);
+        } else {
+          tasks.push(task);
+        }
+      } catch {
+        this.warn(`office task ignored: invalid file ${name}`);
+      }
+    }
+    return tasks.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, OFFICE_LIMITS.taskListLimit);
+  }
+
+  private async persistBots(bots: OfficeBot[]): Promise<void> {
+    const payload: BotsFile = { version: 1, bots };
+    await writeAtomic(this.botsPath, `${JSON.stringify(payload, null, 2)}\n`);
+  }
+
+  private async persistTask(task: OfficeTask): Promise<void> {
+    await fs.mkdir(this.tasksDir, { recursive: true, mode: 0o700 });
+    await writeAtomic(
+      path.join(this.tasksDir, `${task.id}.json`),
+      `${JSON.stringify(task, null, 2)}\n`
+    );
+  }
+
+  listBots(): OfficeBot[] {
+    return this.bots.map((bot) => structuredClone(bot));
+  }
+
+  getBot(id: string): OfficeBot | undefined {
+    const bot = this.bots.find((item) => item.id === id);
+    return bot ? structuredClone(bot) : undefined;
+  }
+
+  async updateBot(id: string, patch: OfficeBotPatch): Promise<OfficeBot> {
+    const index = this.bots.findIndex((item) => item.id === id);
+    if (index < 0) throw new OfficeStoreError('office_bot_not_found', 'Bot non trovato', 404);
+    const updated = normalizeBot(patch, this.bots[index], this.now());
+    this.bots[index] = updated;
+    await this.persistBots(this.bots);
+    return structuredClone(updated);
+  }
+
+  listTasks(): OfficeTask[] {
+    return this.tasks.map((task) => structuredClone(task));
+  }
+
+  getTask(id: string): OfficeTask | undefined {
+    const task = this.tasks.find((item) => item.id === id);
+    return task ? structuredClone(task) : undefined;
+  }
+
+  async createTask(input: OfficeTaskInput): Promise<OfficeTask> {
+    if (!isRecord(input)) throw new OfficeStoreError('invalid_office_task', 'Task non valido');
+    const bot = this.bots.find((item) => item.id === input.botId);
+    if (!bot) throw new OfficeStoreError('office_bot_not_found', 'Bot non trovato', 404);
+    if (bot.status !== 'active')
+      throw new OfficeStoreError('office_bot_paused', 'Il bot è in pausa', 409);
+    const objective = text(input.objective, 'Obiettivo', OFFICE_LIMITS.objectiveMax);
+    const acceptanceCriteria = optionalText(
+      input.acceptanceCriteria,
+      'Criteri di accettazione',
+      OFFICE_LIMITS.acceptanceCriteriaMax
+    );
+    const projectId =
+      input.projectId === undefined || input.projectId === null || input.projectId === ''
+        ? undefined
+        : optionalId(input.projectId, 'Progetto');
+    const now = this.now();
+    const task: OfficeTask = {
+      id: `task_${crypto.randomUUID()}`,
+      botId: bot.id,
+      ...(projectId ? { projectId } : {}),
+      objective,
+      ...(acceptanceCriteria ? { acceptanceCriteria } : {}),
+      status: 'queued',
+      attempts: 0,
+      maxAttempts: bot.limits.maxAttempts,
+      artifacts: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.tasks.unshift(task);
+    this.tasks = this.tasks.slice(0, OFFICE_LIMITS.taskListLimit);
+    await this.persistTask(task);
+    return structuredClone(task);
+  }
+
+  async startTask(id: string): Promise<OfficeTask> {
+    const index = this.tasks.findIndex((item) => item.id === id);
+    if (index < 0) throw new OfficeStoreError('office_task_not_found', 'Task non trovato', 404);
+    const task = this.tasks[index];
+    if (task.status === 'running')
+      throw new OfficeStoreError('office_task_busy', 'Task già in esecuzione', 409);
+    if (task.status === 'completed' || task.status === 'cancelled')
+      throw new OfficeStoreError('office_task_closed', 'Task già concluso', 409);
+    const now = this.now();
+    const updated: OfficeTask = {
+      ...task,
+      status: 'running',
+      attempts: task.attempts + 1,
+      startedAt: now,
+      updatedAt: now,
+      finishedAt: undefined,
+      error: undefined,
+      output: undefined,
+      artifacts: [],
+    };
+    this.tasks[index] = updated;
+    await this.persistTask(updated);
+    return structuredClone(updated);
+  }
+
+  async finishTask(
+    id: string,
+    patch: {
+      status: OfficeTaskStatus;
+      output?: string;
+      error?: string;
+      sessionId?: string;
+      artifacts?: OfficeTask['artifacts'];
+    }
+  ): Promise<OfficeTask> {
+    const index = this.tasks.findIndex((item) => item.id === id);
+    if (index < 0) throw new OfficeStoreError('office_task_not_found', 'Task non trovato', 404);
+    const now = this.now();
+    const updated: OfficeTask = {
+      ...this.tasks[index],
+      ...patch,
+      output:
+        patch.output === undefined ? undefined : patch.output.slice(0, OFFICE_LIMITS.outputMax),
+      status: nodeStatus(patch.status),
+      updatedAt: now,
+      finishedAt: now,
+    };
+    this.tasks[index] = updated;
+    await this.persistTask(updated);
+    return structuredClone(updated);
+  }
+
+  snapshot(): OfficeSnapshot {
+    const tasks = this.listTasks();
+    const done = tasks.filter((task) => task.status === 'completed').length;
+    const failed = tasks.filter(
+      (task) =>
+        task.status === 'failed' || task.status === 'timeout' || task.status === 'interrupted'
+    ).length;
+    return {
+      bots: this.listBots(),
+      tasks,
+      summary: {
+        totalBots: this.bots.length,
+        activeBots: this.bots.filter((bot) => bot.status === 'active').length,
+        runningTasks: tasks.filter((task) => task.status === 'running').length,
+        queuedTasks: tasks.filter((task) => task.status === 'queued').length,
+        completedTasks: done,
+        failedTasks: failed,
+      },
+    };
+  }
+}
+
+function nodeStatus(value: unknown): OfficeTaskStatus {
+  if (typeof value !== 'string' || !OFFICE_TASK_STATUSES.includes(value as never))
+    throw new OfficeStoreError('invalid_office_task', 'Stato task non valido');
+  return value as OfficeTaskStatus;
+}

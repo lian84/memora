@@ -1,0 +1,119 @@
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { OfficeStore } from './office-store.js';
+
+const roots: string[] = [];
+async function fixture() {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'memora-office-'));
+  roots.push(root);
+  const store = new OfficeStore({ dataDir: root });
+  await store.load();
+  return { root, store };
+}
+afterEach(async () => {
+  await Promise.all(roots.splice(0).map((root) => fs.rm(root, { recursive: true, force: true })));
+});
+
+describe('OfficeStore', () => {
+  it('seeds the default office and persists bot settings', async () => {
+    const { root, store } = await fixture();
+    expect(store.listBots().map((bot) => bot.id)).toEqual([
+      'pm',
+      'scout',
+      'scribe',
+      'librarian',
+      'sentinel',
+    ]);
+    const scout = store.getBot('scout')!;
+    expect(scout.tools.web).toBe(true);
+    expect(scout.agentProfileId).toBe('ricercatore');
+    const updated = await store.updateBot('scout', {
+      modelId: 'gpt-5-mini',
+      provider: 'openai',
+      status: 'paused',
+      limits: { timeoutMinutes: 7 },
+    });
+    expect(updated).toMatchObject({
+      modelId: 'gpt-5-mini',
+      provider: 'openai',
+      status: 'paused',
+      limits: { timeoutMinutes: 7, maxAttempts: 2 },
+    });
+    const botsFile = path.join(root, 'office', 'bots.json');
+    expect((await fs.stat(botsFile)).mode & 0o777).toBe(0o600);
+    const reloaded = new OfficeStore({ dataDir: root });
+    await reloaded.load();
+    expect(reloaded.getBot('scout')).toMatchObject({ modelId: 'gpt-5-mini', status: 'paused' });
+  });
+
+  it('creates, starts and finishes a task with artifacts', async () => {
+    const { root, store } = await fixture();
+    const task = await store.createTask({
+      botId: 'scout',
+      objective: 'Raccogliere fonti sul progetto Alfa',
+      projectId: 'alfa',
+    });
+    expect(task).toMatchObject({
+      botId: 'scout',
+      status: 'queued',
+      attempts: 0,
+      maxAttempts: 2,
+      projectId: 'alfa',
+    });
+    const running = await store.startTask(task.id);
+    expect(running.status).toBe('running');
+    expect(running.attempts).toBe(1);
+    const completed = await store.finishTask(task.id, {
+      status: 'completed',
+      sessionId: 'sess_1',
+      output: 'Sintesi finale',
+      artifacts: [{ id: 'art_1', name: 'report.pdf', kind: 'pdf', version: 1 }],
+    });
+    expect(completed).toMatchObject({
+      status: 'completed',
+      attempts: 1,
+      sessionId: 'sess_1',
+      output: 'Sintesi finale',
+    });
+    const reloaded = new OfficeStore({ dataDir: root });
+    await reloaded.load();
+    expect(reloaded.getTask(task.id)).toMatchObject({
+      status: 'completed',
+      artifacts: [{ id: 'art_1', kind: 'pdf' }],
+    });
+    expect(reloaded.snapshot().summary).toMatchObject({
+      totalBots: 5,
+      activeBots: 5,
+      completedTasks: 1,
+      failedTasks: 0,
+    });
+  });
+
+  it('marks running tasks interrupted on reload and validates settings', async () => {
+    const { root, store } = await fixture();
+    const task = await store.createTask({ botId: 'pm', objective: 'Preparare un piano' });
+    await store.startTask(task.id);
+    const reloaded = new OfficeStore({ dataDir: root });
+    await reloaded.load();
+    expect(reloaded.getTask(task.id)).toMatchObject({
+      status: 'interrupted',
+      error: 'Esecuzione interrotta dal riavvio di Memora',
+    });
+    await expect(
+      store.updateBot('scout', { provider: 'bad-provider' as never })
+    ).rejects.toMatchObject({ code: 'invalid_office_bot' });
+    await expect(store.updateBot('missing', { name: 'X' })).rejects.toMatchObject({
+      statusCode: 404,
+    });
+    await expect(store.createTask({ botId: 'missing', objective: 'X' })).rejects.toMatchObject({
+      statusCode: 404,
+    });
+    await store.updateBot('scout', { status: 'paused' });
+    await expect(store.createTask({ botId: 'scout', objective: 'X' })).rejects.toMatchObject({
+      code: 'office_bot_paused',
+      statusCode: 409,
+    });
+  });
+});

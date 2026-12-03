@@ -58,6 +58,11 @@ import {
   type TailscaleRemoteStatus,
   type LocalProviderInput,
   type LocalProviderStatus,
+  type OfficeBot,
+  type OfficeBotPatch,
+  type OfficeSnapshot,
+  type OfficeTask,
+  type OfficeTaskInput,
 } from '@memora/shared';
 import { localizeServerMessage } from './server-messages';
 
@@ -1074,6 +1079,29 @@ export async function listAutomationRuns(jobId?: string, limit = 50): Promise<Au
   const res = await request(jobId ? `/api/admin/automations/${encodeURIComponent(jobId)}/runs${query}` : `/api/admin/automations/runs${query}`);
   const data = await res.json() as { runs: AutomationRun[] };
   return data.runs;
+}
+
+export async function getOffice(): Promise<OfficeSnapshot> {
+  const res = await request('/api/office');
+  return res.json();
+}
+
+export async function updateOfficeBot(botId: string, patch: OfficeBotPatch): Promise<OfficeBot> {
+  const res = await request(`/api/office/bots/${encodeURIComponent(botId)}`, { method: 'PATCH', body: JSON.stringify(patch) });
+  const data = await res.json() as { bot: OfficeBot };
+  return data.bot;
+}
+
+export async function createOfficeTask(input: OfficeTaskInput): Promise<OfficeTask> {
+  const res = await request('/api/office/tasks', { method: 'POST', body: JSON.stringify(input) });
+  const data = await res.json() as { task: OfficeTask };
+  return data.task;
+}
+
+export async function runOfficeTask(taskId: string): Promise<OfficeTask> {
+  const res = await request(`/api/office/tasks/${encodeURIComponent(taskId)}/run`, { method: 'POST' });
+  const data = await res.json() as { task: OfficeTask };
+  return data.task;
 }
 
 export async function listTelegramAccounts(): Promise<TelegramAccountView[]> {

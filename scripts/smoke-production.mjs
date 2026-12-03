@@ -314,6 +314,23 @@ async function main() {
     const deletedAutomation = await authFetch(`${baseUrl}/api/admin/automations/${createdAutomationBody.job.id}?confirm=${createdAutomationBody.job.id}`, { method: 'DELETE' });
     assert.equal(deletedAutomation.status, 200, 'DELETE /api/admin/automations/:id deve funzionare');
 
+    const office = await authFetch(`${baseUrl}/api/office`);
+    assert.equal(office.status, 200, 'GET /api/office deve funzionare');
+    const officeBody = await office.json();
+    assert.equal(officeBody.bots.length, 5, 'l\'ufficio deve inizializzare cinque bot');
+    assert.ok(officeBody.tasks.length === 0, 'l\'ufficio smoke deve partire senza task');
+    const createdOfficeTask = await authFetch(`${baseUrl}/api/office/tasks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ botId: 'pm', objective: 'Smoke office task' }),
+    });
+    assert.equal(createdOfficeTask.status, 201, 'POST /api/office/tasks deve creare un task');
+    const createdOfficeTaskBody = await createdOfficeTask.json();
+    assert.match(createdOfficeTaskBody.task.id, /^task_/);
+    assert.equal(createdOfficeTaskBody.task.status, 'queued');
+    const officeTask = await authFetch(`${baseUrl}/api/office/tasks/${createdOfficeTaskBody.task.id}`);
+    assert.equal(officeTask.status, 200, 'GET /api/office/tasks/:id deve funzionare');
+
     const backupStatus = await authFetch(`${baseUrl}/api/admin/backup`);
     assert.equal(backupStatus.status, 200, 'GET /api/admin/backup deve funzionare');
     const backupStatusBody = await backupStatus.json();

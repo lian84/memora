@@ -20,6 +20,12 @@ test('first-run setup, administration, mobile shell, login and fake chat stream'
   await expect(page.locator('.sidebar')).toBeVisible();
   await expect(page.locator('.new-chat-button')).toBeVisible();
 
+  await page.getByRole('button', { name: 'Ufficio', exact: true }).click();
+  await expect(page.locator('.office-page h2')).toHaveText('Ufficio');
+  await expect(page.locator('.office-bot-card')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Chiudi', exact: true }).click();
+  await expect(page.locator('.office-page')).toBeHidden();
+
   const manifest = await page.evaluate(async () => (await fetch('/site.webmanifest')).json());
   expect(manifest.name).toBe('Memora');
   expect(manifest.display).toBe('standalone');

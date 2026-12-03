@@ -1,0 +1,64 @@
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import fastify from 'fastify';
+import { OfficeStore } from './office-store.js';
+import { registerOfficeRoutes } from './office-routes.js';
+import type { OfficeRunner } from './office-runner.js';
+import type { ProjectStore } from './projects.js';
+
+const roots: string[] = [];
+async function fixture() {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'memora-office-routes-'));
+  roots.push(root);
+  const store = new OfficeStore({ dataDir: root });
+  await store.load();
+  return { store };
+}
+afterEach(async () => {
+  await Promise.all(roots.splice(0).map((root) => fs.rm(root, { recursive: true, force: true })));
+});
+
+describe('office routes', () => {
+  it('returns bots and tasks and validates project scope', async () => {
+    const { store } = await fixture();
+    const runner = { start: vi.fn() } as unknown as OfficeRunner;
+    const projects = {
+      get: vi.fn(async (id: string) => (id === 'alpha' ? { id: 'alpha', status: 'active' } : null)),
+    } as unknown as ProjectStore;
+    const app = fastify();
+    registerOfficeRoutes(app, { store, runner, projects });
+    try {
+      const snapshot = await app.inject({ method: 'GET', url: '/api/office' });
+      expect(snapshot.statusCode).toBe(200);
+      expect(snapshot.json().bots).toHaveLength(5);
+      const created = await app.inject({
+        method: 'POST',
+        url: '/api/office/tasks',
+        payload: { botId: 'pm', objective: 'Piano', projectId: 'alpha' },
+      });
+      expect(created.statusCode).toBe(201);
+      expect(created.json().task).toMatchObject({
+        botId: 'pm',
+        status: 'queued',
+        projectId: 'alpha',
+      });
+      const missingProject = await app.inject({
+        method: 'POST',
+        url: '/api/office/tasks',
+        payload: { botId: 'pm', objective: 'Piano', projectId: 'missing' },
+      });
+      expect(missingProject.statusCode).toBe(404);
+      const patched = await app.inject({
+        method: 'PATCH',
+        url: '/api/office/bots/scout',
+        payload: { modelId: 'gpt-5-mini' },
+      });
+      expect(patched.statusCode).toBe(200);
+      expect(patched.json().bot.modelId).toBe('gpt-5-mini');
+    } finally {
+      await app.close();
+    }
+  });
+});

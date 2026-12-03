@@ -107,6 +107,7 @@ registry and known limitations. Release notes:
 - SSRF-safe web research through Brave or SearXNG, with numbered citations.
 - Scheduled automations with cron/timezone, run history and optional MCP access.
 - Chat provider choice: OpenRouter, OpenCode Go, OpenAI, Anthropic and an experimental local OpenAI-compatible endpoint.
+- Office bots with per-bot models, mission, limits, tasks and inspectable artifacts.
 - Single-user login, browser notifications, optional Telegram delivery and bidirectional Telegram sessions, including private forum groups with one topic per session, per-topic projects and agent profiles with optional project title prefixes, plus an IT/EN/FR interface.
 - Installable PWA with an offline shell and optional Tailscale Serve remote access.
 - One-click update from Administration with a mandatory encrypted backup.
@@ -163,6 +164,7 @@ See [Install, restore and update](docs/INSTALL.md).
 - [Install Memora as an app](docs/PWA.md)
 - [Remote access with Tailscale](docs/TAILSCALE.md)
 - [Local OpenAI-compatible provider](docs/LOCAL-PROVIDER.md)
+- [Office bots](docs/OFFICE.md)
 - [Releasing](docs/RELEASING.md)
 - [Monitoring](docs/MONITORING.md)
 - [Web search](docs/WEB-SEARCH.md)

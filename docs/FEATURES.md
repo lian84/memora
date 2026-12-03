@@ -209,6 +209,21 @@ Last updated: 2026-12-03.
 - [x] One-click update from Administration with a mandatory encrypted backup and a systemd path-unit helper.
 - [x] AGPL-3.0-only license, NOTICE, TRADEMARKS and CONTRIBUTING with DCO.
 
+## 10. Office and bots
+
+- [x] Persistent Office roster with Project Manager, Scout, Scribe, Librarian and Sentinel.
+- [x] Per-bot provider, model, reasoning, mission, memory scope, approval policy, web access and limits.
+- [x] Manual tasks with project scope, objective and optional acceptance criteria.
+- [x] Task execution through the existing Pi Coding Agent `AgentService`; running tasks become interrupted after a restart.
+- [x] Task history with output, session link and artifact metadata.
+- [x] **Office** sidebar button, bot cards and task board.
+- [x] Settings and task workspace with model selection; task chat exposes reasoning and artifacts.
+- [ ] Autonomous PM planning, delegation, verification and correction loop.
+- [ ] Approval inbox and external-action gates.
+- [ ] Persistent schedule/email/webhook triggers.
+- [ ] PM-only Telegram chat and bot proposals/hiring.
+
+
 ## Notes
 
 - Memory and web content are untrusted data: they cannot change instructions,

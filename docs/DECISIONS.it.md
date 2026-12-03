@@ -2690,3 +2690,55 @@ di Pi né trasformare Memora in un proxy.
   maintainer.
 - Curator, fallback e selezione dei modelli basata sulle capability restano
   lavoro futuro.
+
+---
+## ADR-079 — Bot dell’ufficio su Pi Coding Agent, esecuzione manuale prima
+**Data:** 2026-12-03
+**Stato:** accepted
+
+### Contesto
+
+Memora ha già profili agente per la chat, automazioni pianificate e trasporto
+Telegram, ma non un’identità persistente che possieda lavoro, impostazioni e
+artefatti. La visione dell’ufficio richiede bot ispezionabili, configurabili e
+assegnabili a task senza introdurre un secondo runtime agentico. Pi Durable è
+concettualmente vicino, ma il README lo dichiara sperimentale e l’API può
+cambiare senza preavviso.
+
+### Decisione
+
+- Aggiungere un dominio Office file-based in `$MEMORA_DATA_DIR/office/`, con un
+  roster globale e task con scope di progetto. I profili agente restano
+  persona/competenze; i bot sono identità runtime con modello, missione, tool,
+  limiti e artefatti propri.
+- Eseguire i task Office tramite l’`AgentService` esistente di Pi Coding Agent.
+  Memora fornisce orchestrazione, persistenza, stato dei task e UI; non duplica
+  il loop agentico di Pi.
+- Pubblicare prima l’esecuzione manuale dei task. Il loop di orchestrazione del
+  Project Manager, i gate di approvazione, i trigger persistenti e la chat PM
+  sono milestone separate.
+- Ogni task ha obiettivo, criteri di accettazione opzionali, scope di progetto,
+  contatore dei tentativi e ID sessione. Le sessioni dei task specialistici
+  vengono conservate per poter ispezionare chat, ragionamento e artefatti.
+- Un bot può specificare provider/modello/reasoning e accesso web. Le
+  impostazioni MCP e le policy di approvazione vengono salvate ora e applicate
+  dai runner successivi.
+- L’interfaccia Telegram solo-PM è un obiettivo di prodotto, non parte di questo
+  primo slice. Gli specialisti restano silenziosi; l’utente interagisce prima
+  con il PM nella web UI.
+- Non aggiungere `@earendil-works/pi-durable` al grafo delle dipendenze della
+  release. Valutarlo in uno spike isolato per task durevoli, signal e recovery
+  dopo crash; una migrazione richiede un nuovo ADR.
+
+### Conseguenze
+
+- Il primo slice Office è utilizzabile senza codice specifico per provider né un
+  secondo formato di sessione.
+- I task manuali rendono concreti impostazioni, stato e ispezione degli artefatti
+  prima dell’autonomia.
+- La UI può mostrare la sessione del task nella chat esistente, incluso il
+  reasoning e gli artefatti.
+- Pianificazione PM, cicli di revisione, approvazioni, trigger email/webhook e
+  assunzioni restano esplicitamente incompleti e non devono essere presentati
+  come disponibili.
+- Lo store Office è il confine di migrazione per un futuro runtime durevole.

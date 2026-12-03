@@ -148,3 +148,16 @@ test('espone la pagina con tutte le automazioni', () => {
   expect(markup).toContain('sidebar-automations-link');
   expect(markup).toContain('sidebar-automations-link-count');
 });
+
+test('espone il pulsante Ufficio accanto alle azioni principali', () => {
+  const markup = renderToStaticMarkup(
+    <Sidebar
+      {...baseProps}
+      onOpenOffice={() => undefined}
+      officeActive
+    />,
+  );
+  expect(markup).toContain('class="new-office-button is-active"');
+  expect(markup).toContain('aria-label="Ufficio"');
+  expect(markup).toContain('aria-current="page"');
+});

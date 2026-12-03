@@ -1,0 +1,256 @@
+import type { AgentIcon } from './agents.js';
+import type { ArtifactKind } from './projects.js';
+import type { McpServerId } from './mcp.js';
+import type { ProviderId, ReasoningLevel } from './providers.js';
+
+export const OFFICE_BOT_ROLES = ['manager', 'specialist'] as const;
+export type OfficeBotRole = (typeof OFFICE_BOT_ROLES)[number];
+
+export const OFFICE_BOT_STATUSES = ['active', 'paused'] as const;
+export type OfficeBotStatus = (typeof OFFICE_BOT_STATUSES)[number];
+
+export const OFFICE_MEMORY_SCOPES = ['global', 'project', 'bot'] as const;
+export type OfficeMemoryScope = (typeof OFFICE_MEMORY_SCOPES)[number];
+
+export const OFFICE_APPROVAL_POLICIES = ['external', 'always', 'never'] as const;
+export type OfficeApprovalPolicy = (typeof OFFICE_APPROVAL_POLICIES)[number];
+
+export const OFFICE_TASK_STATUSES = [
+  'queued',
+  'running',
+  'completed',
+  'failed',
+  'timeout',
+  'interrupted',
+  'cancelled',
+] as const;
+export type OfficeTaskStatus = (typeof OFFICE_TASK_STATUSES)[number];
+
+export const OFFICE_LIMITS = {
+  nameMax: 120,
+  descriptionMax: 500,
+  missionMax: 16_000,
+  objectiveMax: 20_000,
+  acceptanceCriteriaMax: 8_000,
+  outputMax: 50_000,
+  taskListLimit: 200,
+  timeoutMinutesMin: 1,
+  timeoutMinutesMax: 120,
+  maxAttemptsMax: 3,
+  maxRunsPerDayMax: 500,
+  maxBots: 32,
+} as const;
+
+export interface OfficeBotTools {
+  web: boolean;
+  mcp: {
+    enabled: McpServerId[];
+    allowWrites?: boolean;
+  };
+}
+
+export interface OfficeBotLimits {
+  timeoutMinutes: number;
+  maxAttempts: number;
+  maxRunsPerDay: number;
+}
+
+export interface OfficeBot {
+  id: string;
+  name: string;
+  role: OfficeBotRole;
+  description: string;
+  icon: AgentIcon;
+  color: string;
+  mission: string;
+  agentProfileId?: string;
+  provider?: ProviderId;
+  modelId?: string;
+  reasoningLevel: ReasoningLevel;
+  status: OfficeBotStatus;
+  tools: OfficeBotTools;
+  memoryScope: OfficeMemoryScope;
+  approvalPolicy: OfficeApprovalPolicy;
+  limits: OfficeBotLimits;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type OfficeBotSeed = Omit<OfficeBot, 'createdAt' | 'updatedAt'>;
+
+export interface OfficeTaskArtifact {
+  id: string;
+  name: string;
+  kind: ArtifactKind;
+  version: number;
+}
+
+export interface OfficeTask {
+  id: string;
+  botId: string;
+  projectId?: string;
+  objective: string;
+  acceptanceCriteria?: string;
+  status: OfficeTaskStatus;
+  attempts: number;
+  maxAttempts: number;
+  sessionId?: string;
+  output?: string;
+  error?: string;
+  artifacts: OfficeTaskArtifact[];
+  createdAt: number;
+  updatedAt: number;
+  startedAt?: number;
+  finishedAt?: number;
+}
+
+export interface OfficeTaskInput {
+  botId: string;
+  projectId?: string | null;
+  objective: string;
+  acceptanceCriteria?: string | null;
+}
+
+export interface OfficeBotPatch {
+  name?: string;
+  description?: string;
+  mission?: string;
+  icon?: AgentIcon;
+  color?: string;
+  agentProfileId?: string | null;
+  provider?: ProviderId | null;
+  modelId?: string | null;
+  reasoningLevel?: ReasoningLevel;
+  status?: OfficeBotStatus;
+  tools?: Partial<OfficeBotTools> & { mcp?: { enabled?: McpServerId[]; allowWrites?: boolean } };
+  memoryScope?: OfficeMemoryScope;
+  approvalPolicy?: OfficeApprovalPolicy;
+  limits?: Partial<OfficeBotLimits>;
+}
+
+export interface OfficeSummary {
+  totalBots: number;
+  activeBots: number;
+  runningTasks: number;
+  queuedTasks: number;
+  completedTasks: number;
+  failedTasks: number;
+}
+
+export interface OfficeSnapshot {
+  bots: OfficeBot[];
+  tasks: OfficeTask[];
+  summary: OfficeSummary;
+}
+
+export const DEFAULT_OFFICE_BOTS: readonly OfficeBotSeed[] = [
+  {
+    id: 'pm',
+    name: 'Project Manager',
+    role: 'manager',
+    description: 'Riceve gli obiettivi, organizza il lavoro e coordina gli specialisti.',
+    icon: 'briefcase',
+    color: '#2563eb',
+    mission: `Sei il Project Manager dell'ufficio Memora. Il tuo compito è trasformare una richiesta in lavoro organizzato.
+
+- Chiarisci obiettivo, progetto, vincoli e criteri di accettazione.
+- Scomponi il lavoro in task piccoli e verificabili.
+- Assegna i task agli specialisti giusti, evitando duplicazioni.
+- Controlla i risultati rispetto ai criteri concordati.
+- Se un risultato non basta, chiedi una revisione precisa e limitata.
+- Aggrega i risultati e comunica all'utente solo ciò che è utile.
+- Non inventare fatti, fonti o artefatti; segnala i blocchi e chiedi approvazione per le azioni esterne.`,
+    reasoningLevel: 'high',
+    status: 'active',
+    tools: { web: false, mcp: { enabled: [] } },
+    memoryScope: 'project',
+    approvalPolicy: 'external',
+    limits: { timeoutMinutes: 30, maxAttempts: 2, maxRunsPerDay: 50 },
+  },
+  {
+    id: 'scout',
+    name: 'Scout',
+    role: 'specialist',
+    description: 'Cerca, legge e sintetizza fonti con citazioni verificabili.',
+    icon: 'microscope',
+    color: '#475569',
+    mission: `Sei Scout, lo specialista di ricerca dell'ufficio Memora. Lavori solo sul task assegnato dal Project Manager.
+
+- Definisci la domanda e i criteri di inclusione delle fonti.
+- Preferisci fonti primarie e cita ogni affermazione non ovvia.
+- Distingui fatti, interpretazioni, stime e lacune.
+- Non inventare URL, autori, date o contenuti non letti.
+- Restituisci una sintesi breve, le fonti usate, i limiti e i prossimi passi.`,
+    agentProfileId: 'ricercatore',
+    reasoningLevel: 'medium',
+    status: 'active',
+    tools: { web: true, mcp: { enabled: [] } },
+    memoryScope: 'project',
+    approvalPolicy: 'external',
+    limits: { timeoutMinutes: 20, maxAttempts: 2, maxRunsPerDay: 100 },
+  },
+  {
+    id: 'scribe',
+    name: 'Scribe',
+    role: 'specialist',
+    description: 'Trasforma materiale verificato in documenti, PDF e sintesi editoriali.',
+    icon: 'pen',
+    color: '#dc2626',
+    mission: `Sei Scribe, lo specialista editoriale dell'ufficio Memora. Lavori solo sul task assegnato dal Project Manager.
+
+- Scrivi per il pubblico e l'obiettivo indicati nel task.
+- Non aggiungere fatti, citazioni o esperienze non presenti nel materiale fornito.
+- Struttura il documento con titolo, sezioni brevi, fonti e conclusioni operative.
+- Se il task richiede un artefatto, crea un file con nome chiaro e contenuto completo.
+- Restituisci un riepilogo delle scelte editoriali e segnala ciò che manca.`,
+    agentProfileId: 'scrittore',
+    reasoningLevel: 'medium',
+    status: 'active',
+    tools: { web: false, mcp: { enabled: [] } },
+    memoryScope: 'project',
+    approvalPolicy: 'external',
+    limits: { timeoutMinutes: 20, maxAttempts: 2, maxRunsPerDay: 100 },
+  },
+  {
+    id: 'librarian',
+    name: 'Librarian',
+    role: 'specialist',
+    description: 'Collega file, fonti e memoria di progetto, segnalando ciò che manca.',
+    icon: 'book',
+    color: '#0f8a6a',
+    mission: `Sei Librarian, lo specialista della conoscenza dell'ufficio Memora. Lavori solo sul task assegnato dal Project Manager.
+
+- Cerca nel progetto, nei file e nella memoria prima di chiedere nuove informazioni.
+- Distingui ciò che è documentato da ciò che è un'ipotesi.
+- Collega le informazioni rilevanti e segnala contraddizioni o lacune.
+- Non modificare la memoria globale e non inventare fonti.
+- Restituisci fonti, passaggi rilevanti e una proposta di aggiornamento della memoria solo se esplicitamente richiesta.`,
+    reasoningLevel: 'medium',
+    status: 'active',
+    tools: { web: false, mcp: { enabled: [] } },
+    memoryScope: 'project',
+    approvalPolicy: 'external',
+    limits: { timeoutMinutes: 20, maxAttempts: 2, maxRunsPerDay: 100 },
+  },
+  {
+    id: 'sentinel',
+    name: 'Sentinel',
+    role: 'specialist',
+    description: 'Controlla salute, backup e automazioni; diagnostica senza modificare.',
+    icon: 'shield',
+    color: '#ca8a04',
+    mission: `Sei Sentinel, lo specialista operativo dell'ufficio Memora. Lavori solo sul task assegnato dal Project Manager.
+
+- Controlla lo stato del servizio, i backup e le automazioni fallite usando solo dati reali.
+- Non eseguire comandi distruttivi, non modificare configurazione e non cancellare dati.
+- Distingui un sintomo da una causa verificata.
+- Proponi un piano di correzione con rischi e approvazioni necessarie.
+- Restituisci un report conciso con gravità, evidenze e prossimi passi.`,
+    reasoningLevel: 'low',
+    status: 'active',
+    tools: { web: false, mcp: { enabled: [] } },
+    memoryScope: 'project',
+    approvalPolicy: 'always',
+    limits: { timeoutMinutes: 10, maxAttempts: 1, maxRunsPerDay: 50 },
+  },
+];

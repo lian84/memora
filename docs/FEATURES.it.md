@@ -187,6 +187,21 @@ Ultimo aggiornamento: 2026-12-03.
 - [x] Aggiornamento con un clic da Amministrazione, con backup cifrato obbligatorio e helper systemd path-unit.
 - [x] Licenza AGPL-3.0-only, NOTICE, TRADEMARKS e CONTRIBUTING con DCO.
 
+## 10. Ufficio e bot
+
+- [x] Roster Office persistente con Project Manager, Scout, Scribe, Librarian e Sentinel.
+- [x] Provider, modello, reasoning, missione, scope memoria, policy di approvazione, accesso web e limiti per bot.
+- [x] Task manuali con progetto, obiettivo e criteri di accettazione opzionali.
+- [x] Esecuzione tramite l’`AgentService` esistente di Pi Coding Agent; i task in esecuzione diventano interrotti dopo un riavvio.
+- [x] Storico dei task con output, link alla sessione e metadati degli artefatti.
+- [x] Pulsante **Ufficio**, card dei bot e bacheca task.
+- [x] Impostazioni e workspace del task con scelta del modello; la chat del task espone reasoning e artefatti.
+- [ ] Pianificazione, delega, verifica e correzione autonome del PM.
+- [ ] Inbox delle approvazioni e gate per azioni esterne.
+- [ ] Trigger persistenti schedule/email/webhook.
+- [ ] Chat Telegram solo-PM e proposte/assunzione di bot.
+
+
 ## Note
 
 - La memoria e il contenuto web sono dati non fidati: non possono modificare

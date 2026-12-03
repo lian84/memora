@@ -32,6 +32,9 @@ import { TailscaleRemoteService } from './tailscale-remote.js';
 import { registerTailscaleRoutes } from './tailscale-routes.js';
 import { LocalProviderStore } from './local-provider.js';
 import { registerLocalProviderRoutes } from './local-provider-routes.js';
+import { OfficeStore } from './office-store.js';
+import { OfficeRunner } from './office-runner.js';
+import { registerOfficeRoutes } from './office-routes.js';
 import { registerUpdateRoutes } from './update-routes.js';
 import { MonitorService } from './monitor.js';
 import { registerMonitorRoutes } from './monitor-routes.js';
@@ -265,6 +268,14 @@ const agentService = new AgentService({
   mcpRuntime,
 });
 
+const officeStore = new OfficeStore({ dataDir, warn: message => app.log.warn(message) });
+await officeStore.load();
+const officeRunner = new OfficeRunner({
+  store: officeStore,
+  agentService,
+  log: (event, details) => app.log.info({ event, ...(details ?? {}) }, 'office'),
+});
+
 const telegramStore = new TelegramStore({ dataDir, warn: message => app.log.warn(message) });
 await telegramStore.load();
 const telegramBindings = new TelegramBindingStore({ dataDir, warn: message => app.log.warn(message) });
@@ -388,6 +399,7 @@ try {
 registerBackupRoutes(app, { backups: backupService, remote: rcloneService });
 registerUpdateRoutes(app, { updates: updateService });
 registerLocalProviderRoutes(app, { store: localProviderStore });
+registerOfficeRoutes(app, { store: officeStore, runner: officeRunner, projects: projectStore });
 registerMonitorRoutes(app, { monitor: monitorService });
 registerExportRoutes(app, { exports: dataExportService });
 

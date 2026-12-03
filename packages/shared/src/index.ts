@@ -347,6 +347,7 @@ export class AgentServiceError extends Error {
 export * from './settings.js';
 export * from './web.js';
 export * from './providers.js';
+export * from './office.js';
 
 export type {
   ProjectConfig,

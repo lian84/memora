@@ -1,0 +1,128 @@
+# Memora Office
+
+**Italiano** | [English](OFFICE.md)
+
+Office è lo spazio di lavoro dei bot persistenti. Ogni bot ha identità, modello,
+missione, tool, limiti e task propri. Il primo slice è un runner manuale di task;
+il loop autonomo del Project Manager è la milestone successiva.
+
+## Stato attuale
+
+Implementato:
+
+- roster Office persistente con cinque bot predefiniti:
+  - Project Manager;
+  - Scout;
+  - Scribe;
+  - Librarian;
+  - Sentinel;
+- provider, modello, reasoning, missione, scope memoria, policy di
+  approvazione, accesso web e limiti per ogni bot;
+- creazione manuale di task con obiettivo, criteri di accettazione e progetto;
+- esecuzione del task tramite l’`AgentService` esistente di Pi Coding Agent;
+- stato, tentativi, output, ID sessione e artefatti del task;
+- pulsante **Ufficio** nella sidebar e workspace Office;
+- apertura della sessione del task nella chat normale, dove sono disponibili
+  reasoning e artefatti.
+
+Non ancora implementato:
+
+- pianificazione e delega autonoma del PM;
+- ciclo di revisione e accettazione;
+- gate e inbox delle approvazioni;
+- trigger schedulati/email/webhook;
+- chat Telegram solo-PM;
+- proposte e assunzione di nuovi bot;
+- applicazione di budget e quote;
+- delega bot-to-bot.
+
+## Dati
+
+Tutti i dati runtime restano fuori dal repository:
+
+```text
+$MEMORA_DATA_DIR/office/
+├── bots.json
+└── tasks/
+    └── task_<uuid>.json
+```
+
+`bots.json` e i file dei task hanno permessi `0600`. Lo store è file-based;
+SQLite non è la fonte autorevole dell’ufficio.
+
+Un bot è un’identità runtime, non un sostituto del profilo agente. L’eventuale
+`agentProfileId` aggiunge persona e competenze; la missione fornisce il ruolo
+Office.
+
+## Ciclo di vita del task
+
+```text
+queued → running → completed
+                 ├→ failed
+                 ├→ timeout
+                 ├→ interrupted (riavvio del servizio)
+                 └→ cancelled
+```
+
+Un task contiene:
+
+```text
+id, botId, projectId, objective, acceptanceCriteria
+status, attempts, maxAttempts
+sessionId, output, error, artifacts
+createdAt, startedAt, finishedAt, updatedAt
+```
+
+Un task completato conserva la sessione, così l’utente può aprire la chat e
+ispezionare reasoning e artefatti. I task in esecuzione vengono marcati
+`interrupted` al riavvio.
+
+## API
+
+```text
+GET   /api/office
+GET   /api/office/bots/:id
+PATCH /api/office/bots/:id
+POST  /api/office/tasks
+GET   /api/office/tasks/:id
+POST  /api/office/tasks/:id/run
+```
+
+Tutte le route usano il guard di autenticazione esistente. I project ID vengono
+validati contro lo store dei progetti prima di creare il task.
+
+## Esecuzione
+
+Il runner chiama `AgentService.createSession` con le impostazioni del bot,
+progetto e profilo agente opzionale. Abilita il web se configurato, invia il
+prompt, attende il timeout del bot e salva l’ultimo testo dell’assistente e i
+metadati degli artefatti.
+
+Il prompt include missione, obiettivo e criteri di accettazione. Il runner non
+invoca shell o tool di coding; le sessioni specialistiche usano la stessa policy
+isolata delle normali sessioni Memora.
+
+## Sicurezza e limiti
+
+- Nessuna API key viene salvata nei file Office.
+- I bot usano solo i tool della sessione configurata; il runner non concede
+  filesystem o shell.
+- Le policy di approvazione vengono persistite per la prossima milestone, ma non
+  sono ancora un workflow completo.
+- Un bot in pausa non può ricevere nuovi task.
+- I task in esecuzione vengono interrotti al riavvio, non ripresi in modo
+  silenzioso.
+- L’output del task è limitato nello storage; il transcript completo resta nei
+  file di sessione Pi.
+
+## Prossime milestone
+
+1. Orchestrazione PM con task graph, delega e ciclo di accettazione.
+2. Inbox e gate di approvazione R2/R3.
+3. Chat solo-PM, inclusa Telegram.
+4. Trigger persistenti schedule/email/webhook.
+5. Proposte e assunzione controllata di bot.
+6. Budget, quote e metriche.
+7. Spike opzionale Pi Durable e decisione runtime.
+
+Vedi [ADR-079](DECISIONS.it.md) per la decisione architetturale.
