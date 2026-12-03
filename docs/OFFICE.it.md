@@ -110,10 +110,11 @@ Il prompt include missione, obiettivo e criteri di accettazione. Il runner non
 invoca shell o tool di coding; le sessioni specialistiche usano la stessa policy
 isolata delle normali sessioni Memora.
 
-La sessione PM usa il profilo seed `project-manager` e riceve sei tool Office.
-Può creare task, avviarli, attendere un tempo limitato e leggere il risultato. Il
-PM non ottiene la chat degli specialisti né la possibilità di cambiare la
-configurazione.
+La sessione PM usa il profilo seed `project-manager` e riceve sette tool Office,
+inclusa la lista progetti, così può scegliere il progetto corretto prima di
+creare un task. Può creare task, avviarli, attendere un tempo limitato e leggere
+il risultato. Il PM non ottiene la chat degli specialisti né la possibilità di
+cambiare la configurazione.
 
 ## Sicurezza e limiti
 

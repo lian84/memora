@@ -160,8 +160,15 @@ export interface OfficeSnapshot {
 }
 
 /** Host callbacks used by the Project Manager tools without importing the server app. */
+export interface OfficeProjectSummary {
+  id: string;
+  name: string;
+  status: string;
+}
+
 export interface OfficeHost {
   listBots(): Promise<OfficeBot[]>;
+  listProjects(): Promise<OfficeProjectSummary[]>;
   listTasks(limit?: number): Promise<OfficeTask[]>;
   getTask(id: string): Promise<OfficeTask | undefined>;
   createTask(input: OfficeTaskInput): Promise<OfficeTask>;

@@ -108,10 +108,11 @@ The prompt includes the bot mission, objective and acceptance criteria. The
 runner never invokes shell or coding tools; specialist sessions use the same
 isolated assistant policy as normal Memora sessions.
 
-The PM session uses the seeded `project-manager` profile and receives six
-Office tools. It can create tasks, start them, wait for a bounded time and read
-the result. The PM does not gain the specialist chat or the ability to change
-configuration.
+The PM session uses the seeded `project-manager` profile and receives seven
+Office tools, including project listing, so it can pick the correct project
+before creating a task. It can create tasks, start them, wait for a bounded time
+and read the result. The PM does not gain the specialist chat or the ability to
+change configuration.
 
 ## Security and limits
 

@@ -278,6 +278,7 @@ const officeRunner = new OfficeRunner({
 
 agentService.setOfficeHost({
   listBots: async () => officeStore.listBots(),
+  listProjects: async () => (await projectStore.list()).map(project => ({ id: project.id, name: project.name, status: project.status })),
   listTasks: async (limit = 20) => officeStore.listTasks().slice(0, Math.max(1, Math.min(50, limit))),
   getTask: async id => officeStore.getTask(id),
   createTask: async input => {

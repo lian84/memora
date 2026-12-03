@@ -2892,6 +2892,7 @@ with a dedicated profile, not a second agent loop.
 - Register Office tools only for sessions using the PM profile and only when the
   server provides an `OfficeHost`. Tools:
   - `office_list_bots`;
+  - `office_list_projects`;
   - `office_list_tasks`;
   - `office_get_task`;
   - `office_create_task`;

@@ -2771,6 +2771,7 @@ agent loop.
 - Registrare i tool Office solo per le sessioni che usano il profilo PM e solo
   quando il server fornisce un `OfficeHost`. Tool:
   - `office_list_bots`;
+  - `office_list_projects`;
   - `office_list_tasks`;
   - `office_get_task`;
   - `office_create_task`;

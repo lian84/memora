@@ -2295,6 +2295,15 @@ export class AgentService {
               },
             });
             if (typeof pi.registerTool === 'function') pi.registerTool({
+              name: 'office_list_projects',
+              label: 'Elenca progetti',
+              description: 'Elenca i progetti Memora disponibili, con ID, nome e stato. Usalo per scegliere il projectId corretto di un task.',
+              promptSnippet: 'Elenca i progetti disponibili per scegliere il contesto di un task.',
+              promptGuidelines: ['Usa office_list_projects quando il task riguarda un progetto specifico.', 'Non inventare ID o nomi di progetti.'],
+              parameters: Type.Object({}),
+              execute: async () => officeResult(await requireHost().listProjects()),
+            });
+            if (typeof pi.registerTool === 'function') pi.registerTool({
               name: 'office_list_tasks',
               label: 'Elenca task ufficio',
               description: 'Elenca i task recenti dell’ufficio, con stato, bot assegnato e ultimo output disponibile.',

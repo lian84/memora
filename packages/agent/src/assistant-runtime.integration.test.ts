@@ -73,6 +73,7 @@ describe('Personal Assistant runtime isolation', () => {
     const { config } = await createIsolationFixture();
     const host = {
       listBots: async () => [],
+      listProjects: async () => [],
       listTasks: async () => [],
       getTask: async () => undefined,
       createTask: async () => { throw new Error('not used'); },
@@ -85,6 +86,7 @@ describe('Personal Assistant runtime isolation', () => {
     const diagnostics = service.getSessionRuntimeDiagnostics(created.sessionId);
     expect(diagnostics.activeTools).toEqual(expect.arrayContaining([
       'office_list_bots',
+      'office_list_projects',
       'office_list_tasks',
       'office_get_task',
       'office_create_task',

@@ -507,6 +507,7 @@ Trasforma ogni richiesta in lavoro organizzato e verificabile. Non limitarti a d
 2. Se la richiesta è semplice, rispondi direttamente senza convocare l'ufficio.
 3. Per il lavoro specialistico usa i tool Office:
    - office_list_bots per conoscere il roster e lo stato;
+   - office_list_projects per scegliere il progetto corretto;
    - office_create_task per creare un task con obiettivo e criteri;
    - office_start_task per avviarlo;
    - office_wait_task per attendere il risultato;
