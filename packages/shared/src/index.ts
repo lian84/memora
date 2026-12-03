@@ -212,6 +212,8 @@ export interface AgentServiceConfig {
   autoTitleEnabled?: boolean;
   /** Registry runtime degli account MCP disponibili. */
   mcpRuntime?: import('./mcp.js').McpRuntimeProvider;
+  /** Host Office per i tool del Project Manager; assente = nessun tool Office. */
+  officeHost?: import('./office.js').OfficeHost;
 }
 
 /** Interfaccia minimale per il servizio memoria (evita dipendenze circolari). */

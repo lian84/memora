@@ -6,6 +6,7 @@ import fastify from 'fastify';
 import { OfficeStore } from './office-store.js';
 import { registerOfficeRoutes } from './office-routes.js';
 import type { OfficeRunner } from './office-runner.js';
+import type { AgentService } from '@memora/agent';
 import type { ProjectStore } from './projects.js';
 
 const roots: string[] = [];
@@ -27,8 +28,9 @@ describe('office routes', () => {
     const projects = {
       get: vi.fn(async (id: string) => (id === 'alpha' ? { id: 'alpha', status: 'active' } : null)),
     } as unknown as ProjectStore;
+    const agentService = { resumeSession: vi.fn(), createSession: vi.fn(), renameSession: vi.fn(async () => ({ sessionId: 'pm_session', name: 'Project Manager' })) } as unknown as AgentService;
     const app = fastify();
-    registerOfficeRoutes(app, { store, runner, projects });
+    registerOfficeRoutes(app, { store, runner, projects, agentService });
     try {
       const snapshot = await app.inject({ method: 'GET', url: '/api/office' });
       expect(snapshot.statusCode).toBe(200);
@@ -60,5 +62,28 @@ describe('office routes', () => {
     } finally {
       await app.close();
     }
+  });
+
+  it('creates and reuses the dedicated PM session', async () => {
+    const { store } = await fixture();
+    const runner = { start: vi.fn() } as unknown as OfficeRunner;
+    const projects = { get: vi.fn(async () => null) } as unknown as ProjectStore;
+    const agentService = {
+      createSession: vi.fn(async () => ({ sessionId: 'pm_session', modelId: 'model', provider: 'openrouter', reasoningLevel: 'medium' })),
+      renameSession: vi.fn(async () => ({ sessionId: 'pm_session', name: 'Project Manager' })),
+      resumeSession: vi.fn(async () => ({ sessionId: 'pm_session', modelId: 'model' })),
+    } as unknown as AgentService;
+    const app = fastify();
+    registerOfficeRoutes(app, { store, runner, projects, agentService });
+    try {
+      const created = await app.inject({ method: 'POST', url: '/api/office/pm/session' });
+      expect(created.statusCode).toBe(201);
+      expect(created.json().sessionId).toBe('pm_session');
+      expect(agentService.createSession).toHaveBeenCalledWith(undefined, undefined, 'high', undefined, 'project-manager', { autoTitle: false });
+      const again = await app.inject({ method: 'POST', url: '/api/office/pm/session' });
+      expect(again.statusCode).toBe(200);
+      expect(agentService.resumeSession).toHaveBeenCalledWith('pm_session');
+      expect(agentService.createSession).toHaveBeenCalledTimes(1);
+    } finally { await app.close(); }
   });
 });

@@ -11,6 +11,10 @@ All notable changes to Memora are documented here.
   Coding Agent execution, task sessions with reasoning/artifacts, and an
   **Office** workspace with a sidebar entry point. Autonomous PM planning,
   approvals, triggers and Telegram PM chat are not yet implemented.
+- Dedicated Project Manager chat backed by the seeded `project-manager` profile.
+  Office tools let the PM list bots/tasks, create and start specialist tasks and
+  wait for a bounded result. Approval gates and the deterministic revision loop
+  remain future work.
 
 ## [0.4.0] - 2026-12-03
 

@@ -20,7 +20,7 @@ describe('AgentProfileStore', () => {
   it('inizializza i profili di esempio e carica le competenze on demand', async () => {
     const { store } = await fixture();
     const profiles = await store.list();
-    expect(profiles.map(profile => profile.id)).toEqual(['avvocato', 'brainstorming', 'business', 'chef', 'commercialista', 'designer', 'finanza', 'marketing', 'ricercatore', 'scrittore', 'social-media', 'suno-songwriter', 'sviluppatore', 'traduttore', 'tutor', 'viaggi']);
+    expect(profiles.map(profile => profile.id)).toEqual(['avvocato', 'brainstorming', 'business', 'chef', 'commercialista', 'designer', 'finanza', 'marketing', 'project-manager', 'ricercatore', 'scrittore', 'social-media', 'suno-songwriter', 'sviluppatore', 'traduttore', 'tutor', 'viaggi']);
 
     const commercialista = await store.get('commercialista');
     expect(commercialista?.name).toBe('Commercialista');
@@ -39,12 +39,13 @@ describe('AgentProfileStore', () => {
     expect(suno?.skills.map(skill => skill.name)).toEqual(['production-prompt', 'song-craft', 'suno-format']);
   });
 
-  it('su una data directory già alla versione 2 aggiunge solo il nuovo profilo Suno', async () => {
+  it('su una data directory già alla versione 2 aggiunge i nuovi profili senza resuscitare i vecchi', async () => {
     const { root, store } = await fixture();
     await import('node:fs/promises').then(({ mkdir }) => mkdir(join(root, 'agents'), { recursive: true }));
     await writeFile(join(root, 'agents', '.defaults-version'), '2\n');
     const profiles = await store.list();
     expect(profiles.map(profile => profile.id)).toContain('suno-songwriter');
+    expect(profiles.map(profile => profile.id)).toContain('project-manager');
     expect(profiles.map(profile => profile.id)).not.toContain('commercialista');
     expect(await store.loadSkill('suno-songwriter', 'suno-format')).toContain('# Formato Suno');
   });

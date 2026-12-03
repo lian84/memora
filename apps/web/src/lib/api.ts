@@ -1092,6 +1092,12 @@ export async function updateOfficeBot(botId: string, patch: OfficeBotPatch): Pro
   return data.bot;
 }
 
+export async function ensureOfficePmSession(): Promise<string> {
+  const res = await request('/api/office/pm/session', { method: 'POST' });
+  const data = await res.json() as { sessionId: string };
+  return data.sessionId;
+}
+
 export async function createOfficeTask(input: OfficeTaskInput): Promise<OfficeTask> {
   const res = await request('/api/office/tasks', { method: 'POST', body: JSON.stringify(input) });
   const data = await res.json() as { task: OfficeTask };

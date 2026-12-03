@@ -196,7 +196,8 @@ Ultimo aggiornamento: 2026-12-03.
 - [x] Storico dei task con output, link alla sessione e metadati degli artefatti.
 - [x] Pulsante **Ufficio**, card dei bot e bacheca task.
 - [x] Impostazioni e workspace del task con scelta del modello; la chat del task espone reasoning e artefatti.
-- [ ] Pianificazione, delega, verifica e correzione autonome del PM.
+- [x] Chat dedicata del Project Manager con tool Office per elencare bot/task, creare e avviare task specialistici e attendere i risultati.
+- [ ] Ciclo deterministico di accettazione/revisione con limiti di retry applicati.
 - [ ] Inbox delle approvazioni e gate per azioni esterne.
 - [ ] Trigger persistenti schedule/email/webhook.
 - [ ] Chat Telegram solo-PM e proposte/assunzione di bot.

@@ -323,15 +323,18 @@ export class OfficeStore {
   readonly rootDir: string;
   readonly botsPath: string;
   readonly tasksDir: string;
+  readonly statePath: string;
   private readonly warn: (message: string) => void;
   private readonly now: () => number;
   private bots: OfficeBot[] = [];
   private tasks: OfficeTask[] = [];
+  private pmSessionId: string | undefined;
 
   constructor(options: OfficeStoreOptions) {
     this.rootDir = path.join(options.dataDir, 'office');
     this.botsPath = path.join(this.rootDir, 'bots.json');
     this.tasksDir = path.join(this.rootDir, 'tasks');
+    this.statePath = path.join(this.rootDir, 'state.json');
     this.warn = options.warn ?? (() => undefined);
     this.now = options.now ?? Date.now;
   }
@@ -341,6 +344,7 @@ export class OfficeStore {
     await fs.mkdir(this.tasksDir, { recursive: true, mode: 0o700 });
     this.bots = await this.loadBots();
     this.tasks = await this.loadTasks();
+    await this.loadState();
   }
 
   private async loadBots(): Promise<OfficeBot[]> {
@@ -412,6 +416,35 @@ export class OfficeStore {
       path.join(this.tasksDir, `${task.id}.json`),
       `${JSON.stringify(task, null, 2)}\n`
     );
+  }
+
+  private async loadState(): Promise<void> {
+    try {
+      const raw = JSON.parse(await fs.readFile(this.statePath, 'utf8')) as unknown;
+      if (isRecord(raw) && typeof raw.pmSessionId === 'string' && raw.pmSessionId) {
+        this.pmSessionId = raw.pmSessionId;
+      }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') this.warn('office state ignored: invalid or unreadable format');
+    }
+  }
+
+  getPmSessionId(): string | undefined {
+    return this.pmSessionId;
+  }
+
+  async setPmSessionId(sessionId: string): Promise<void> {
+    if (typeof sessionId !== 'string' || !sessionId.trim() || sessionId.length > 200) {
+      throw new OfficeStoreError('invalid_office_state', 'Sessione PM non valida');
+    }
+    const value = sessionId.trim();
+    this.pmSessionId = value;
+    await writeAtomic(this.statePath, `${JSON.stringify({ version: 1, pmSessionId: value }, null, 2)}\n`);
+  }
+
+  async clearPmSessionId(): Promise<void> {
+    this.pmSessionId = undefined;
+    await writeAtomic(this.statePath, `${JSON.stringify({ version: 1 }, null, 2)}\n`);
   }
 
   listBots(): OfficeBot[] {

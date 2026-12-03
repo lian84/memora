@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { OfficeBotPatch, OfficeTaskInput } from '@memora/shared';
+import { AgentServiceError, OFFICE_PM_PROFILE_ID, type OfficeBotPatch, type OfficeTaskInput } from '@memora/shared';
+import type { AgentService } from '@memora/agent';
 import type { OfficeRunner } from './office-runner.js';
 import { OfficeRunnerError } from './office-runner.js';
 import type { OfficeStore } from './office-store.js';
@@ -10,6 +11,7 @@ export interface OfficeRoutesDeps {
   store: OfficeStore;
   runner: OfficeRunner;
   projects: ProjectStore;
+  agentService: AgentService;
 }
 
 function sendOfficeError(reply: FastifyReply, error: unknown): unknown {
@@ -20,6 +22,43 @@ function sendOfficeError(reply: FastifyReply, error: unknown): unknown {
 }
 
 export function registerOfficeRoutes(app: FastifyInstance, deps: OfficeRoutesDeps): void {
+  app.post('/api/office/pm/session', async (_request, reply) => {
+    try {
+      const existing = deps.store.getPmSessionId();
+      if (existing) {
+        try {
+          const resumed = await deps.agentService.resumeSession(existing);
+          return reply.send({ sessionId: resumed.sessionId });
+        } catch (error) {
+          if (!(error instanceof AgentServiceError && error.code === 'session_not_found')) throw error;
+          await deps.store.clearPmSessionId();
+        }
+      }
+      const pm = deps.store.getBot('pm');
+      if (!pm) return reply.status(404).send({ error: 'office_pm_not_found' });
+      if (pm.status !== 'active') return reply.status(409).send({ error: 'office_bot_paused' });
+      const created = await deps.agentService.createSession(
+        pm.modelId,
+        pm.provider,
+        pm.reasoningLevel,
+        undefined,
+        pm.agentProfileId ?? OFFICE_PM_PROFILE_ID,
+        { autoTitle: false },
+      );
+      await deps.store.setPmSessionId(created.sessionId);
+      await deps.agentService.renameSession(created.sessionId, 'Project Manager').catch(() => undefined);
+      return reply.status(201).send({ sessionId: created.sessionId });
+    } catch (error) {
+      if (error instanceof AgentServiceError) {
+        return reply.status(400).send({ error: error.code, message: error.message });
+      }
+      const handled = sendOfficeError(reply, error);
+      if (handled !== null) return handled;
+      app.log.error(error);
+      return reply.status(500).send({ error: 'office_pm_session_failed' });
+    }
+  });
+
   app.get('/api/office', async (_request, reply) => {
     return reply.send(deps.store.snapshot());
   });

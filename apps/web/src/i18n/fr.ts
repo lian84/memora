@@ -1253,4 +1253,6 @@ export const fr: Record<string, string> = {
   "Apri chat": "Ouvrir le chat",
   "Esegui": "Ex\u00e9cuter",
   "Seleziona un provider per scegliere un modello specifico.": "S\u00e9lectionnez un fournisseur pour choisir un mod\u00e8le sp\u00e9cifique.",
+  "Chat con il PM": "Ouvrir le chat du PM",
+  "Apro\u2026": "Ouverture\u2026",
 };

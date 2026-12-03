@@ -20,6 +20,7 @@ import {
   artifactPreviewUrl,
   artifactUrl,
   createOfficeTask,
+  ensureOfficePmSession,
   getOffice,
   listProjects,
   runOfficeTask,
@@ -96,6 +97,7 @@ export function OfficePage({ onClose, onOpenSession }: OfficePageProps) {
   const [taskProjectId, setTaskProjectId] = useState('');
   const [creating, setCreating] = useState(false);
   const [running, setRunning] = useState<Set<string>>(new Set());
+  const [openingPm, setOpeningPm] = useState(false);
 
   const selectedBot = useMemo(
     () => snapshot?.bots.find((bot) => bot.id === selectedBotId) ?? null,
@@ -156,6 +158,19 @@ export function OfficePage({ onClose, onOpenSession }: OfficePageProps) {
   useEffect(() => {
     if (selectedBot) setDraft(draftFromBot(selectedBot));
   }, [selectedBot?.id]);
+
+  const openPmChat = async () => {
+    setOpeningPm(true);
+    setError(null);
+    try {
+      const sessionId = await ensureOfficePmSession();
+      onOpenSession(sessionId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setOpeningPm(false);
+    }
+  };
 
   const saveBot = async () => {
     if (!selectedBot || !draft) return;
@@ -261,6 +276,9 @@ export function OfficePage({ onClose, onOpenSession }: OfficePageProps) {
           </p>
         </div>
         <div className="office-header-actions">
+          <button type="button" className="admin-primary" onClick={() => void openPmChat()} disabled={openingPm}>
+            {openingPm ? t('Apro…') : t('Chat con il PM')}
+          </button>
           <button
             type="button"
             className="admin-secondary"

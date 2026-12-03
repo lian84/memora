@@ -32,7 +32,7 @@ import { TailscaleRemoteService } from './tailscale-remote.js';
 import { registerTailscaleRoutes } from './tailscale-routes.js';
 import { LocalProviderStore } from './local-provider.js';
 import { registerLocalProviderRoutes } from './local-provider-routes.js';
-import { OfficeStore } from './office-store.js';
+import { OfficeStore, OfficeStoreError } from './office-store.js';
 import { OfficeRunner } from './office-runner.js';
 import { registerOfficeRoutes } from './office-routes.js';
 import { registerUpdateRoutes } from './update-routes.js';
@@ -276,6 +276,22 @@ const officeRunner = new OfficeRunner({
   log: (event, details) => app.log.info({ event, ...(details ?? {}) }, 'office'),
 });
 
+agentService.setOfficeHost({
+  listBots: async () => officeStore.listBots(),
+  listTasks: async (limit = 20) => officeStore.listTasks().slice(0, Math.max(1, Math.min(50, limit))),
+  getTask: async id => officeStore.getTask(id),
+  createTask: async input => {
+    if (input.projectId) {
+      const project = await projectStore.get(input.projectId);
+      if (!project) throw new OfficeStoreError('project_not_found', 'Progetto non trovato', 404);
+      if (project.status === 'archived') throw new OfficeStoreError('project_archived', 'Progetto archiviato', 409);
+    }
+    return officeStore.createTask(input);
+  },
+  startTask: async id => officeRunner.start(id),
+  waitTask: async (id, timeoutMs) => officeRunner.waitForTask(id, timeoutMs),
+});
+
 const telegramStore = new TelegramStore({ dataDir, warn: message => app.log.warn(message) });
 await telegramStore.load();
 const telegramBindings = new TelegramBindingStore({ dataDir, warn: message => app.log.warn(message) });
@@ -399,7 +415,7 @@ try {
 registerBackupRoutes(app, { backups: backupService, remote: rcloneService });
 registerUpdateRoutes(app, { updates: updateService });
 registerLocalProviderRoutes(app, { store: localProviderStore });
-registerOfficeRoutes(app, { store: officeStore, runner: officeRunner, projects: projectStore });
+registerOfficeRoutes(app, { store: officeStore, runner: officeRunner, projects: projectStore, agentService });
 registerMonitorRoutes(app, { monitor: monitorService });
 registerExportRoutes(app, { exports: dataExportService });
 

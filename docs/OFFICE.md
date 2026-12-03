@@ -23,12 +23,13 @@ Implemented:
 - task state, attempts, output, session ID and artifacts;
 - **Office** button in the sidebar and the Office workspace;
 - opening a task session in the normal chat, where reasoning and artifacts are
-  available.
+  available;
+- a dedicated **Project Manager** chat with Office tools to list bots/tasks,
+  create and start specialist tasks and wait for their results.
 
 Not yet implemented:
 
-- autonomous PM planning and delegation;
-- revision and acceptance loop;
+- a deterministic acceptance/revision loop with enforced retries;
 - approval gates and approval inbox;
 - scheduled/email/webhook triggers;
 - PM-only Telegram chat;
@@ -85,6 +86,7 @@ PATCH /api/office/bots/:id
 POST  /api/office/tasks
 GET   /api/office/tasks/:id
 POST  /api/office/tasks/:id/run
+POST  /api/office/pm/session
 ```
 
 All routes use the existing authentication guard. Project IDs are validated
@@ -101,6 +103,11 @@ The prompt includes the bot mission, objective and acceptance criteria. The
 runner never invokes shell or coding tools; specialist sessions use the same
 isolated assistant policy as normal Memora sessions.
 
+The PM session uses the seeded `project-manager` profile and receives six
+Office tools. It can create tasks, start them, wait for a bounded time and read
+the result. The PM does not gain the specialist chat or the ability to change
+configuration.
+
 ## Security and limits
 
 - No provider keys are stored in Office files.
@@ -114,9 +121,9 @@ isolated assistant policy as normal Memora sessions.
 
 ## Next milestones
 
-1. PM orchestration with task graph, delegation and acceptance loop.
+1. Deterministic acceptance and revision loop with enforced limits.
 2. Approval inbox and R2/R3 action gates.
-3. PM-only chat, including Telegram.
+3. PM-only Telegram chat and specialist worklogs.
 4. Persistent schedule/email/webhook triggers.
 5. Bot proposals and controlled hiring.
 6. Budgets, quotas and metrics.

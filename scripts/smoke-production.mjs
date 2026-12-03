@@ -331,6 +331,14 @@ async function main() {
     const officeTask = await authFetch(`${baseUrl}/api/office/tasks/${createdOfficeTaskBody.task.id}`);
     assert.equal(officeTask.status, 200, 'GET /api/office/tasks/:id deve funzionare');
 
+    const pmSession = await authFetch(`${baseUrl}/api/office/pm/session`, { method: 'POST' });
+    assert.equal(pmSession.status, 201, 'POST /api/office/pm/session deve creare la chat PM');
+    const pmSessionBody = await pmSession.json();
+    assert.ok(pmSessionBody.sessionId, 'la chat PM deve restituire un sessionId');
+    const pmSessionAgain = await authFetch(`${baseUrl}/api/office/pm/session`, { method: 'POST' });
+    assert.equal(pmSessionAgain.status, 200, 'la chat PM deve essere riutilizzata');
+    assert.equal((await pmSessionAgain.json()).sessionId, pmSessionBody.sessionId);
+
     const backupStatus = await authFetch(`${baseUrl}/api/admin/backup`);
     assert.equal(backupStatus.status, 200, 'GET /api/admin/backup deve funzionare');
     const backupStatusBody = await backupStatus.json();

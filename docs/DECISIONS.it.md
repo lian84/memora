@@ -2742,3 +2742,59 @@ cambiare senza preavviso.
   assunzioni restano esplicitamente incompleti e non devono essere presentati
   come disponibili.
 - Lo store Office è il confine di migrazione per un futuro runtime durevole.
+
+---
+## ADR-080 — Sessione Project Manager e tool Office
+**Data:** 2026-12-03
+**Stato:** accepted
+
+### Contesto
+
+I task Office manuali hanno validato runner e workspace, ma l’utente doveva
+ancora creare e avviare ogni task dalla UI. Il passo successivo è una
+conversazione dedicata del Project Manager che possa ispezionare il roster,
+creare task specialistici, avviarli e attenderne i risultati. Il PM deve restare
+una normale sessione Pi Coding Agent con un profilo dedicato, non un secondo
+agent loop.
+
+### Decisione
+
+- Aggiungere un profilo agente seed `project-manager`. Il suo prompt definisce
+  pianificazione, delega, verifica e limiti del ruolo PM.
+- Il bot PM dell’ufficio referenzia quel profilo nelle nuove installazioni. Gli
+  stati Office esistenti senza profilo usano lo stesso profilo come fallback
+  quando viene creata la sessione PM.
+- Persistere l’ID della conversazione PM in
+  `$MEMORA_DATA_DIR/office/state.json` ed esporre
+  `POST /api/office/pm/session`: riprende la sessione se possibile, la ricrea se
+  non esiste più.
+- Registrare i tool Office solo per le sessioni che usano il profilo PM e solo
+  quando il server fornisce un `OfficeHost`. Tool:
+  - `office_list_bots`;
+  - `office_list_tasks`;
+  - `office_get_task`;
+  - `office_create_task`;
+  - `office_start_task`;
+  - `office_wait_task`.
+- I tool usano lo store e il runner Office esistenti tramite l’interfaccia host.
+  Il server valida lo scope di progetto prima di creare un task. Il PM non può
+  modificare impostazioni, permessi o configurazione dei bot tramite questi
+  tool.
+- `office_wait_task` è limitato e restituisce lo stato terminale reale. Un
+  timeout viene riportato al PM; il PM non deve inventare un risultato.
+- La conversazione PM è l’unica chat Office user-facing di questa milestone.
+  Chat Telegram degli specialisti e ciclo automatico di accettazione/revisione
+  restano lavoro futuro.
+
+### Conseguenze
+
+- Il PM può orchestrare un task reale end-to-end da una sola chat, mentre il
+  lavoro specialistico resta nelle sessioni Pi.
+- I tool Office non sono disponibili nelle chat normali o nelle sessioni dei
+  task specialistici.
+- Il profilo PM è un normale profilo agente e può essere ispezionato o
+  modificato in Amministrazione; modificarlo cambia le sessioni PM future.
+- I tool PM sono sincroni: un task lungo può tenere aperto un turno del PM. Il
+  timeout di attesa è esplicito e il task sottostante continua.
+- Gate di approvazione e un verificatore deterministico sono ancora necessari
+  prima di considerare sicure azioni esterne autonome.

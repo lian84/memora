@@ -51,6 +51,9 @@ import {
   REASONING_LEVELS,
   isProjectIcon,
   defaultAgentColor,
+  OFFICE_PM_PROFILE_ID,
+  type OfficeHost,
+  type OfficeTask,
 } from '@memora/shared';
 
 import { ArtifactStore, type ArtifactSource } from './artifacts.js';
@@ -81,6 +84,25 @@ function reasoningLevelsForModel(model: { reasoning?: boolean; thinkingLevelMap?
   const map = model.thinkingLevelMap;
   if (!map) return [...REASONING_LEVELS];
   return REASONING_LEVELS.filter(level => map[level] !== null && map[level] !== undefined);
+}
+
+function taskSummary(task: OfficeTask): Record<string, unknown> {
+  return {
+    id: task.id,
+    botId: task.botId,
+    projectId: task.projectId ?? null,
+    objective: task.objective,
+    status: task.status,
+    attempts: task.attempts,
+    maxAttempts: task.maxAttempts,
+    sessionId: task.sessionId ?? null,
+    output: task.output ?? null,
+    error: task.error ?? null,
+    artifacts: task.artifacts,
+    createdAt: task.createdAt,
+    startedAt: task.startedAt ?? null,
+    finishedAt: task.finishedAt ?? null,
+  };
 }
 
 export const PERSONAL_ASSISTANT_SYSTEM_PROMPT = `Sei Memo, l'assistente personale di Memora.
@@ -350,6 +372,11 @@ export class AgentService {
     if (config.openRouterApiKey && !this.providerApiKeys.openrouter) {
       this.providerApiKeys.openrouter = config.openRouterApiKey;
     }
+  }
+
+  /** Collega il runtime Office ai tool del Project Manager dopo la creazione del runner. */
+  setOfficeHost(host: OfficeHost | undefined): void {
+    this.config.officeHost = host;
   }
 
   /** Directory principale dei dati runtime (MEMORA_DATA_DIR). */
@@ -2232,6 +2259,116 @@ export class AgentService {
               };
             },
           });
+          if (agentRef.agent?.id === OFFICE_PM_PROFILE_ID) {
+            const officeHost = this.config.officeHost;
+            const officeResult = (value: unknown) => {
+              const text = JSON.stringify(value, null, 2);
+              return {
+                content: [{ type: 'text' as const, text: text.slice(0, 20_000) }],
+                details: value,
+              };
+            };
+            const requireHost = (): OfficeHost => {
+              if (!officeHost) throw new Error('office_not_configured');
+              return officeHost;
+            };
+            if (typeof pi.registerTool === 'function') pi.registerTool({
+              name: 'office_list_bots',
+              label: 'Elenca bot ufficio',
+              description: 'Elenca i bot dell’ufficio con ruolo, stato e modello. Usalo per scegliere lo specialista adatto prima di creare un task.',
+              promptSnippet: 'Elenca i bot disponibili nell’ufficio e il loro stato.',
+              promptGuidelines: ['Usa office_list_bots prima di assegnare un task a uno specialista.', 'Non inventare bot, ruoli o disponibilità.'],
+              parameters: Type.Object({}),
+              execute: async () => {
+                const bots = await requireHost().listBots();
+                return officeResult(bots.map(bot => ({
+                  id: bot.id,
+                  name: bot.name,
+                  role: bot.role,
+                  status: bot.status,
+                  description: bot.description,
+                  model: bot.modelId ?? null,
+                  web: bot.tools.web,
+                })));
+              },
+            });
+            if (typeof pi.registerTool === 'function') pi.registerTool({
+              name: 'office_list_tasks',
+              label: 'Elenca task ufficio',
+              description: 'Elenca i task recenti dell’ufficio, con stato, bot assegnato e ultimo output disponibile.',
+              promptSnippet: 'Elenca i task recenti dell’ufficio.',
+              promptGuidelines: ['Usa office_list_tasks per controllare lavoro già in corso e evitare duplicati.'],
+              parameters: Type.Object({
+                botId: Type.Optional(Type.String({ description: 'Filtra per ID bot' })),
+                limit: Type.Optional(Type.Number({ description: 'Numero massimo di task, 1–50', minimum: 1, maximum: 50 })),
+              }),
+              execute: async (_toolCallId, params) => {
+                const limit = typeof params.limit === 'number' ? Math.max(1, Math.min(50, Math.floor(params.limit))) : 20;
+                const tasks = await requireHost().listTasks(limit);
+                const filtered = params.botId ? tasks.filter(task => task.botId === params.botId) : tasks;
+                return officeResult(filtered.map(taskSummary));
+              },
+            });
+            if (typeof pi.registerTool === 'function') pi.registerTool({
+              name: 'office_get_task',
+              label: 'Leggi task ufficio',
+              description: 'Legge stato, output, errore e artefatti di un task specifico.',
+              promptSnippet: 'Leggi un task dell’ufficio per verificare avanzamento e risultato.',
+              promptGuidelines: ['Usa office_get_task prima di dichiarare concluso o fallito un task.'],
+              parameters: Type.Object({ taskId: Type.String({ description: 'ID del task, per esempio task_...' }) }),
+              execute: async (_toolCallId, params) => {
+                const task = await requireHost().getTask(params.taskId);
+                if (!task) throw new Error('office_task_not_found');
+                return officeResult(taskSummary(task));
+              },
+            });
+            if (typeof pi.registerTool === 'function') pi.registerTool({
+              name: 'office_create_task',
+              label: 'Crea task ufficio',
+              description: 'Crea un task per un bot specialista, con obiettivo e criteri di accettazione. Non lo avvia automaticamente.',
+              promptSnippet: 'Crea un task per uno specialista dell’ufficio.',
+              promptGuidelines: ['Scrivi un obiettivo autonomo e verificabile.', 'Indica criteri di accettazione concreti quando possibile.', 'Non creare task duplicati o senza un risultato atteso.'],
+              parameters: Type.Object({
+                botId: Type.String({ description: 'ID del bot assegnato' }),
+                objective: Type.String({ description: 'Obiettivo completo del task' }),
+                acceptanceCriteria: Type.Optional(Type.String({ description: 'Criteri di accettazione verificabili' })),
+                projectId: Type.Optional(Type.String({ description: 'ID del progetto, se pertinente' })),
+              }),
+              execute: async (_toolCallId, params) => {
+                const task = await requireHost().createTask({
+                  botId: params.botId,
+                  objective: params.objective,
+                  ...(params.acceptanceCriteria ? { acceptanceCriteria: params.acceptanceCriteria } : {}),
+                  ...(params.projectId ? { projectId: params.projectId } : {}),
+                });
+                return officeResult(taskSummary(task));
+              },
+            });
+            if (typeof pi.registerTool === 'function') pi.registerTool({
+              name: 'office_start_task',
+              label: 'Avvia task ufficio',
+              description: 'Avvia un task creato in precedenza. Restituisce subito lo stato running.',
+              promptSnippet: 'Avvia un task dell’ufficio.',
+              promptGuidelines: ['Avvia un task solo dopo averlo creato e controllato che non sia già in corso.'],
+              parameters: Type.Object({ taskId: Type.String({ description: 'ID del task da avviare' }) }),
+              execute: async (_toolCallId, params) => officeResult(taskSummary(await requireHost().startTask(params.taskId))),
+            });
+            if (typeof pi.registerTool === 'function') pi.registerTool({
+              name: 'office_wait_task',
+              label: 'Attendi task ufficio',
+              description: 'Attende il completamento di un task e restituisce output, errore e artefatti. Massimo 10 minuti per chiamata.',
+              promptSnippet: 'Attendi il risultato di un task dell’ufficio.',
+              promptGuidelines: ['Usa office_wait_task dopo aver avviato un task.', 'Se va in timeout, riporta onestamente lo stato invece di inventare un risultato.'],
+              parameters: Type.Object({
+                taskId: Type.String({ description: 'ID del task da attendere' }),
+                timeoutSeconds: Type.Optional(Type.Number({ description: 'Timeout in secondi, 1–600', minimum: 1, maximum: 600 })),
+              }),
+              execute: async (_toolCallId, params) => {
+                const timeoutMs = (typeof params.timeoutSeconds === 'number' ? Math.max(1, Math.min(600, Math.floor(params.timeoutSeconds))) : 120) * 1_000;
+                return officeResult(taskSummary(await requireHost().waitTask(params.taskId, timeoutMs)));
+              },
+            });
+          }
           pi.on('before_agent_start', async (event) => {
             // Gestisce solo i run avviati da un prompt utente.
             if (event.messageType !== 'user') return undefined;

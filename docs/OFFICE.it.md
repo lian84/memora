@@ -23,12 +23,13 @@ Implementato:
 - stato, tentativi, output, ID sessione e artefatti del task;
 - pulsante **Ufficio** nella sidebar e workspace Office;
 - apertura della sessione del task nella chat normale, dove sono disponibili
-  reasoning e artefatti.
+  reasoning e artefatti;
+- una chat dedicata del **Project Manager** con tool Office per elencare bot e
+  task, creare e avviare task specialistici e attenderne i risultati.
 
 Non ancora implementato:
 
-- pianificazione e delega autonoma del PM;
-- ciclo di revisione e accettazione;
+- ciclo deterministico di accettazione e revisione con retry applicati;
 - gate e inbox delle approvazioni;
 - trigger schedulati/email/webhook;
 - chat Telegram solo-PM;
@@ -86,6 +87,7 @@ PATCH /api/office/bots/:id
 POST  /api/office/tasks
 GET   /api/office/tasks/:id
 POST  /api/office/tasks/:id/run
+POST  /api/office/pm/session
 ```
 
 Tutte le route usano il guard di autenticazione esistente. I project ID vengono
@@ -102,6 +104,11 @@ Il prompt include missione, obiettivo e criteri di accettazione. Il runner non
 invoca shell o tool di coding; le sessioni specialistiche usano la stessa policy
 isolata delle normali sessioni Memora.
 
+La sessione PM usa il profilo seed `project-manager` e riceve sei tool Office.
+Può creare task, avviarli, attendere un tempo limitato e leggere il risultato. Il
+PM non ottiene la chat degli specialisti né la possibilità di cambiare la
+configurazione.
+
 ## Sicurezza e limiti
 
 - Nessuna API key viene salvata nei file Office.
@@ -117,9 +124,9 @@ isolata delle normali sessioni Memora.
 
 ## Prossime milestone
 
-1. Orchestrazione PM con task graph, delega e ciclo di accettazione.
+1. Ciclo deterministico di accettazione e revisione con limiti applicati.
 2. Inbox e gate di approvazione R2/R3.
-3. Chat solo-PM, inclusa Telegram.
+3. Chat solo-PM su Telegram e worklog degli specialisti.
 4. Trigger persistenti schedule/email/webhook.
 5. Proposte e assunzione controllata di bot.
 6. Budget, quote e metriche.

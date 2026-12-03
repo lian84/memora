@@ -2865,3 +2865,55 @@ but its README declares it experimental and its API may change without notice.
 - PM planning, revision loops, approvals, email/webhook triggers and bot hiring
   remain explicitly unfinished and must not be presented as available.
 - The Office store is the migration boundary for a future durable runtime.
+
+---
+## ADR-080 — Project Manager session and Office tools
+**Date:** 2026-12-03
+**Status:** accepted
+
+### Context
+
+Manual Office tasks proved the runner and workspace, but the user still had to
+create and start every task from the UI. The next step is a dedicated Project
+Manager conversation that can inspect the roster, create specialist tasks, start
+them and wait for results. The PM must remain an ordinary Pi Coding Agent session
+with a dedicated profile, not a second agent loop.
+
+### Decision
+
+- Add a seeded `project-manager` agent profile. Its prompt defines planning,
+  delegation, verification and the limits of the PM role.
+- The Office PM bot references that profile on new installs. Existing office
+  state without a profile falls back to the same profile when the PM session is
+  created.
+- Persist the PM conversation ID in `$MEMORA_DATA_DIR/office/state.json` and
+  expose `POST /api/office/pm/session`: resume it when possible, recreate it when
+  the session no longer exists.
+- Register Office tools only for sessions using the PM profile and only when the
+  server provides an `OfficeHost`. Tools:
+  - `office_list_bots`;
+  - `office_list_tasks`;
+  - `office_get_task`;
+  - `office_create_task`;
+  - `office_start_task`;
+  - `office_wait_task`.
+- Tools call the existing Office store and runner through the host interface.
+  The server validates project scope before creating a task. The PM cannot
+  change bot settings, permissions or configuration through these tools.
+- `office_wait_task` is bounded and returns the real terminal state. A timeout is
+  reported to the PM; it must not invent a result.
+- The PM conversation is the only user-facing Office chat in this milestone.
+  Specialist Telegram chat and the automatic acceptance/revision loop remain
+  future work.
+
+### Consequences
+
+- The PM can now orchestrate a real task end-to-end from one chat while the
+  specialist work stays in Pi sessions.
+- Office tools are not available to ordinary chats or specialist task sessions.
+- The PM profile is a normal agent profile and can be inspected or edited in
+  Administration; changing it changes future PM sessions.
+- PM tools are synchronous at the tool boundary: a long task can keep a PM turn
+  open. The PM wait timeout is explicit and the underlying task continues.
+- Approval gates and a deterministic verifier are still required before
+  autonomous external actions can be considered safe.

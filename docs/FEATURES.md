@@ -218,7 +218,8 @@ Last updated: 2026-12-03.
 - [x] Task history with output, session link and artifact metadata.
 - [x] **Office** sidebar button, bot cards and task board.
 - [x] Settings and task workspace with model selection; task chat exposes reasoning and artifacts.
-- [ ] Autonomous PM planning, delegation, verification and correction loop.
+- [x] Dedicated Project Manager chat with Office tools to list bots/tasks, create and start specialist tasks and wait for results.
+- [ ] Deterministic acceptance/revision loop with enforced retry limits.
 - [ ] Approval inbox and external-action gates.
 - [ ] Persistent schedule/email/webhook triggers.
 - [ ] PM-only Telegram chat and bot proposals/hiring.

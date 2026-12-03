@@ -3,6 +3,8 @@ import type { ArtifactKind } from './projects.js';
 import type { McpServerId } from './mcp.js';
 import type { ProviderId, ReasoningLevel } from './providers.js';
 
+export const OFFICE_PM_PROFILE_ID = 'project-manager';
+
 export const OFFICE_BOT_ROLES = ['manager', 'specialist'] as const;
 export type OfficeBotRole = (typeof OFFICE_BOT_ROLES)[number];
 
@@ -143,6 +145,16 @@ export interface OfficeSnapshot {
   summary: OfficeSummary;
 }
 
+/** Host callbacks used by the Project Manager tools without importing the server app. */
+export interface OfficeHost {
+  listBots(): Promise<OfficeBot[]>;
+  listTasks(limit?: number): Promise<OfficeTask[]>;
+  getTask(id: string): Promise<OfficeTask | undefined>;
+  createTask(input: OfficeTaskInput): Promise<OfficeTask>;
+  startTask(id: string): Promise<OfficeTask>;
+  waitTask(id: string, timeoutMs?: number): Promise<OfficeTask>;
+}
+
 export const DEFAULT_OFFICE_BOTS: readonly OfficeBotSeed[] = [
   {
     id: 'pm',
@@ -151,6 +163,7 @@ export const DEFAULT_OFFICE_BOTS: readonly OfficeBotSeed[] = [
     description: 'Riceve gli obiettivi, organizza il lavoro e coordina gli specialisti.',
     icon: 'briefcase',
     color: '#2563eb',
+    agentProfileId: OFFICE_PM_PROFILE_ID,
     mission: `Sei il Project Manager dell'ufficio Memora. Il tuo compito è trasformare una richiesta in lavoro organizzato.
 
 - Chiarisci obiettivo, progetto, vincoli e criteri di accettazione.

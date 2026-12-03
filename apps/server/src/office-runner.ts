@@ -73,6 +73,20 @@ export class OfficeRunner {
     return running;
   }
 
+  /** Attende un task fino allo stato terminale; usato dai tool del Project Manager. */
+  async waitForTask(taskId: string, timeoutMs = 120_000): Promise<OfficeTask> {
+    const deadline = Date.now() + Math.max(1_000, timeoutMs);
+    for (;;) {
+      const task = this.store.getTask(taskId);
+      if (!task) throw new OfficeRunnerError('office_task_not_found', 'Task non trovato', 404);
+      if (task.status === 'completed' || task.status === 'failed' || task.status === 'timeout' || task.status === 'interrupted' || task.status === 'cancelled') return task;
+      if (Date.now() >= deadline) {
+        throw new OfficeRunnerError('office_task_wait_timeout', 'Il task non è terminato entro il timeout', 408);
+      }
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+  }
+
   private async execute(taskId: string, bot: OfficeBot, task: OfficeTask): Promise<void> {
     let sessionId: string | undefined;
     let timedOut = false;

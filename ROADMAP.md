@@ -101,9 +101,11 @@
 - [x] Esecuzione dei task tramite Pi Coding Agent e sessioni ispezionabili
 - [x] Pulsante Ufficio, workspace bot e bacheca task
 - [x] Artefatti e chat del task apribili dalla UI
-- [ ] Orchestrazione autonoma del Project Manager: piano, delega, verifica e correzione
+- [x] Chat web del Project Manager e tool per creare, avviare e attendere task
+- [ ] Ciclo deterministico di verifica e correzione con retry applicati
 - [ ] Approvazioni e inbox delle azioni esterne
-- [ ] Chat PM dedicata, anche su Telegram
+- [x] Chat PM dedicata sul web
+- [ ] Chat PM dedicata su Telegram
 - [ ] Trigger persistenti schedule/email/webhook
 - [ ] Proposte e assunzione controllata di nuovi bot
 - [ ] Budget, quote e metriche dell'ufficio

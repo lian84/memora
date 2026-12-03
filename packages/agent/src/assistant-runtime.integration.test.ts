@@ -69,6 +69,31 @@ describe('Personal Assistant runtime isolation', () => {
     service.disposeAll();
   });
 
+  it('espone i tool Office solo al profilo Project Manager', async () => {
+    const { config } = await createIsolationFixture();
+    const host = {
+      listBots: async () => [],
+      listTasks: async () => [],
+      getTask: async () => undefined,
+      createTask: async () => { throw new Error('not used'); },
+      startTask: async () => { throw new Error('not used'); },
+      waitTask: async () => { throw new Error('not used'); },
+    };
+    config.officeHost = host;
+    const service = new AgentService(config);
+    const created = await service.createSession(undefined, undefined, undefined, undefined, 'project-manager', { autoTitle: false });
+    const diagnostics = service.getSessionRuntimeDiagnostics(created.sessionId);
+    expect(diagnostics.activeTools).toEqual(expect.arrayContaining([
+      'office_list_bots',
+      'office_list_tasks',
+      'office_get_task',
+      'office_create_task',
+      'office_start_task',
+      'office_wait_task',
+    ]));
+    service.disposeAll();
+  });
+
   it('applica la stessa policy a una sessione ripresa', async () => {
     const { root, config } = await createIsolationFixture();
     const assistantCwd = join(root, 'runtime', 'assistant');
