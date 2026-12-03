@@ -33,6 +33,7 @@ import { AgentsAdminPanel } from './AgentsAdminPanel';
 import { McpAdminPanel } from './McpAdminPanel';
 import { TelegramAdminPanel } from './TelegramAdminPanel';
 import { BackupAdminPanel } from './BackupAdminPanel';
+import { LocalProviderPanel } from './LocalProviderPanel';
 import { UpdateAdminPanel } from './UpdateAdminPanel';
 import { MonitorAdminPanel } from './MonitorAdminPanel';
 import { ExportAdminPanel } from './ExportAdminPanel';
@@ -114,6 +115,7 @@ interface AdminSettingsViewProps {
   onResetDraft: () => void;
   onReindex: () => void;
   onClose: () => void;
+  onLocalProviderSaved?: () => void;
 }
 
 interface ProviderUiState {
@@ -456,6 +458,7 @@ export function AdminSettingsView({
   onResetDraft,
   onReindex,
   onClose,
+  onLocalProviderSaved,
 }: AdminSettingsViewProps) {
   const { t } = useI18n();
   const semanticUnavailable = isSemanticUnavailable(settings, status);
@@ -604,6 +607,7 @@ export function AdminSettingsView({
         <BrowserNotificationsSetting />
         <p className="admin-card-description">{t('Il modello Chat viene usato solo dalle nuove sessioni; quelle esistenti mantengono il modello già persistito. I titoli automatici usano solo il primo messaggio della nuova chat; il titolo manuale non viene sovrascritto.')}</p>
       </section>
+      <LocalProviderPanel onSaved={onLocalProviderSaved} />
       </div>
 
       <div id="admin-page-agents" className="admin-page" hidden={activePage !== 'agents'}>
@@ -1115,6 +1119,7 @@ export function AdminSettings({ onClose }: { onClose: () => void }) {
       onResetDraft={handleReset}
       onReindex={() => void handleReindex()}
       onClose={onClose}
+      onLocalProviderSaved={() => { void loadCatalog('local', true); }}
     />
   );
 }

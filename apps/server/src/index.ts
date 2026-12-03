@@ -30,6 +30,8 @@ import { resolveAppVersion } from './version.js';
 import { registerWebStatic } from './web-static.js';
 import { TailscaleRemoteService } from './tailscale-remote.js';
 import { registerTailscaleRoutes } from './tailscale-routes.js';
+import { LocalProviderStore } from './local-provider.js';
+import { registerLocalProviderRoutes } from './local-provider-routes.js';
 import { registerUpdateRoutes } from './update-routes.js';
 import { MonitorService } from './monitor.js';
 import { registerMonitorRoutes } from './monitor-routes.js';
@@ -152,6 +154,7 @@ const mcpAccountStore = new McpAccountStore(dataDir);
 const mcpSecretStore = new McpSecretStore(dataDir);
 const projectSectionStore = new ProjectSectionStore(dataDir, message => app.log.warn(message));
 const chatAttachmentStore = new ChatAttachmentStore(dataDir);
+const localProviderStore = new LocalProviderStore(dataDir);
 const runtimeMetrics = new RuntimeMetrics();
 const memoryService = new MemoryService(dataDir, {
   embeddings: embeddingsEnabled ? new TransformersEmbeddingService(dataDir, {
@@ -384,6 +387,7 @@ try {
 
 registerBackupRoutes(app, { backups: backupService, remote: rcloneService });
 registerUpdateRoutes(app, { updates: updateService });
+registerLocalProviderRoutes(app, { store: localProviderStore });
 registerMonitorRoutes(app, { monitor: monitorService });
 registerExportRoutes(app, { exports: dataExportService });
 

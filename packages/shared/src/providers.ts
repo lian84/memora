@@ -63,3 +63,22 @@ export const PROVIDER_LABELS: Record<ProviderId, string> = {
   anthropic: 'Anthropic',
   local: 'Locale (OpenAI-compatible)',
 };
+
+export interface LocalProviderModel {
+  id: string;
+  name: string;
+  contextWindow?: number;
+  maxTokens?: number;
+}
+
+export interface LocalProviderStatus {
+  configured: boolean;
+  baseUrl?: string;
+  models: LocalProviderModel[];
+  error?: string;
+}
+
+export interface LocalProviderInput {
+  baseUrl: string;
+  models: LocalProviderModel[];
+}

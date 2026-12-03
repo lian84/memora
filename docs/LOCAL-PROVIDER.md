@@ -1,10 +1,12 @@
 # Local OpenAI-compatible provider
 
 Memora exposes a `local` chat provider for an OpenAI-compatible endpoint such as
-Ollama, LM Studio or a personal gateway. The provider is configured in Pi's
-`models.json`; Memora does not proxy or copy the endpoint configuration.
+Ollama, LM Studio or a personal gateway. Configure it from **Administration →
+Models → Local OpenAI-compatible provider**; the editor writes Pi's
+`models.json` atomically and preserves other providers. The file can also be
+edited manually for advanced fields.
 
-## Configure the endpoint
+## Manual configuration
 
 Create or edit:
 

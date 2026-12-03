@@ -56,6 +56,8 @@ import {
   type DataExportStatus,
   type TailscaleActivationResult,
   type TailscaleRemoteStatus,
+  type LocalProviderInput,
+  type LocalProviderStatus,
 } from '@memora/shared';
 import { localizeServerMessage } from './server-messages';
 
@@ -805,6 +807,18 @@ export async function saveProviderSecret(provider: ProviderId, apiKey: string): 
 export async function getProviderCatalog(provider: ProviderId, refresh = false): Promise<ProviderCatalog> {
   const res = await request(`/api/admin/providers/${encodeURIComponent(provider)}/models${refresh ? '?refresh=true' : ''}`);
   return res.json();
+}
+
+export async function getLocalProvider(): Promise<LocalProviderStatus> {
+  const res = await request('/api/admin/local-provider');
+  const data = await res.json() as { status: LocalProviderStatus };
+  return data.status;
+}
+
+export async function saveLocalProvider(input: LocalProviderInput): Promise<LocalProviderStatus> {
+  const res = await request('/api/admin/local-provider', { method: 'PUT', body: JSON.stringify(input) });
+  const data = await res.json() as { status: LocalProviderStatus };
+  return data.status;
 }
 
 export async function testProviderConnection(provider: ProviderId, apiKey?: string): Promise<ProviderConnectionResult> {
