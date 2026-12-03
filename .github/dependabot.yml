@@ -10,6 +10,12 @@ updates:
         dependency-type: production
       development-dependencies:
         dependency-type: development
+    ignore:
+      # TypeScript 7 is a major migration: keep proposing 5.x updates, but
+      # do not mix the 7.x upgrade into the weekly development group.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
   - package-ecosystem: github-actions
     directory: /
     schedule:
