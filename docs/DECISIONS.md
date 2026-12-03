@@ -2773,3 +2773,48 @@ not stop the Telegram topic or DM from accepting new messages.
   the archived session from the web UI.
 - A missing session binding can be repaired by restoring the session or by
   creating a new topic/session.
+
+---
+## ADR-078 — Multiple chat providers, experimental local endpoint
+
+**Date:** 2026-12-03
+**Status:** accepted
+
+### Context
+
+Memora was limited to OpenRouter and OpenCode Go. Users need to reuse existing
+OpenAI/Anthropic accounts and, in some cases, a local model server. The local
+path cannot be validated by the maintainer without local model hardware, and
+provider-specific code must not duplicate Pi's model catalog or turn Memora into
+a proxy.
+
+### Decision
+
+- Keep `ProviderId` as the single shared source and add `openai`, `anthropic` and
+  `local`. Chat providers and Curator providers are separate capability sets;
+  the Curator remains OpenRouter/OpenCode Go only.
+- OpenAI and Anthropic use Pi's native catalogs and Memora's local secret store.
+  No provider-specific request loop is introduced.
+- The local provider is represented by Pi's `models.json` under
+  `$MEMORA_DATA_DIR/.pi/models.json`. Memora does not copy or proxy the endpoint
+  configuration.
+- Administration → Models exposes a local-provider editor. It writes the file
+  atomically with mode `0600`, validates HTTP(S) base URLs and model IDs, and
+  preserves other providers and unknown local fields.
+- The local provider is explicitly **experimental** until real Ollama/LM
+  Studio/gateway validation is reported. It is opened to community testing
+  instead of being presented as fully verified.
+- No automatic fallback or capability matrix is added in this milestone. Provider
+  choice remains explicit per chat, project and automation.
+
+### Consequences
+
+- OpenAI/Anthropic credentials stay in the environment or secret store and are
+  never returned by the API.
+- Local endpoints with no authentication can be used without a secret; endpoints
+  with authentication use `LOCAL_API_KEY` or the secret store.
+- A malformed or partially unknown `models.json` is not silently replaced by the
+  editor.
+- Contributors can test the local path without a maintainer-owned local LLM.
+- The Curator, fallback behavior and capability-aware model selection remain
+  future work.

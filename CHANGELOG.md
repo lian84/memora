@@ -2,7 +2,7 @@
 
 All notable changes to Memora are documented here.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-03
 
 ### Changed
 
@@ -20,10 +20,12 @@ All notable changes to Memora are documented here.
 - OpenAI and Anthropic are now selectable chat providers alongside OpenRouter
   and OpenCode Go, using Pi’s native model catalogs and the local secret store.
   The Memory Curator remains limited to OpenRouter/OpenCode Go.
-- A `local` OpenAI-compatible chat provider can be configured through
-  `$MEMORA_DATA_DIR/.pi/models.json` for Ollama, LM Studio or a personal gateway.
-- A local-provider editor in Administration → Models writes the Pi
+- A `local` OpenAI-compatible chat provider can be configured through an
+  editor in Administration → Models or `$MEMORA_DATA_DIR/.pi/models.json` for
+  Ollama, LM Studio or a personal gateway. The editor writes the Pi
   `models.json` atomically, preserves other providers and validates URL/models.
+  The local provider is experimental: it has not yet been validated against a
+  real local model by the maintainer and is open to community testing.
 - Playwright end-to-end tests for first-run setup, login, administration,
   mobile layout and the PWA manifest. The suite uses an isolated temporary data
   directory and runs in CI/release workflows after the production build.
@@ -206,3 +208,5 @@ All notable changes to Memora are documented here.
 [0.3.0]: https://github.com/lian84/memora/releases/tag/v0.3.0
 
 [0.3.1]: https://github.com/lian84/memora/releases/tag/v0.3.1
+
+[0.4.0]: https://github.com/lian84/memora/releases/tag/v0.4.0

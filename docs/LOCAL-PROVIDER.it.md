@@ -50,11 +50,13 @@ autenticazione può omettere `apiKey`.
 
 ## Selezionarlo in Memora
 
-1. riavvia Memora dopo aver modificato `models.json`;
-2. apri **Amministrazione → Modelli**;
-3. seleziona **Locale (OpenAI-compatible)** come provider chat;
-4. scegli uno dei modelli del catalogo Pi;
-5. salva.
+1. configura l’endpoint in **Amministrazione → Modelli**;
+2. seleziona **Locale (OpenAI-compatible)** come provider chat;
+3. scegli uno dei modelli del catalogo Pi;
+4. salva.
+
+L’editor aggiorna il catalogo locale dopo il salvataggio. Se modifichi
+`models.json` a mano, riavvia Memora quando il catalogo è già in cache.
 
 Il provider locale è disponibile per chat, progetti e automazioni. Il Memory
 Curator opzionale resta limitato a OpenRouter e OpenCode Go.
@@ -64,6 +66,6 @@ Curator opzionale resta limitato a OpenRouter e OpenCode Go.
 - L’endpoint deve essere raggiungibile dalla macchina che esegue Memora.
 - Usa la base URL OpenAI-compatible che include il prefisso API, di solito
   terminante in `/v1`.
-- La configurazione è manuale; un editor admin di `models.json` arriverà in una
-  milestone successiva.
+- L’editor amministrativo è il percorso consigliato; la modifica manuale resta
+  disponibile per i campi avanzati di `models.json`.
 - Non esporre un endpoint locale senza autenticazione su Internet.

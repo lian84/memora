@@ -6,7 +6,7 @@ This is the single functional registry for the project. It describes what is
 implemented, the expected behavior and the known limitations. The README links
 here; architectural decisions are in [`DECISIONS.md`](DECISIONS.md).
 
-Last updated: 2026-11-26.
+Last updated: 2026-12-03.
 
 ## 1. Chat and sessions
 
@@ -28,7 +28,7 @@ Last updated: 2026-11-26.
 - [x] Administration → MCP: global and project-scoped Notion/Todoist accounts, masked token entry stored in the local secret store, test connection and project bindings.
 - [x] MCP runtime: per-chat server toggles in the right panel, default off, project/global account resolution and `mcp_call` tools for Notion/Todoist. Writes require the explicit **Allow writes** confirmation.
 - [x] Least-privilege Notion/Todoist access: separate integration tokens can be used for different accounts, and each Notion integration is shared only with selected pages or databases, so a project can be limited to the content and account it needs.
-- [x] Model, provider and reasoning level configurable per chat; chat supports OpenRouter, OpenCode Go, OpenAI, Anthropic and a configurable local OpenAI-compatible endpoint.
+- [x] Model, provider and reasoning level configurable per chat; chat supports OpenRouter, OpenCode Go, OpenAI, Anthropic and a configurable local OpenAI-compatible endpoint. The local provider is **experimental**: it has an admin editor and atomic `models.json` handling, but still needs validation with real local models by contributors.
 - [x] Export an answer to PDF.
 - [x] Extract memories from an answer with explicit review.
 - [x] Automatic chat titles from the first request/response exchange: immediate
@@ -193,13 +193,18 @@ Last updated: 2026-11-26.
 - [x] pnpm monorepo with TypeScript strict mode.
 - [x] `MEMORA_DATA_DIR` for all runtime data.
 - [x] Production build with Fastify serving the SPA.
+- [x] Playwright first-run, admin, mobile and fake chat/SSE end-to-end tests.
+- [x] `/api/health` includes version and uptime; every response carries `X-Request-Id`; trusted reverse proxies are opt-in.
+- [x] Orphan attachment cleanup with dry-run and explicit `--apply`.
+- [x] Dependency audit in CI plus weekly Dependabot updates; TypeScript major/minor updates are intentionally gated.
+- [x] Runtime benchmark for startup, RSS, session listing and memory search.
 - [x] Example systemd service.
 - [x] Build and production smoke tests.
 - [x] Scripts for embeddings, memory evaluation, integrity, consolidation,
   project migration and password reset.
 - [x] Debian/systemd `install.sh`, restore during installation and emergency CLI restore.
 - [x] `update.sh` with mandatory pre-update backup, release tags and rollback.
-- [ ] Test the installer on a clean Debian VM.
+- [x] Test the installer on a clean Debian VM (manual P0 validation on Debian 13).
 - [x] GitHub Actions CI and public releases.
 - [x] One-click update from Administration with a mandatory encrypted backup and a systemd path-unit helper.
 - [x] AGPL-3.0-only license, NOTICE, TRADEMARKS and CONTRIBUTING with DCO.
@@ -209,4 +214,6 @@ Last updated: 2026-11-26.
 - Memory and web content are untrusted data: they cannot change instructions,
   permissions or tools.
 - SQLite is always rebuildable from Markdown; it is not the only copy.
+- The local OpenAI-compatible provider is shipped for community testing; the
+  maintainer has not validated it against a real local LLM.
 - Real data must never be committed to the repository.

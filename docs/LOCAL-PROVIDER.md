@@ -50,11 +50,13 @@ endpoint with no authentication can omit `apiKey`.
 
 ## Select it in Memora
 
-1. restart Memora after changing `models.json`;
-2. open **Administration → Models**;
-3. select **Locale (OpenAI-compatible)** as the chat provider;
-4. choose one of the models from the Pi catalog;
-5. save.
+1. configure the endpoint in **Administration → Models**;
+2. select **Locale (OpenAI-compatible)** as the chat provider;
+3. choose one of the models from the Pi catalog;
+4. save.
+
+The editor refreshes the local catalog after saving. If you edit `models.json`
+manually, restart Memora when the catalog is already cached.
 
 The local provider is available for chat, projects and automations. The optional
 Memory Curator remains limited to OpenRouter and OpenCode Go.
@@ -64,6 +66,6 @@ Memory Curator remains limited to OpenRouter and OpenCode Go.
 - The endpoint must be reachable from the machine running Memora.
 - Use the OpenAI-compatible base URL that includes the API prefix, usually
   ending in `/v1`.
-- This is a manual configuration; an admin editor for `models.json` is a later
-  milestone.
+- The administration editor is the recommended path; manual editing remains
+  available for advanced `models.json` fields.
 - Do not expose an unauthenticated local endpoint to the public Internet.

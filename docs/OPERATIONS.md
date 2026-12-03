@@ -94,6 +94,24 @@ percorso CLI reale, lo ripristina in una directory nuova e verifica contenuti,
 permessi, esclusione di modelli/runtime, copia di sicurezza e rifiuto di una
 password errata. Non usa dati personali e non richiede systemd.
 
+## Validazione release su VM pulita
+
+Il percorso P0 è stato eseguito manualmente su una VM Debian 13 usa-e-getta per
+la release v0.4.0:
+
+1. installazione pulita con `install.sh`;
+2. primo accesso, configurazione e avvio del servizio;
+3. aggiornamento dalla release precedente con `update.sh`;
+4. backup cifrato e sua verifica;
+5. restore in una data directory nuova;
+6. rollback al commit precedente dopo un aggiornamento simulato fallito;
+7. controllo di `/api/health` e dei log dopo ogni passaggio.
+
+Il test automatico `pnpm smoke:restore` copre la regressione del backup/restore
+con dati sintetici; la validazione manuale resta necessaria per installer,
+systemd, permessi e rete della macchina reale. Ripetere il percorso su una VM
+usa-e-getta prima di ogni release che modifica installer, update o backup.
+
 ## Restore
 
 1. fermare il servizio;

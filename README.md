@@ -22,7 +22,7 @@
 
 <p align="center">
   <a href="https://github.com/lian84/memora/actions/workflows/ci.yml"><img src="https://github.com/lian84/memora/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/status-v0.3.1-blue" alt="v0.3.1">
+  <img src="https://img.shields.io/badge/status-v0.4.0-blue" alt="v0.4.0">
   <img src="https://img.shields.io/badge/node-24-5FA04E" alt="Node.js 24">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg" alt="License: AGPL-3.0-only"></a>
 </p>
@@ -34,10 +34,11 @@
 ---
 
 > [!WARNING]
-> Memora **v0.3.1** is the current public release. The core is usable and tested;
-> restore/update/rollback validation is continuing. Do not expose the service to
-> the public Internet without HTTPS, a reverse proxy and a review of your
-> configuration.
+> Memora **v0.4.0** is the current public release. The core is usable and tested;
+> P0/P1 operational validation is complete, but the local provider is
+> experimental and a full security review is still pending. Do not expose the
+> service to the public Internet without HTTPS, a reverse proxy and a review of
+> your configuration.
 
 Memora is a self-hosted personal assistant built on
 [Pi](https://github.com/earendil-works/pi). It brings persistent chats, a
@@ -85,12 +86,14 @@ in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## Status
 
-v0.3.1: guided optional Tailscale setup and an automated encrypted backup/restore
-smoke test on top of the tested 0.3.0 feature set. Installation was verified on a
-Debian 13 VM for 0.2.0; clean-VM install, restore of real data, update and
-rollback verification is still pending. See [`docs/FEATURES.md`](docs/FEATURES.md)
-for the current registry and known limitations. Release notes:
-[v0.3.1](docs/RELEASE-0.3.1.md).
+v0.4.0: multi-provider chat with OpenRouter, OpenCode Go, OpenAI, Anthropic and
+an experimental local OpenAI-compatible endpoint. The local provider has an
+admin editor and atomic `models.json` handling; it still needs community
+validation with real local models. P0 and P1 operational checks, including
+clean install, update, encrypted backup/restore and rollback, were validated
+manually on Debian 13. See [`docs/FEATURES.md`](docs/FEATURES.md) for the current
+registry and known limitations. Release notes:
+[v0.4.0](docs/RELEASE-0.4.0.md).
 
 ## Key features
 
@@ -103,6 +106,7 @@ for the current registry and known limitations. Release notes:
 - PDF, DOCX, XLSX and PPTX generation without LibreOffice.
 - SSRF-safe web research through Brave or SearXNG, with numbered citations.
 - Scheduled automations with cron/timezone, run history and optional MCP access.
+- Chat provider choice: OpenRouter, OpenCode Go, OpenAI, Anthropic and an experimental local OpenAI-compatible endpoint.
 - Single-user login, browser notifications, optional Telegram delivery and bidirectional Telegram sessions, including private forum groups with one topic per session, per-topic projects and agent profiles with optional project title prefixes, plus an IT/EN/FR interface.
 - Installable PWA with an offline shell and optional Tailscale Serve remote access.
 - One-click update from Administration with a mandatory encrypted backup.
@@ -155,7 +159,7 @@ See [Install, restore and update](docs/INSTALL.md).
 - [Backup](docs/BACKUP.md)
 - [Readable export](docs/EXPORT.md)
 - [Updates](docs/UPDATES.md)
-- [Release notes v0.3.1](docs/RELEASE-0.3.1.md)
+- [Release notes v0.4.0](docs/RELEASE-0.4.0.md)
 - [Install Memora as an app](docs/PWA.md)
 - [Remote access with Tailscale](docs/TAILSCALE.md)
 - [Local OpenAI-compatible provider](docs/LOCAL-PROVIDER.md)

@@ -1,6 +1,9 @@
 # Roadmap
 
-> Release pubblica corrente: **v0.3.1** — 1 dicembre 2026.
+> Release pubblica corrente: **v0.4.0** — 3 dicembre 2026.
+> P0 e P1 sono completati: installazione, aggiornamento, backup/restore e
+> rollback sono stati validati manualmente su Debian 13, mentre il provider
+> locale resta sperimentale e aperto al test della community.
 > Le fasi 0–7 descrivono il percorso del nucleo; le caselle indicano ciò che è
 > effettivamente completo. Le sezioni successive raccolgono integrazioni,
 > hardening e stabilizzazione. Non sono promesse di date.
@@ -87,6 +90,16 @@
 - [x] Profili agente, icone e skill
 - [x] Editor dei profili in amministrazione
 
+## Provider LLM
+
+- [x] OpenRouter e OpenCode Go come provider chat e Curator
+- [x] OpenAI e Anthropic come provider chat, con secret store e catalogo Pi
+- [x] Provider locale OpenAI-compatible configurabile
+- [x] Editor del provider locale in amministrazione, scrittura atomica di `models.json` e validazione
+- [ ] Test del provider locale con Ollama, LM Studio o un gateway reale (community)
+- [ ] Fallback automatico tra provider/modelli
+- [ ] Capability matrix per tool, vision, reasoning e context window
+
 ## Fase 9 — Integrazioni
 
 - [x] Registro MCP e risoluzione degli account
@@ -108,10 +121,11 @@
 - [x] Controllo aggiornamenti dalle release GitHub
 - [x] Helper systemd per l'aggiornamento dalla UI
 - [x] Script di restore, backup e import/export
-- [ ] Validazione end-to-end di aggiornamento, restore e rollback su VM pulita
+- [x] Validazione end-to-end di aggiornamento, restore e rollback su VM pulita (manuale, Debian 13)
 - [ ] Gate di approvazione per le scritture MCP distruttive
 - [ ] Security review completa
-- [ ] Audit licenze e dipendenze
+- [x] Audit dipendenze (pnpm audit, override e Dependabot)
+- [ ] Audit licenze
 
 ## Fase 11 — Release e documentazione
 
@@ -122,19 +136,21 @@
 - [x] Release pubbliche e workflow di release
 - [x] README bilingue e documentazione operativa
 - [x] Fix del fallback di versione in v0.1.2
-- [ ] Test dell'installer su Debian 13 pulita con la release corrente
+- [x] Test dell'installer su Debian 13 pulita (validazione manuale P0)
 - [ ] Traduzione completa di architettura, sicurezza e decisioni
 - [ ] Immagine Docker/Compose opzionale, solo se richiesta
 
 ## Prossime priorità
 
-1. Provare l’aggiornamento da v0.3.0 a v0.3.1 con il pulsante.
-2. Provare restore di dati reali, rollback e import/export su una VM usa-e-getta.
-3. Rifare l'installazione pulita con v0.3.1 e aggiornare la checklist.
-4. Audit licenze e dipendenze.
-5. Documentare il gate di approvazione per le scritture MCP distruttive.
-6. Riprendere le feature rimandate: Calendar/Gmail, installer SearXNG nativo e
-   condivisione web verso i topic Telegram.
+1. Raccogliere test reali del provider locale (Ollama, LM Studio, gateway) e
+   validare OpenAI/Anthropic con credenziali live.
+2. Implementare l'installer SearXNG nativo con opzione `--web=...`.
+3. Documentare e implementare il gate di approvazione per le scritture MCP
+   distruttive.
+4. Completare security review e audit licenze.
+5. Riprendere Calendar/Gmail, ingestione documentale e condivisione web verso i
+   topic Telegram/streaming progressivo.
+6. Valutare un'immagine Docker/Compose solo su richiesta esplicita.
 
 ## Rimandato
 

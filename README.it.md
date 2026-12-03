@@ -22,7 +22,7 @@
 
 <p align="center">
   <a href="https://github.com/lian84/memora/actions/workflows/ci.yml"><img src="https://github.com/lian84/memora/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/status-v0.3.1-blue" alt="v0.3.1">
+  <img src="https://img.shields.io/badge/status-v0.4.0-blue" alt="v0.4.0">
   <img src="https://img.shields.io/badge/node-24-5FA04E" alt="Node.js 24">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg" alt="Licenza: AGPL-3.0-only"></a>
 </p>
@@ -34,9 +34,10 @@
 ---
 
 > [!WARNING]
-> Memora **v0.3.1** è la release pubblica corrente. Il nucleo è utilizzabile e
-> testato; la verifica di restore/update/rollback è ancora in corso. Non esporre
-> il servizio su Internet senza HTTPS, reverse proxy e una revisione della
+> Memora **v0.4.0** è la release pubblica corrente. Il nucleo è utilizzabile e
+> testato; la validazione operativa P0/P1 è completa, ma il provider locale è
+> sperimentale e manca ancora una security review completa. Non esporre il
+> servizio su Internet senza HTTPS, reverse proxy e una revisione della
 > configurazione.
 
 Memora è un assistente personale self-hosted costruito sopra
@@ -85,12 +86,14 @@ Il registro completo delle funzionalità, con stato e limiti noti, è in
 
 ## Stato
 
-v0.3.1: configurazione Tailscale opzionale guidata e smoke test automatico di
-backup/restore cifrato sopra il set di funzionalità testato della 0.3.0.
-L’installazione è stata verificata su una VM Debian 13 per la 0.2.0; restano da
-verificare installazione pulita, restore di dati reali, aggiornamento e rollback.
-Vedi [`docs/FEATURES.it.md`](docs/FEATURES.it.md) per lo stato aggiornato e i
-limiti noti. Note di release: [v0.3.1](docs/RELEASE-0.3.1.it.md).
+v0.4.0: chat multi-provider con OpenRouter, OpenCode Go, OpenAI, Anthropic e un
+endpoint locale OpenAI-compatible sperimentale. Il provider locale ha un editor
+amministrativo e gestione atomica di `models.json`; attende ancora una
+validazione della community con modelli locali reali. I controlli operativi P0 e
+P1, inclusi installazione pulita, aggiornamento, backup/restore cifrato e
+rollback, sono stati validati manualmente su Debian 13. Vedi
+[`docs/FEATURES.it.md`](docs/FEATURES.it.md) per lo stato aggiornato e i limiti
+noti. Note di release: [v0.4.0](docs/RELEASE-0.4.0.it.md).
 
 ## Funzionalità principali
 
@@ -102,6 +105,7 @@ limiti noti. Note di release: [v0.3.1](docs/RELEASE-0.3.1.it.md).
 - PDF, DOCX, XLSX e PPTX senza LibreOffice.
 - Ricerca web SSRF-safe tramite Brave o SearXNG, con citazioni numerate.
 - Automazioni pianificate con cron/timezone, cronologia e accesso MCP opzionale.
+- Scelta del provider chat: OpenRouter, OpenCode Go, OpenAI, Anthropic e un endpoint locale OpenAI-compatible sperimentale.
 - Login single-user, notifiche browser, consegna Telegram opzionale e sessioni Telegram bidirezionali, inclusi gruppi forum privati con un topic per sessione, progetti e profili agente per topic e prefissi progetto opzionali, con interfaccia IT/EN/FR.
 - PWA installabile con shell offline e accesso remoto opzionale tramite Tailscale Serve.
 - Aggiornamento con un clic da Amministrazione, con backup cifrato obbligatorio.
@@ -154,7 +158,7 @@ Vedi [Installazione, ripristino e aggiornamento](docs/INSTALL.it.md).
 - [Backup](docs/BACKUP.it.md)
 - [Esportazione dati](docs/EXPORT.it.md)
 - [Aggiornamenti](docs/UPDATES.it.md)
-- [Note di release v0.3.1](docs/RELEASE-0.3.1.it.md)
+- [Note di release v0.4.0](docs/RELEASE-0.4.0.it.md)
 - [Installa Memora come app](docs/PWA.it.md)
 - [Accesso remoto con Tailscale](docs/TAILSCALE.it.md)
 - [Provider locale OpenAI-compatible](docs/LOCAL-PROVIDER.it.md)

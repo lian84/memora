@@ -19,10 +19,11 @@ PATCH /api/admin/settings
 GET   /api/admin/status
 ```
 
-La sezione **Chat** permette di scegliere OpenRouter, OpenCode Go, OpenAI o
-Anthropic, salvare la chiave nel secret store locale, testare la connessione,
-cercare e selezionare un modello dal catalogo reale. OpenAI e Anthropic sono
-provider chat; il Memory Curator opzionale resta su OpenRouter/OpenCode Go. Il nuovo default vale per le nuove sessioni; le
+La sezione **Chat** permette di scegliere OpenRouter, OpenCode Go, OpenAI,
+Anthropic o un endpoint locale OpenAI-compatible, salvare la chiave nel secret
+store locale, testare la connessione, cercare e selezionare un modello dal
+catalogo reale. OpenAI e Anthropic sono provider chat; il provider locale è
+sperimentale. Il Memory Curator opzionale resta su OpenRouter/OpenCode Go. Il nuovo default vale per le nuove sessioni; le
 sessioni esistenti non vengono modificate. Da questa sezione si possono anche
 abilitare o disabilitare i titoli automatici delle nuove chat; il fallback
 locale resta sempre disponibile. La sezione **Memory Curator** sceglie
@@ -75,7 +76,7 @@ verso Telegram, quindi non servono porte pubbliche, webhook o certificati TLS.
   contestuali, mentre il menu nativo Telegram mostra descrizioni brevi. Il
   pannello del gruppo imposta progetto e
   profilo agente predefiniti e il prefisso progetto opzionale; `/new *<id-progetto> [agente]
-  <titolo>` può usare progetto e agente diversi per topic. **Riallinea
+<titolo>` può usare progetto e agente diversi per topic. **Riallinea
   titoli e icone** aggiorna i titoli esistenti e applica l’icona a spunta un topic
   alla volta, con risultati per topic; topic chiusi ed eliminati sono riportati
   separatamente e quelli eliminati non vengono ritentati. Il pannello
@@ -86,7 +87,7 @@ verso Telegram, quindi non servono porte pubbliche, webhook o certificati TLS.
 - Un secondo processo che fa polling sullo stesso token riceve `409 Conflict`; il
   pannello mostra il conflitto senza cancellare webhook esistenti.
 
-- Gli endpoint locali OpenAI-compatible si configurano in `$MEMORA_DATA_DIR/.pi/models.json`; vedi [Provider locale](LOCAL-PROVIDER.it.md).
+- Gli endpoint locali OpenAI-compatible si configurano dal pannello provider o in `$MEMORA_DATA_DIR/.pi/models.json`; vedi [Provider locale](LOCAL-PROVIDER.it.md).
 
 ## Login e accesso
 

@@ -2643,3 +2643,50 @@ web UI non impediva alla DM o al topic Telegram di accettare nuovi messaggi.
   oppure ripristinare la sessione dalla web UI.
 - Un binding con sessione mancante si ripara ripristinando la sessione o creando
   un nuovo topic/sessione.
+
+---
+## ADR-078 — Provider chat multipli e endpoint locale sperimentale
+
+**Data:** 2026-12-03
+**Stato:** accepted
+
+### Contesto
+
+Memora era limitata a OpenRouter e OpenCode Go. Gli utenti devono poter
+riutilizzare account OpenAI/Anthropic e, in alcuni casi, un server di modelli
+locale. Il maintainer non può validare il percorso locale senza hardware per
+modelli locali, e il codice specifico dei provider non deve duplicare il catalogo
+di Pi né trasformare Memora in un proxy.
+
+### Decisione
+
+- Mantenere `ProviderId` come fonte unica condivisa e aggiungere `openai`,
+  `anthropic` e `local`. I provider chat e quelli del Curator sono insiemi di
+  capability separati; il Curator resta solo OpenRouter/OpenCode Go.
+- OpenAI e Anthropic usano i cataloghi nativi di Pi e il secret store locale di
+  Memora. Non viene introdotto un loop di richieste specifico per provider.
+- Il provider locale è rappresentato dal file `models.json` di Pi in
+  `$MEMORA_DATA_DIR/.pi/models.json`. Memora non copia né fa proxy della
+  configurazione dell’endpoint.
+- Amministrazione → Modelli espone un editor del provider locale. Scrive il file
+  atomicamente con permessi `0600`, valida base URL HTTP(S) e ID dei modelli e
+  preserva gli altri provider e i campi locali sconosciuti.
+- Il provider locale è esplicitamente **sperimentale** finché non arrivano
+  validazioni reali con Ollama, LM Studio o un gateway. Viene aperto al test
+  della community invece di essere presentato come completamente verificato.
+- In questa milestone non vengono aggiunti fallback automatico né capability
+  matrix. La scelta del provider resta esplicita per chat, progetto e
+  automazione.
+
+### Conseguenze
+
+- Le credenziali OpenAI/Anthropic restano nell’environment o nel secret store e
+  non vengono mai restituite dalle API.
+- Gli endpoint locali senza autenticazione possono essere usati senza segreto;
+  quelli autenticati usano `LOCAL_API_KEY` o il secret store.
+- Un `models.json` malformato o parzialmente sconosciuto non viene sostituito
+  silenziosamente dall’editor.
+- I contributor possono testare il percorso locale senza un LLM locale del
+  maintainer.
+- Curator, fallback e selezione dei modelli basata sulle capability restano
+  lavoro futuro.

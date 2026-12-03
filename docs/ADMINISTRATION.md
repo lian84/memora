@@ -18,10 +18,11 @@ PATCH /api/admin/settings
 GET   /api/admin/status
 ```
 
-The **Chat** section lets you choose OpenRouter, OpenCode Go, OpenAI or
-Anthropic, save the key in the local secret store, test the connection and
-search/select a model from the real catalog. OpenAI and Anthropic are chat
-providers; the optional Memory Curator remains on OpenRouter/OpenCode Go. The
+The **Chat** section lets you choose OpenRouter, OpenCode Go, OpenAI,
+Anthropic or a local OpenAI-compatible endpoint, save the key in the local
+secret store, test the connection and search/select a model from the real
+catalog. OpenAI and Anthropic are chat providers; the local provider is
+experimental. The optional Memory Curator remains on OpenRouter/OpenCode Go. The
 new default applies to new sessions; existing sessions are not changed. This section also toggles automatic titles for new chats; the local
 fallback always remains available. The **Memory Curator** section selects a
 separate provider and model and reuses the same provider key without asking for a
@@ -83,7 +84,7 @@ Telegram, so no public port, webhook or TLS certificate is required.
 - A second process polling the same token receives `409 Conflict`; the panel
   surfaces the conflict without deleting an existing webhook.
 
-- Local OpenAI-compatible endpoints are configured in `$MEMORA_DATA_DIR/.pi/models.json`; see [Local provider](LOCAL-PROVIDER.md).
+- Local OpenAI-compatible endpoints are configured from the provider panel or in `$MEMORA_DATA_DIR/.pi/models.json`; see [Local provider](LOCAL-PROVIDER.md).
 
 ## Login and access
 
