@@ -91,6 +91,29 @@ describe('OfficeStore', () => {
     });
   });
 
+  it('requires approval when the bot policy requires it and enforces attempt limits', async () => {
+    const { store } = await fixture();
+    const task = await store.createTask({ botId: 'sentinel', objective: 'Controlla i backup' });
+    expect(task.approvalRequired).toBe(true);
+    await store.startTask(task.id);
+    await store.finishTask(task.id, { status: 'waiting_approval', output: 'Nessun problema', approval: { status: 'pending', requestedAt: Date.now() } });
+    expect(store.snapshot().summary.waitingApprovalTasks).toBe(1);
+    await expect(store.startTask(task.id)).rejects.toMatchObject({ code: 'office_task_closed' });
+    const approved = await store.approveTask(task.id);
+    expect(approved).toMatchObject({ status: 'completed', approval: { status: 'approved' } });
+
+    const rejectedTask = await store.createTask({ botId: 'pm', objective: 'Decisione', approvalRequired: true });
+    await store.startTask(rejectedTask.id);
+    await store.finishTask(rejectedTask.id, { status: 'waiting_approval', output: 'Bozza', approval: { status: 'pending', requestedAt: Date.now() } });
+    const rejected = await store.rejectTask(rejectedTask.id, 'Non va bene');
+    expect(rejected).toMatchObject({ status: 'rejected', approval: { status: 'rejected', note: 'Non va bene' } });
+
+    const failedTask = await store.createTask({ botId: 'sentinel', objective: 'Fallisce' });
+    await store.startTask(failedTask.id);
+    await store.finishTask(failedTask.id, { status: 'failed', error: 'errore' });
+    await expect(store.startTask(failedTask.id)).rejects.toMatchObject({ code: 'office_task_attempts_exhausted' });
+  });
+
   it('marks running tasks interrupted on reload and validates settings', async () => {
     const { root, store } = await fixture();
     const task = await store.createTask({ botId: 'pm', objective: 'Preparare un piano' });

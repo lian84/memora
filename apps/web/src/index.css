@@ -2308,3 +2308,5 @@ html[data-theme="dark"] .brand-logo-dark { display: block; }
   .office-task-form-row { align-items: stretch; flex-direction: column; }
   .office-task-form-row .admin-primary { width: 100%; }
 }
+.office-task-card.is-approval { border-left-color: var(--warning, #d97706); }
+.office-task-status.is-approval { border-color: color-mix(in srgb, var(--warning, #d97706) 35%, var(--border)); color: var(--warning-text, #b45309); }

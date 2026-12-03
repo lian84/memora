@@ -198,7 +198,8 @@ Ultimo aggiornamento: 2026-12-03.
 - [x] Impostazioni e workspace del task con scelta del modello; la chat del task espone reasoning e artefatti.
 - [x] Chat dedicata del Project Manager con tool Office per elencare bot/task, creare e avviare task specialistici e attendere i risultati.
 - [ ] Ciclo deterministico di accettazione/revisione con limiti di retry applicati.
-- [ ] Inbox delle approvazioni e gate per azioni esterne.
+- [x] Limite tentativi e gate di approvazione manuale: i task possono attendere in `waiting_approval` ed essere approvati o rifiutati.
+- [ ] Inbox delle approvazioni e gate per singole azioni esterne.
 - [ ] Trigger persistenti schedule/email/webhook.
 - [ ] Chat Telegram solo-PM e proposte/assunzione di bot.
 

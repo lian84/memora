@@ -111,6 +111,28 @@ export function registerOfficeRoutes(app: FastifyInstance, deps: OfficeRoutesDep
     }
   });
 
+  app.post<{ Params: { id: string }; Body: { note?: string } | undefined }>('/api/office/tasks/:id/approve', async (request, reply) => {
+    try {
+      return reply.send({ task: await deps.store.approveTask(request.params.id, request.body?.note) });
+    } catch (error) {
+      const handled = sendOfficeError(reply, error);
+      if (handled !== null) return handled;
+      app.log.error(error);
+      return reply.status(500).send({ error: 'office_task_approve_failed' });
+    }
+  });
+
+  app.post<{ Params: { id: string }; Body: { note?: string } | undefined }>('/api/office/tasks/:id/reject', async (request, reply) => {
+    try {
+      return reply.send({ task: await deps.store.rejectTask(request.params.id, request.body?.note) });
+    } catch (error) {
+      const handled = sendOfficeError(reply, error);
+      if (handled !== null) return handled;
+      app.log.error(error);
+      return reply.status(500).send({ error: 'office_task_reject_failed' });
+    }
+  });
+
   app.post<{ Params: { id: string } }>('/api/office/tasks/:id/run', async (request, reply) => {
     try {
       return reply.status(202).send({ task: await deps.runner.start(request.params.id) });

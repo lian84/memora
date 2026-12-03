@@ -299,6 +299,17 @@ function taskFrom(value: unknown): OfficeTask {
         },
       ];
     }),
+    approvalRequired: value.approvalRequired === true,
+    ...(isRecord(value.approval) && (value.approval.status === 'pending' || value.approval.status === 'approved' || value.approval.status === 'rejected')
+      ? {
+          approval: {
+            status: value.approval.status,
+            requestedAt: typeof value.approval.requestedAt === 'number' ? value.approval.requestedAt : Date.now(),
+            ...(typeof value.approval.decidedAt === 'number' ? { decidedAt: value.approval.decidedAt } : {}),
+            ...(typeof value.approval.note === 'string' && value.approval.note ? { note: value.approval.note } : {}),
+          },
+        }
+      : {}),
     createdAt: typeof value.createdAt === 'number' ? value.createdAt : Date.now(),
     updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : Date.now(),
     ...(typeof value.startedAt === 'number' ? { startedAt: value.startedAt } : {}),
@@ -500,6 +511,7 @@ export class OfficeStore {
       status: 'queued',
       attempts: 0,
       maxAttempts: bot.limits.maxAttempts,
+      approvalRequired: input.approvalRequired === true || bot.approvalPolicy === 'always',
       artifacts: [],
       createdAt: now,
       updatedAt: now,
@@ -516,8 +528,10 @@ export class OfficeStore {
     const task = this.tasks[index];
     if (task.status === 'running')
       throw new OfficeStoreError('office_task_busy', 'Task già in esecuzione', 409);
-    if (task.status === 'completed' || task.status === 'cancelled')
-      throw new OfficeStoreError('office_task_closed', 'Task già concluso', 409);
+    if (task.status === 'completed' || task.status === 'cancelled' || task.status === 'rejected' || task.status === 'waiting_approval')
+      throw new OfficeStoreError('office_task_closed', 'Task già concluso o in attesa di approvazione', 409);
+    if (task.attempts >= task.maxAttempts)
+      throw new OfficeStoreError('office_task_attempts_exhausted', 'Tentativi massimi esauriti', 409);
     const now = this.now();
     const updated: OfficeTask = {
       ...task,
@@ -543,6 +557,7 @@ export class OfficeStore {
       error?: string;
       sessionId?: string;
       artifacts?: OfficeTask['artifacts'];
+      approval?: OfficeTask['approval'];
     }
   ): Promise<OfficeTask> {
     const index = this.tasks.findIndex((item) => item.id === id);
@@ -562,12 +577,49 @@ export class OfficeStore {
     return structuredClone(updated);
   }
 
+  async approveTask(id: string, note?: string): Promise<OfficeTask> {
+    const index = this.tasks.findIndex((item) => item.id === id);
+    if (index < 0) throw new OfficeStoreError('office_task_not_found', 'Task non trovato', 404);
+    const task = this.tasks[index];
+    if (task.status !== 'waiting_approval') throw new OfficeStoreError('office_task_not_waiting_approval', 'Il task non è in attesa di approvazione', 409);
+    const now = this.now();
+    const updated: OfficeTask = {
+      ...task,
+      status: 'completed',
+      approval: { status: 'approved', requestedAt: task.approval?.requestedAt ?? now, decidedAt: now, ...(note ? { note } : {}) },
+      updatedAt: now,
+      finishedAt: now,
+    };
+    this.tasks[index] = updated;
+    await this.persistTask(updated);
+    return structuredClone(updated);
+  }
+
+  async rejectTask(id: string, note?: string): Promise<OfficeTask> {
+    const index = this.tasks.findIndex((item) => item.id === id);
+    if (index < 0) throw new OfficeStoreError('office_task_not_found', 'Task non trovato', 404);
+    const task = this.tasks[index];
+    if (task.status !== 'waiting_approval') throw new OfficeStoreError('office_task_not_waiting_approval', 'Il task non è in attesa di approvazione', 409);
+    const now = this.now();
+    const updated: OfficeTask = {
+      ...task,
+      status: 'rejected',
+      approval: { status: 'rejected', requestedAt: task.approval?.requestedAt ?? now, decidedAt: now, ...(note ? { note } : {}) },
+      error: note || 'Task rifiutato dall’utente',
+      updatedAt: now,
+      finishedAt: now,
+    };
+    this.tasks[index] = updated;
+    await this.persistTask(updated);
+    return structuredClone(updated);
+  }
+
   snapshot(): OfficeSnapshot {
     const tasks = this.listTasks();
     const done = tasks.filter((task) => task.status === 'completed').length;
     const failed = tasks.filter(
       (task) =>
-        task.status === 'failed' || task.status === 'timeout' || task.status === 'interrupted'
+        task.status === 'failed' || task.status === 'timeout' || task.status === 'interrupted' || task.status === 'rejected'
     ).length;
     return {
       bots: this.listBots(),
@@ -579,6 +631,7 @@ export class OfficeStore {
         queuedTasks: tasks.filter((task) => task.status === 'queued').length,
         completedTasks: done,
         failedTasks: failed,
+        waitingApprovalTasks: tasks.filter((task) => task.status === 'waiting_approval').length,
       },
     };
   }

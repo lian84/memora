@@ -79,7 +79,7 @@ export class OfficeRunner {
     for (;;) {
       const task = this.store.getTask(taskId);
       if (!task) throw new OfficeRunnerError('office_task_not_found', 'Task non trovato', 404);
-      if (task.status === 'completed' || task.status === 'failed' || task.status === 'timeout' || task.status === 'interrupted' || task.status === 'cancelled') return task;
+      if (task.status === 'completed' || task.status === 'failed' || task.status === 'timeout' || task.status === 'interrupted' || task.status === 'cancelled' || task.status === 'waiting_approval' || task.status === 'rejected') return task;
       if (Date.now() >= deadline) {
         throw new OfficeRunnerError('office_task_wait_timeout', 'Il task non è terminato entro il timeout', 408);
       }
@@ -141,6 +141,15 @@ export class OfficeRunner {
           ...(output ? { output } : {}),
           artifacts,
         });
+      } else if (task.approvalRequired || bot.approvalPolicy === 'always') {
+        const now = Date.now();
+        await this.store.finishTask(taskId, {
+          status: 'waiting_approval',
+          sessionId,
+          ...(output ? { output } : {}),
+          artifacts,
+          approval: { status: 'pending', requestedAt: now },
+        });
       } else {
         await this.store.finishTask(taskId, {
           status: 'completed',
@@ -149,7 +158,7 @@ export class OfficeRunner {
           artifacts,
         });
       }
-      this.log('office_task_finished', { taskId, botId: bot.id, status: outcome });
+      this.log('office_task_finished', { taskId, botId: bot.id, status: outcome, approvalRequired: task.approvalRequired });
     } catch (error) {
       if (sessionId) await this.agentService.abort(sessionId).catch(() => undefined);
       const output = sessionId ? await this.lastAssistantText(sessionId).catch(() => '') : '';

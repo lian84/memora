@@ -25,12 +25,14 @@ Implemented:
 - opening a task session in the normal chat, where reasoning and artifacts are
   available;
 - a dedicated **Project Manager** chat with Office tools to list bots/tasks,
-  create and start specialist tasks and wait for their results.
+  create and start specialist tasks and wait for their results;
+- task approval gates: tasks can wait for approval before completion, with
+  explicit approve/reject actions and a pending-approval counter.
 
 Not yet implemented:
 
 - a deterministic acceptance/revision loop with enforced retries;
-- approval gates and approval inbox;
+- an approval inbox and action-level gates for external side effects;
 - scheduled/email/webhook triggers;
 - PM-only Telegram chat;
 - bot proposals/hiring;
@@ -58,7 +60,8 @@ office role.
 ## Task lifecycle
 
 ```text
-queued → running → completed
+queued → running → waiting_approval → completed
+                 │                    └→ rejected
                  ├→ failed
                  ├→ timeout
                  ├→ interrupted (service restart)
@@ -86,6 +89,8 @@ PATCH /api/office/bots/:id
 POST  /api/office/tasks
 GET   /api/office/tasks/:id
 POST  /api/office/tasks/:id/run
+POST  /api/office/tasks/:id/approve
+POST  /api/office/tasks/:id/reject
 POST  /api/office/pm/session
 ```
 
@@ -113,16 +118,19 @@ configuration.
 - No provider keys are stored in Office files.
 - Bots can only use the configured session tools; the runner does not grant
   filesystem or shell access.
-- Approval policies are persisted for the next milestone but are not yet a full
-  approval workflow.
+- The approval workflow currently gates task completion; a future gate must
+  approve the exact external action and payload.
 - A paused bot cannot receive new tasks.
+- A task cannot exceed its configured attempt limit.
+- Tasks with `approvalRequired` stop in `waiting_approval`; only the user can
+  approve or reject them.
 - Running tasks are interrupted on process restart rather than silently resumed.
 - Task output is capped in storage; full transcripts remain in Pi session files.
 
 ## Next milestones
 
 1. Deterministic acceptance and revision loop with enforced limits.
-2. Approval inbox and R2/R3 action gates.
+2. Approval inbox and action-level R2/R3 gates.
 3. PM-only Telegram chat and specialist worklogs.
 4. Persistent schedule/email/webhook triggers.
 5. Bot proposals and controlled hiring.

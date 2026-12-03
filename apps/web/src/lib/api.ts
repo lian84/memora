@@ -1104,6 +1104,18 @@ export async function createOfficeTask(input: OfficeTaskInput): Promise<OfficeTa
   return data.task;
 }
 
+export async function approveOfficeTask(taskId: string, note?: string): Promise<OfficeTask> {
+  const res = await request(`/api/office/tasks/${encodeURIComponent(taskId)}/approve`, { method: 'POST', body: JSON.stringify(note ? { note } : {}) });
+  const data = await res.json() as { task: OfficeTask };
+  return data.task;
+}
+
+export async function rejectOfficeTask(taskId: string, note?: string): Promise<OfficeTask> {
+  const res = await request(`/api/office/tasks/${encodeURIComponent(taskId)}/reject`, { method: 'POST', body: JSON.stringify(note ? { note } : {}) });
+  const data = await res.json() as { task: OfficeTask };
+  return data.task;
+}
+
 export async function runOfficeTask(taskId: string): Promise<OfficeTask> {
   const res = await request(`/api/office/tasks/${encodeURIComponent(taskId)}/run`, { method: 'POST' });
   const data = await res.json() as { task: OfficeTask };

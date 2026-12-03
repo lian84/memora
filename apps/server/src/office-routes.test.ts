@@ -64,6 +64,30 @@ describe('office routes', () => {
     }
   });
 
+  it('approves and rejects a task waiting for approval', async () => {
+    const { store } = await fixture();
+    const runner = { start: vi.fn() } as unknown as OfficeRunner;
+    const projects = { get: vi.fn(async () => null) } as unknown as ProjectStore;
+    const agentService = { resumeSession: vi.fn(), createSession: vi.fn(), renameSession: vi.fn() } as unknown as AgentService;
+    const app = fastify();
+    registerOfficeRoutes(app, { store, runner, projects, agentService });
+    try {
+      const task = await store.createTask({ botId: 'sentinel', objective: 'Backup check' });
+      await store.startTask(task.id);
+      await store.finishTask(task.id, { status: 'waiting_approval', output: 'ok', approval: { status: 'pending', requestedAt: Date.now() } });
+      const approved = await app.inject({ method: 'POST', url: `/api/office/tasks/${task.id}/approve`, payload: { note: 'ok' } });
+      expect(approved.statusCode).toBe(200);
+      expect(approved.json().task).toMatchObject({ status: 'completed', approval: { status: 'approved', note: 'ok' } });
+
+      const rejectedTask = await store.createTask({ botId: 'sentinel', objective: 'Backup check 2' });
+      await store.startTask(rejectedTask.id);
+      await store.finishTask(rejectedTask.id, { status: 'waiting_approval', output: 'ok', approval: { status: 'pending', requestedAt: Date.now() } });
+      const rejected = await app.inject({ method: 'POST', url: `/api/office/tasks/${rejectedTask.id}/reject`, payload: { note: 'no' } });
+      expect(rejected.statusCode).toBe(200);
+      expect(rejected.json().task).toMatchObject({ status: 'rejected', approval: { status: 'rejected', note: 'no' } });
+    } finally { await app.close(); }
+  });
+
   it('creates and reuses the dedicated PM session', async () => {
     const { store } = await fixture();
     const runner = { start: vi.fn() } as unknown as OfficeRunner;

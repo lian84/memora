@@ -98,6 +98,8 @@ function taskSummary(task: OfficeTask): Record<string, unknown> {
     sessionId: task.sessionId ?? null,
     output: task.output ?? null,
     error: task.error ?? null,
+    approvalRequired: task.approvalRequired,
+    approval: task.approval ?? null,
     artifacts: task.artifacts,
     createdAt: task.createdAt,
     startedAt: task.startedAt ?? null,
@@ -2333,6 +2335,7 @@ export class AgentService {
                 objective: Type.String({ description: 'Obiettivo completo del task' }),
                 acceptanceCriteria: Type.Optional(Type.String({ description: 'Criteri di accettazione verificabili' })),
                 projectId: Type.Optional(Type.String({ description: 'ID del progetto, se pertinente' })),
+                approvalRequired: Type.Optional(Type.Boolean({ description: 'Richiedi approvazione umana prima del completamento' })),
               }),
               execute: async (_toolCallId, params) => {
                 const task = await requireHost().createTask({
@@ -2340,6 +2343,7 @@ export class AgentService {
                   objective: params.objective,
                   ...(params.acceptanceCriteria ? { acceptanceCriteria: params.acceptanceCriteria } : {}),
                   ...(params.projectId ? { projectId: params.projectId } : {}),
+                  ...(params.approvalRequired === true ? { approvalRequired: true } : {}),
                 });
                 return officeResult(taskSummary(task));
               },

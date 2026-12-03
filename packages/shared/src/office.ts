@@ -20,11 +20,13 @@ export type OfficeApprovalPolicy = (typeof OFFICE_APPROVAL_POLICIES)[number];
 export const OFFICE_TASK_STATUSES = [
   'queued',
   'running',
+  'waiting_approval',
   'completed',
   'failed',
   'timeout',
   'interrupted',
   'cancelled',
+  'rejected',
 ] as const;
 export type OfficeTaskStatus = (typeof OFFICE_TASK_STATUSES)[number];
 
@@ -87,6 +89,13 @@ export interface OfficeTaskArtifact {
   version: number;
 }
 
+export interface OfficeTaskApproval {
+  status: 'pending' | 'approved' | 'rejected';
+  requestedAt: number;
+  decidedAt?: number;
+  note?: string;
+}
+
 export interface OfficeTask {
   id: string;
   botId: string;
@@ -100,6 +109,9 @@ export interface OfficeTask {
   output?: string;
   error?: string;
   artifacts: OfficeTaskArtifact[];
+  /** Il task deve essere approvato prima di essere considerato completato. */
+  approvalRequired: boolean;
+  approval?: OfficeTaskApproval;
   createdAt: number;
   updatedAt: number;
   startedAt?: number;
@@ -111,6 +123,7 @@ export interface OfficeTaskInput {
   projectId?: string | null;
   objective: string;
   acceptanceCriteria?: string | null;
+  approvalRequired?: boolean;
 }
 
 export interface OfficeBotPatch {
@@ -137,6 +150,7 @@ export interface OfficeSummary {
   queuedTasks: number;
   completedTasks: number;
   failedTasks: number;
+  waitingApprovalTasks: number;
 }
 
 export interface OfficeSnapshot {

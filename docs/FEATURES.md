@@ -220,7 +220,8 @@ Last updated: 2026-12-03.
 - [x] Settings and task workspace with model selection; task chat exposes reasoning and artifacts.
 - [x] Dedicated Project Manager chat with Office tools to list bots/tasks, create and start specialist tasks and wait for results.
 - [ ] Deterministic acceptance/revision loop with enforced retry limits.
-- [ ] Approval inbox and external-action gates.
+- [x] Task attempt limits and a manual approval gate: tasks can wait in `waiting_approval` and be approved or rejected.
+- [ ] Approval inbox and action-level gates for external side effects.
 - [ ] Persistent schedule/email/webhook triggers.
 - [ ] PM-only Telegram chat and bot proposals/hiring.
 

@@ -2798,3 +2798,43 @@ agent loop.
   timeout di attesa è esplicito e il task sottostante continua.
 - Gate di approvazione e un verificatore deterministico sono ancora necessari
   prima di considerare sicure azioni esterne autonome.
+
+---
+## ADR-081 — Gate di approvazione dei task e tentativi limitati
+**Data:** 2026-12-03
+**Stato:** accepted
+
+### Contesto
+
+Un bot può produrre un risultato tecnicamente completo ma che richiede comunque
+una decisione umana. Sentinel è configurato intenzionalmente con
+`approvalPolicy: always`. Senza uno stato di attesa, il task verrebbe marcato
+completato prima della revisione. Retry ripetuti potrebbero inoltre aggirare il
+limite di tentativi configurato.
+
+### Decisione
+
+- Aggiungere `waiting_approval` e `rejected` al ciclo di vita del task.
+- Un task nasce con `approvalRequired` quando richiesto esplicitamente o quando
+  la policy del bot è `always`.
+- In caso di esecuzione riuscita, il runner salva output e artefatti e porta il
+  task in `waiting_approval` invece di `completed` quando serve approvazione.
+- Approvazione e rifiuto sono azioni API esplicite:
+  - approva → `completed`, approval `approved`;
+  - rifiuta → `rejected`, approval `rejected`, con nota opzionale.
+- La UI Office mostra Approva/Rifiuta sui task in attesa e il riepilogo mostra
+  le approvazioni pendenti.
+- `OfficeStore.startTask` rifiuta i task oltre `maxAttempts` e quelli in
+  `waiting_approval`, `completed`, `cancelled` o `rejected`.
+- Il PM vede lo stato delle approvazioni tramite `office_get_task` e
+  `office_wait_task`, ma non può approvare un proprio task. L’approvazione resta
+  un’azione dell’utente.
+
+### Conseguenze
+
+- I bot sensibili si fermano in modo visibile prima del completamento.
+- I tentativi non possono crescere senza limite.
+- L’approvazione attualmente riguarda il completamento del task, non una singola
+  azione esterna; un futuro gate per azione dovrà registrare payload e scope.
+- Un task rifiutato conserva output e sessione per l’ispezione.
+- Pulsanti Telegram e inbox delle approvazioni restano lavoro futuro.

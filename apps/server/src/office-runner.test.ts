@@ -87,6 +87,20 @@ describe('OfficeRunner', () => {
     expect(agent.setSessionWebEnabled).toHaveBeenCalledWith('sess_office', true);
   });
 
+  it('moves a successful task to waiting_approval when the bot requires approval', async () => {
+    const { store } = await fixture();
+    const agent = fakeAgent();
+    const runner = new OfficeRunner({ store, agentService: agent });
+    const task = await store.createTask({ botId: 'sentinel', objective: 'Controlla i backup' });
+    expect(task.approvalRequired).toBe(true);
+    await runner.start(task.id);
+    const finished = await waitForTask(store, task.id);
+    expect(finished).toMatchObject({ status: 'waiting_approval', output: 'Risultato del bot' });
+    expect(finished.approval?.status).toBe('pending');
+    const approved = await store.approveTask(task.id);
+    expect(approved.status).toBe('completed');
+  });
+
   it('marks a failing run as failed and does not leave it running', async () => {
     const { store } = await fixture();
     const agent = fakeAgent({

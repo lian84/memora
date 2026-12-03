@@ -1255,4 +1255,8 @@ export const fr: Record<string, string> = {
   "Seleziona un provider per scegliere un modello specifico.": "S\u00e9lectionnez un fournisseur pour choisir un mod\u00e8le sp\u00e9cifique.",
   "Chat con il PM": "Ouvrir le chat du PM",
   "Apro\u2026": "Ouverture\u2026",
+  "da approvare": "\u00e0 approuver",
+  "Richiedi approvazione prima di completare": "Demander une approbation avant de terminer",
+  "Task approvato.": "T\u00e2che approuv\u00e9e.",
+  "Task rifiutato.": "T\u00e2che rejet\u00e9e.",
 };

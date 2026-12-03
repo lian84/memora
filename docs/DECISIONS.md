@@ -2917,3 +2917,42 @@ with a dedicated profile, not a second agent loop.
   open. The PM wait timeout is explicit and the underlying task continues.
 - Approval gates and a deterministic verifier are still required before
   autonomous external actions can be considered safe.
+
+---
+## ADR-081 — Task approval gate and bounded attempts
+**Date:** 2026-12-03
+**Status:** accepted
+
+### Context
+
+A bot can produce a result that is technically complete but still requires a
+human decision. Sentinel is intentionally configured with `approvalPolicy:
+always`. Without a waiting state, a task would be marked completed before the
+user had reviewed it. Repeated retries could also bypass the configured attempt
+limit.
+
+### Decision
+
+- Add `waiting_approval` and `rejected` to the task lifecycle.
+- A task is created with `approvalRequired` when explicitly requested or when
+  the bot policy is `always`.
+- On successful execution, the runner stores output and artifacts and moves the
+  task to `waiting_approval` instead of `completed` when approval is required.
+- Approval and rejection are explicit API actions:
+  - approve → `completed`, approval `approved`;
+  - reject → `rejected`, approval `rejected`, with an optional note.
+- The Office UI exposes Approve/Reject on waiting tasks and the summary shows
+  pending approvals.
+- `OfficeStore.startTask` refuses tasks beyond `maxAttempts` and refuses tasks
+  in `waiting_approval`, `completed`, `cancelled` or `rejected`.
+- The PM can see approval state through `office_get_task` and `office_wait_task`,
+  but cannot approve its own task. Approval remains a user action.
+
+### Consequences
+
+- Sensitive bots stop visibly before completion.
+- Attempts cannot grow without bound.
+- Approval currently gates task completion, not a specific external action;
+  a future action-level gate must record the exact payload and scope.
+- A rejected task keeps its output and session for inspection.
+- Telegram approval buttons and an approval inbox are still future work.

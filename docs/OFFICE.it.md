@@ -25,12 +25,15 @@ Implementato:
 - apertura della sessione del task nella chat normale, dove sono disponibili
   reasoning e artefatti;
 - una chat dedicata del **Project Manager** con tool Office per elencare bot e
-  task, creare e avviare task specialistici e attenderne i risultati.
+  task, creare e avviare task specialistici e attenderne i risultati;
+- gate di approvazione: i task possono attendere approvazione prima del
+  completamento, con azioni esplicite di approvazione/rifiuto e contatore delle
+  approvazioni pendenti.
 
 Non ancora implementato:
 
 - ciclo deterministico di accettazione e revisione con retry applicati;
-- gate e inbox delle approvazioni;
+- inbox delle approvazioni e gate per singole azioni esterne;
 - trigger schedulati/email/webhook;
 - chat Telegram solo-PM;
 - proposte e assunzione di nuovi bot;
@@ -58,7 +61,8 @@ Office.
 ## Ciclo di vita del task
 
 ```text
-queued → running → completed
+queued → running → waiting_approval → completed
+                 │                    └→ rejected
                  ├→ failed
                  ├→ timeout
                  ├→ interrupted (riavvio del servizio)
@@ -87,6 +91,8 @@ PATCH /api/office/bots/:id
 POST  /api/office/tasks
 GET   /api/office/tasks/:id
 POST  /api/office/tasks/:id/run
+POST  /api/office/tasks/:id/approve
+POST  /api/office/tasks/:id/reject
 POST  /api/office/pm/session
 ```
 
@@ -114,9 +120,12 @@ configurazione.
 - Nessuna API key viene salvata nei file Office.
 - I bot usano solo i tool della sessione configurata; il runner non concede
   filesystem o shell.
-- Le policy di approvazione vengono persistite per la prossima milestone, ma non
-  sono ancora un workflow completo.
+- Il workflow di approvazione attuale riguarda il completamento del task; un
+  futuro gate dovrà approvare la singola azione esterna e il payload.
 - Un bot in pausa non può ricevere nuovi task.
+- Un task non può superare il limite di tentativi configurato.
+- I task con `approvalRequired` si fermano in `waiting_approval`; solo l’utente
+  può approvarli o rifiutarli.
 - I task in esecuzione vengono interrotti al riavvio, non ripresi in modo
   silenzioso.
 - L’output del task è limitato nello storage; il transcript completo resta nei
@@ -125,7 +134,7 @@ configurazione.
 ## Prossime milestone
 
 1. Ciclo deterministico di accettazione e revisione con limiti applicati.
-2. Inbox e gate di approvazione R2/R3.
+2. Inbox e gate R2/R3 per singole azioni.
 3. Chat solo-PM su Telegram e worklog degli specialisti.
 4. Trigger persistenti schedule/email/webhook.
 5. Proposte e assunzione controllata di bot.

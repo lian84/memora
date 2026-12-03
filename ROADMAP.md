@@ -7,9 +7,9 @@
 > Le fasi 0–7 descrivono il percorso del nucleo; le caselle indicano ciò che è
 > effettivamente completo. Le sezioni successive raccolgono integrazioni,
 > hardening e stabilizzazione. Non sono promesse di date.
-> L'ufficio è in sviluppo: il primo slice (roster, impostazioni e task manuali)
-> è disponibile sul branch `feat/office`; orchestrazione PM e trigger sono le
-> milestone successive.
+> L'ufficio è in sviluppo sul branch `feat/office`: roster, impostazioni, task
+> manuali, chat PM, delega e approvazioni sono operativi; trigger, inbox delle
+> approvazioni e Telegram restano le milestone successive.
 > Dettaglio funzionalità: [`docs/FEATURES.md`](docs/FEATURES.md).
 
 ## Fase 0 — Bootstrap
@@ -103,7 +103,8 @@
 - [x] Artefatti e chat del task apribili dalla UI
 - [x] Chat web del Project Manager e tool per creare, avviare e attendere task
 - [ ] Ciclo deterministico di verifica e correzione con retry applicati
-- [ ] Approvazioni e inbox delle azioni esterne
+- [x] Limite tentativi e approvazione/rifiuto manuale dei task sensibili
+- [ ] Inbox e gate delle singole azioni esterne
 - [x] Chat PM dedicata sul web
 - [ ] Chat PM dedicata su Telegram
 - [ ] Trigger persistenti schedule/email/webhook
@@ -164,8 +165,8 @@
 
 1. Completare l'orchestrazione autonoma del Project Manager e il ciclo di
    verifica/correzione dei task.
-2. Aggiungere approvazioni, trigger persistenti e chat PM dedicata, inclusa
-   Telegram.
+2. Aggiungere inbox delle approvazioni, gate per azioni esterne, trigger
+   persistenti e chat PM su Telegram.
 3. Raccogliere test reali del provider locale (Ollama, LM Studio, gateway) e
    validare OpenAI/Anthropic con credenziali live.
 4. Implementare l'installer SearXNG nativo con opzione `--web=...`.

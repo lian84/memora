@@ -9,12 +9,16 @@ All notable changes to Memora are documented here.
 - First Office slice: persistent bot roster, per-bot model/reasoning/tool/limit
   settings, manual tasks with project scope and acceptance criteria, Pi
   Coding Agent execution, task sessions with reasoning/artifacts, and an
-  **Office** workspace with a sidebar entry point. Autonomous PM planning,
-  approvals, triggers and Telegram PM chat are not yet implemented.
+  **Office** workspace with a sidebar entry point. Action-level approvals,
+  triggers and Telegram PM chat are not yet implemented.
 - Dedicated Project Manager chat backed by the seeded `project-manager` profile.
   Office tools let the PM list bots/tasks, create and start specialist tasks and
   wait for a bounded result. Approval gates and the deterministic revision loop
   remain future work.
+- Task approval workflow: `waiting_approval` and `rejected` states, approve/reject
+  actions in the Office UI and API, a pending-approval counter, and a hard
+  per-task attempt limit. The gate applies to task completion; action-level
+  external gates and the deterministic revision loop remain future work.
 
 ## [0.4.0] - 2026-12-03
 

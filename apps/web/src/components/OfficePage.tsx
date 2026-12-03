@@ -19,9 +19,11 @@ import { AppIcon } from './AppIcon';
 import {
   artifactPreviewUrl,
   artifactUrl,
+  approveOfficeTask,
   createOfficeTask,
   ensureOfficePmSession,
   getOffice,
+  rejectOfficeTask,
   listProjects,
   runOfficeTask,
   updateOfficeBot,
@@ -55,6 +57,8 @@ const STATUS_LABELS: Record<OfficeTaskStatus, string> = {
   timeout: 'Timeout',
   interrupted: 'Interrotto',
   cancelled: 'Annullato',
+  waiting_approval: 'In attesa di approvazione',
+  rejected: 'Rifiutato',
 };
 
 function draftFromBot(bot: OfficeBot): BotDraft {
@@ -77,8 +81,9 @@ function draftFromBot(bot: OfficeBot): BotDraft {
 function taskTone(status: OfficeTaskStatus): string {
   if (status === 'running') return 'is-running';
   if (status === 'completed') return 'is-completed';
-  if (status === 'failed' || status === 'timeout' || status === 'interrupted') return 'is-failed';
+  if (status === 'failed' || status === 'timeout' || status === 'interrupted' || status === 'rejected') return 'is-failed';
   if (status === 'queued') return 'is-queued';
+  if (status === 'waiting_approval') return 'is-approval';
   return '';
 }
 
@@ -96,6 +101,7 @@ export function OfficePage({ onClose, onOpenSession }: OfficePageProps) {
   const [criteria, setCriteria] = useState('');
   const [taskProjectId, setTaskProjectId] = useState('');
   const [creating, setCreating] = useState(false);
+  const [approvalRequired, setApprovalRequired] = useState(false);
   const [running, setRunning] = useState<Set<string>>(new Set());
   const [openingPm, setOpeningPm] = useState(false);
 
@@ -225,9 +231,11 @@ export function OfficePage({ onClose, onOpenSession }: OfficePageProps) {
         projectId: taskProjectId || null,
         objective: objective.trim(),
         acceptanceCriteria: criteria.trim() || null,
+        approvalRequired,
       });
       setObjective('');
       setCriteria('');
+      setApprovalRequired(false);
       await load(true);
       await startTask(task.id);
     } catch (err) {
@@ -252,6 +260,18 @@ export function OfficePage({ onClose, onOpenSession }: OfficePageProps) {
         next.delete(taskId);
         return next;
       });
+    }
+  };
+
+  const decideTask = async (taskId: string, approve: boolean) => {
+    setError(null);
+    setMessage(null);
+    try {
+      await (approve ? approveOfficeTask(taskId) : rejectOfficeTask(taskId));
+      setMessage(approve ? t('Task approvato.') : t('Task rifiutato.'));
+      await load(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
     }
   };
 
@@ -309,6 +329,11 @@ export function OfficePage({ onClose, onOpenSession }: OfficePageProps) {
           <span>
             <strong>{snapshot.summary.completedTasks}</strong> {t('completati')}
           </span>
+          {snapshot.summary.waitingApprovalTasks > 0 && (
+            <span className="is-alert">
+              <strong>{snapshot.summary.waitingApprovalTasks}</strong> {t('da approvare')}
+            </span>
+          )}
           {snapshot.summary.failedTasks > 0 && (
             <span className="is-alert">
               <strong>{snapshot.summary.failedTasks}</strong> {t('da controllare')}
@@ -460,6 +485,14 @@ export function OfficePage({ onClose, onOpenSession }: OfficePageProps) {
                     {creating ? t('Avvio…') : t('Crea ed esegui')}
                   </button>
                 </div>
+                <label className="office-check">
+                  <input
+                    type="checkbox"
+                    checked={approvalRequired}
+                    onChange={(event) => setApprovalRequired(event.target.checked)}
+                  />{' '}
+                  {t('Richiedi approvazione prima di completare')}
+                </label>
               </form>
 
               <details className="office-settings" open>
@@ -712,6 +745,16 @@ export function OfficePage({ onClose, onOpenSession }: OfficePageProps) {
                 </div>
               )}
               <div className="office-task-actions">
+                {task.status === 'waiting_approval' && (
+                  <>
+                    <button type="button" className="admin-primary" onClick={() => void decideTask(task.id, true)}>
+                      {t('Approva')}
+                    </button>
+                    <button type="button" className="admin-secondary" onClick={() => void decideTask(task.id, false)}>
+                      {t('Rifiuta')}
+                    </button>
+                  </>
+                )}
                 {task.sessionId && (
                   <button
                     type="button"
