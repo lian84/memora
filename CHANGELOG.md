@@ -22,6 +22,8 @@ All notable changes to Memora are documented here.
   proxies without trusting client-supplied headers by default.
 - Synthetic `bench:runtime` command for startup, RSS, session-list and memory
   search baselines.
+- The Playwright suite now covers a deterministic fake chat turn with SSE
+  streaming and final message rendering, without provider credentials.
 
 ## [0.3.1] - 2026-12-01
 

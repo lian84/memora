@@ -34,8 +34,8 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chromium pnpm test:e2e
 
 The test starts its own server on port `4173`; it does not touch the configured
 `MEMORA_DATA_DIR`. It covers first-run password setup, login, the administration
-shell, the mobile settings selector, the mobile composer width and the PWA
-manifest.
+shell, the mobile settings selector, the mobile composer width, the PWA
+manifest and a deterministic fake turn stream (no provider credentials).
 
 ## Runtime benchmark
 
