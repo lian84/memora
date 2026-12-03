@@ -68,7 +68,7 @@ function optionalText(value: unknown, field: string, max: number): string | unde
 
 function optionalProvider(value: unknown): ProviderId | undefined {
   if (value === undefined || value === null || value === '') return undefined;
-  if (value !== 'openrouter' && value !== 'opencode-go' && value !== 'openai' && value !== 'anthropic') throw new AutomationStoreError('invalid_automation', 'Provider non valido');
+  if (value !== 'openrouter' && value !== 'opencode-go' && value !== 'openai' && value !== 'anthropic' && value !== 'local') throw new AutomationStoreError('invalid_automation', 'Provider non valido');
   return value;
 }
 

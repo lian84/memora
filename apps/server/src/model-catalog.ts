@@ -119,6 +119,12 @@ export class ModelCatalogService {
   }
 
   async testConnection(provider: ProviderId, suppliedKey?: string): Promise<ProviderConnectionResult> {
+    if (provider === 'local') {
+      const models = await this.deps.getPiModels('local');
+      return models.length > 0
+        ? { ok: true }
+        : { ok: false, error: 'provider_not_configured' };
+    }
     const apiKey = suppliedKey?.trim() || this.deps.getApiKey(provider);
     if (!apiKey) return { ok: false, error: 'missing_credentials' };
     const endpoint = provider === 'openrouter'

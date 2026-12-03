@@ -101,6 +101,19 @@ describe('ModelCatalogService', () => {
     expect(calls[1]?.[1].headers).toMatchObject({ 'x-api-key': 'test-key', 'anthropic-version': '2023-06-01' });
   });
 
+  it('validates a configured local provider without requiring a key', async () => {
+    const configured = new ModelCatalogService({
+      getPiModels: async provider => provider === 'local'
+        ? [{ id: 'local-chat', name: 'Local Chat', provider: 'local', api: 'openai-completions', isFree: true }]
+        : [],
+      getApiKey: () => undefined,
+      fetch: vi.fn() as unknown as typeof fetch,
+    });
+    expect(await configured.testConnection('local')).toEqual({ ok: true });
+    const missing = new ModelCatalogService({ getPiModels: async () => [], getApiKey: () => undefined, fetch: vi.fn() as unknown as typeof fetch });
+    expect(await missing.testConnection('local')).toEqual({ ok: false, error: 'provider_not_configured' });
+  });
+
   it('returns a sanitized missing-credential result', async () => {
     const catalog = new ModelCatalogService({ getPiModels: async () => [], getApiKey: () => undefined, fetch: vi.fn() as unknown as typeof fetch });
     expect(await catalog.testConnection('openrouter')).toEqual({ ok: false, error: 'missing_credentials' });

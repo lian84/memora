@@ -7,6 +7,7 @@ export const PROVIDER_SECRET_ENV: Record<ProviderId, string> = {
   'opencode-go': 'OPENCODE_API_KEY',
   openai: 'OPENAI_API_KEY',
   anthropic: 'ANTHROPIC_API_KEY',
+  local: 'LOCAL_API_KEY',
 };
 
 interface SecretsFile {

@@ -41,6 +41,7 @@ describe('SecretStore', () => {
     const { store } = await fixture({ OPENAI_API_KEY: 'env-openai-key', ANTHROPIC_API_KEY: 'env-anthropic-key' });
     expect(store.getStatus('openai')).toEqual({ configured: true, source: 'environment', editable: false });
     expect(store.getStatus('anthropic')).toEqual({ configured: true, source: 'environment', editable: false });
+    expect(store.getStatus('local')).toEqual({ configured: false, source: 'none', editable: true });
   });
 
   it('gives environment precedence and locks editing', async () => {

@@ -158,6 +158,7 @@ See [Install, restore and update](docs/INSTALL.md).
 - [Release notes v0.3.1](docs/RELEASE-0.3.1.md)
 - [Install Memora as an app](docs/PWA.md)
 - [Remote access with Tailscale](docs/TAILSCALE.md)
+- [Local OpenAI-compatible provider](docs/LOCAL-PROVIDER.md)
 - [Releasing](docs/RELEASING.md)
 - [Monitoring](docs/MONITORING.md)
 - [Web search](docs/WEB-SEARCH.md)

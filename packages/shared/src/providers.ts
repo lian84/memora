@@ -1,4 +1,4 @@
-export type ProviderId = 'openrouter' | 'opencode-go' | 'openai' | 'anthropic';
+export type ProviderId = 'openrouter' | 'opencode-go' | 'openai' | 'anthropic' | 'local';
 export type ChatProvider = ProviderId;
 export type ReasoningLevel = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 export const REASONING_LEVELS: ReasoningLevel[] = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
@@ -41,11 +41,11 @@ export interface ProviderConnectionResult {
   error?: string;
 }
 
-export const CHAT_PROVIDER_IDS: readonly ProviderId[] = ['openrouter', 'opencode-go', 'openai', 'anthropic'];
+export const CHAT_PROVIDER_IDS: readonly ProviderId[] = ['openrouter', 'opencode-go', 'openai', 'anthropic', 'local'];
 export const CURATOR_PROVIDER_IDS: readonly ProviderId[] = ['openrouter', 'opencode-go'];
 
 export function isProviderId(value: unknown): value is ProviderId {
-  return value === 'openrouter' || value === 'opencode-go' || value === 'openai' || value === 'anthropic';
+  return value === 'openrouter' || value === 'opencode-go' || value === 'openai' || value === 'anthropic' || value === 'local';
 }
 
 export function isChatProvider(value: unknown): value is ChatProvider {
@@ -61,4 +61,5 @@ export const PROVIDER_LABELS: Record<ProviderId, string> = {
   'opencode-go': 'OpenCode Go',
   openai: 'OpenAI',
   anthropic: 'Anthropic',
+  local: 'Locale (OpenAI-compatible)',
 };

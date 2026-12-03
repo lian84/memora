@@ -83,6 +83,8 @@ Telegram, so no public port, webhook or TLS certificate is required.
 - A second process polling the same token receives `409 Conflict`; the panel
   surfaces the conflict without deleting an existing webhook.
 
+- Local OpenAI-compatible endpoints are configured in `$MEMORA_DATA_DIR/.pi/models.json`; see [Local provider](LOCAL-PROVIDER.md).
+
 ## Login and access
 
 On first start, if `$MEMORA_DATA_DIR/config/auth.json` does not exist, Memora

@@ -137,7 +137,7 @@ if (authStore.setupRequired) app.log.warn('Nessuna password configurata: Memora 
 const secretStore = new SecretStore({ dataDir, env: process.env, warn: message => app.log.warn(message) });
 await secretStore.load();
 const openRouterApiKey = secretStore.getKey('openrouter') ?? '';
-if (!secretStore.getKey('openrouter') && !secretStore.getKey('opencode-go') && !secretStore.getKey('openai') && !secretStore.getKey('anthropic')) {
+if (!secretStore.getKey('openrouter') && !secretStore.getKey('opencode-go') && !secretStore.getKey('openai') && !secretStore.getKey('anthropic') && !secretStore.getKey('local')) {
   app.log.warn('Nessuna API key provider configurata: le chiamate chat/curator falliranno finché non ne viene salvata una.');
 }
 
@@ -252,6 +252,7 @@ const agentService = new AgentService({
     'opencode-go': secretStore.getKey('opencode-go'),
     openai: secretStore.getKey('openai'),
     anthropic: secretStore.getKey('anthropic'),
+    local: secretStore.getKey('local'),
   },
   memoryService,
   memoryWriter: memoryWriterQueue ?? memoryWriter,

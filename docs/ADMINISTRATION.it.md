@@ -86,6 +86,8 @@ verso Telegram, quindi non servono porte pubbliche, webhook o certificati TLS.
 - Un secondo processo che fa polling sullo stesso token riceve `409 Conflict`; il
   pannello mostra il conflitto senza cancellare webhook esistenti.
 
+- Gli endpoint locali OpenAI-compatible si configurano in `$MEMORA_DATA_DIR/.pi/models.json`; vedi [Provider locale](LOCAL-PROVIDER.it.md).
+
 ## Login e accesso
 
 Al primo avvio, se non esiste `$MEMORA_DATA_DIR/config/auth.json`, Memora entra

@@ -329,7 +329,7 @@ function ProviderCredential({ provider, status, state, showInput, onKeyDraft, on
           <button type="button" onClick={() => onSaveKey(provider)} disabled={busy || !(state.keyDrafts[provider] ?? '').trim()}>
             {state.keySaving === provider ? t('Salvo…') : t('Salva/Cambia')}
           </button>
-          <button type="button" onClick={() => onTestKey(provider)} disabled={busy || (!(state.keyDrafts[provider] ?? '').trim() && !status?.configured)}>
+          <button type="button" onClick={() => onTestKey(provider)} disabled={busy || (provider !== 'local' && !(state.keyDrafts[provider] ?? '').trim() && !status?.configured)}>
             {state.keyTesting === provider ? t('Verifico…') : t('Test connessione')}
           </button>
         </div>
@@ -854,7 +854,7 @@ export function AdminSettingsView({
   );
 }
 
-const emptyKeys: Partial<Record<ProviderId, string>> = { openrouter: '', 'opencode-go': '', openai: '', anthropic: '' };
+const emptyKeys: Partial<Record<ProviderId, string>> = { openrouter: '', 'opencode-go': '', openai: '', anthropic: '', local: '' };
 
 export function AdminSettings({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();

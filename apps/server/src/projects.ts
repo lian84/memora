@@ -5,7 +5,7 @@ import { isProjectIcon, type ProjectConfig, type ProjectRecord, type ProjectStat
 
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const REASONING_LEVELS = new Set(['minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
-const PROVIDERS = new Set(['openrouter', 'opencode-go', 'openai', 'anthropic']);
+const PROVIDERS = new Set(['openrouter', 'opencode-go', 'openai', 'anthropic', 'local']);
 const DEFAULT_INCLUDE = ['**/*.md', 'sources/**/*.txt'];
 const MCP_ACCOUNT_ID = /^acc_[a-z0-9][a-z0-9_-]{2,63}$/;
 

@@ -167,7 +167,7 @@ const SETTING_DEFINITIONS: Record<SettingKey, SettingDefinition> = {
   'chat.provider': {
     env: ['MEMORA_CHAT_PROVIDER'],
     requiresRestart: false,
-    validate: (value) => value === 'openrouter' || value === 'opencode-go' || value === 'openai' || value === 'anthropic',
+    validate: (value) => value === 'openrouter' || value === 'opencode-go' || value === 'openai' || value === 'anthropic' || value === 'local',
     parseEnv: (value) => value.trim().toLowerCase(),
   },
   'chat.reasoningLevel': {
