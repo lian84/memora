@@ -195,7 +195,8 @@ Ultimo aggiornamento: 2026-12-03.
 - [x] Esecuzione tramite l’`AgentService` esistente di Pi Coding Agent; i task in esecuzione diventano interrotti dopo un riavvio.
 - [x] Storico dei task con output, link alla sessione e metadati degli artefatti.
 - [x] Console Office a schede: Regia, Kanban Task e Specialisti.
-- [x] Chat Regia con selettore progetto; creazione task solo PM e una chat di risultato per richiesta di progetto.
+- [x] Chat Regia con barra progetti a livello Ufficio; il progetto attivo fornisce memoria, fonti e prompt per turno. Creazione task solo PM e una chat di risultato per richiesta di progetto.
+- [x] I composer PM/task nascondono contesto/MCP e ricerca web; il web resta una capability dello specialista.
 - [x] Kanban da sinistra a destra con animazione degli stati, assegnatario e metadati artefatti.
 - [x] Card specialista con stato libero/occupato/approvazione, storico task, impostazioni e chat diretta confinata nell’Ufficio.
 - [x] Sessioni task e chat dirette filtrate dalla sidebar chat normale.

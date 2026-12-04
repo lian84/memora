@@ -24,15 +24,21 @@ Implementato:
   è raggiungibile mentre il task è in esecuzione e aggiorna transcript/artefatti
   live;
 - pulsante **Ufficio** nella sidebar e console Office a schede;
-- chat Regia embedded con selettore progetto a sinistra del composer;
+- chat Regia embedded con barra progetti a livello Ufficio; il progetto attivo
+  fornisce memoria, fonti e prompt per singolo turno;
 - tool PM per elencare bot/progetti/task, creare e avviare task, attendere i
   risultati e pubblicare una chat di risultato per richiesta;
+- nessun pannello contesto/MCP e nessun toggle web nella Regia; le proprietà del
+  progetto sono in sola lettura nella barra sinistra e si modificano dalle
+  impostazioni progetto;
 - Kanban da sinistra a destra con animazione dei cambi di stato;
 - card specialista con stato libero/occupato/approvazione, storico task,
   ingranaggio impostazioni e chat diretta confinata nell’Ufficio;
 - approvazione con tre esiti: Approva, Rifiuta con revisione, Chiudi;
 - sessioni task e chat dirette filtrate dalla sidebar normale;
-- gate di approvazione con anteprima artefatti; output tecnico grezzo chiuso.
+- gate di approvazione con anteprima artefatti; output tecnico grezzo chiuso;
+- la ricerca web resta una capability dello specialista ed è nascosta dai
+  composer del PM e dei task.
 
 Non ancora implementato:
 

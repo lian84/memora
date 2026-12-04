@@ -61,6 +61,14 @@ interface ChatProps {
   composerContext?: ReactNode;
   /** Contesto testuale aggiunto al messaggio inviato al modello, non a quello visualizzato. */
   promptPrefix?: string;
+  /** Progetto effettivo del turno; non muta il progetto persistito della sessione. */
+  turnProjectId?: string;
+  /** Nasconde il pannello laterale e i suoi controlli di sessione. */
+  showPanel?: boolean;
+  /** Nasconde il toggle ricerca web (es. Regia PM). */
+  showWebToggle?: boolean;
+  /** Nasconde la condivisione Telegram. */
+  showTelegramShare?: boolean;
 }
 
 function getMemorySources(payload: unknown): MemorySource[] {
@@ -71,7 +79,7 @@ function getMemorySources(payload: unknown): MemorySource[] {
     return typeof value.relativePath === 'string' && typeof value.category === 'string' && (typeof value.heading === 'string' || value.heading === null) && typeof value.startLine === 'number' && typeof value.endLine === 'number';
   });
 }
-export function Chat({ sessionId, messages, onStartTurn, onStreamingUpdate, onTurnComplete, onSessionTitle, turnStatus = null, queuedTurn = null, onTruncateFromMessage, project = null, projects = [], onSessionUnavailable, agentProfiles = [], agent = null, onAgentChange, allowAgentPicker = false, onRefreshMessages, composerContext, promptPrefix }: ChatProps) {
+export function Chat({ sessionId, messages, onStartTurn, onStreamingUpdate, onTurnComplete, onSessionTitle, turnStatus = null, queuedTurn = null, onTruncateFromMessage, project = null, projects = [], onSessionUnavailable, agentProfiles = [], agent = null, onAgentChange, allowAgentPicker = false, onRefreshMessages, composerContext, promptPrefix, turnProjectId, showPanel = true, showWebToggle = true, showTelegramShare = true }: ChatProps) {
   const { t } = useI18n();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeAssistantIdRef = useRef<string | null>(null);
@@ -565,13 +573,13 @@ function messageTitle(content: string, html: string | null, t: (source: string) 
     setAttachmentError(null);
     setQueuedPrompts(current => [...current, { text, timestamp }]);
     try {
-      await startTurn(sessionId, promptPrefix ? `${promptPrefix}\n\n${text}` : text, pendingAttachments.map(attachment => attachment.id));
+      await startTurn(sessionId, promptPrefix ? `${promptPrefix}\n\n${text}` : text, pendingAttachments.map(attachment => attachment.id), undefined, turnProjectId);
     } catch (err) {
       setQueuedPrompts(current => current.filter(item => item.timestamp !== timestamp));
       setAttachments(pendingAttachments);
       setAttachmentError(err instanceof Error ? err.message : String(err));
     }
-  }, [attachments, promptPrefix, sessionId]);
+  }, [attachments, promptPrefix, sessionId, turnProjectId]);
 
   const handleSend = useCallback(async (text: string) => {
     if (!sessionId) return;
@@ -588,13 +596,13 @@ function messageTitle(content: string, html: string | null, t: (source: string) 
     setAttachmentError(null);
     onStartTurn(text, assistantId, timestamp, pendingAttachments);
     try {
-      await turnStream.start(promptPrefix ? `${promptPrefix}\n\n${text}` : text, pendingAttachments.map(attachment => attachment.id));
+      await turnStream.start(promptPrefix ? `${promptPrefix}\n\n${text}` : text, pendingAttachments.map(attachment => attachment.id), turnProjectId);
     } catch (err) {
       activeAssistantIdRef.current = null;
       setAttachments(pendingAttachments);
       setAttachmentError(err instanceof Error ? err.message : String(err));
     }
-  }, [attachments, onStartTurn, promptPrefix, sessionId, turnStream.start]);
+  }, [attachments, onStartTurn, promptPrefix, sessionId, turnProjectId, turnStream.start]);
 
   const handleEditMessage = useCallback(async (message: DisplayChatMessage, text: string) => {
     if (!sessionId || !message.entryId || !text.trim()) return;
@@ -610,12 +618,12 @@ function messageTitle(content: string, html: string | null, t: (source: string) 
     onTruncateFromMessage?.(message.id);
     onStartTurn(text.trim(), assistantId, timestamp);
     try {
-      await turnStream.startEdit(message.entryId, text.trim());
+      await turnStream.startEdit(message.entryId, text.trim(), undefined, turnProjectId);
     } catch (err) {
       activeAssistantIdRef.current = null;
       setAttachmentError(err instanceof Error ? err.message : String(err));
     }
-  }, [onStartTurn, onTruncateFromMessage, sessionId, turnStream.startEdit]);
+  }, [onStartTurn, onTruncateFromMessage, sessionId, turnProjectId, turnStream.startEdit]);
 
   const handleRegenerate = useCallback((message: DisplayChatMessage) => {
     if (!sessionId || !message.content.trim()) return;
@@ -675,7 +683,7 @@ function messageTitle(content: string, html: string | null, t: (source: string) 
   return (
     <div className={`chat-layout${panelOpen ? ' has-side-panel' : ''}`}>
       <div className="chat-area">
-      {!panelOpen && (
+      {showPanel && !panelOpen && (
         <button type="button" className="project-files-reopen" onClick={() => setPanelOpen(true)} title={t('Apri pannello')}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" /></svg>
           <span>{t('Pannello')}</span>
@@ -792,10 +800,10 @@ function messageTitle(content: string, html: string | null, t: (source: string) 
         attachmentBusy={attachmentBusy}
         attachmentError={attachmentError}
         webEnabled={webEnabled}
-        webAvailable={Boolean(webStatus?.configured)}
-        onToggleWeb={() => void toggleWeb()}
-        telegramShareActive={Boolean(telegramShare?.share)}
-        onTelegramShare={openTelegramShare}
+        webAvailable={showWebToggle && Boolean(webStatus?.configured)}
+        onToggleWeb={showWebToggle ? () => void toggleWeb() : undefined}
+        telegramShareActive={showTelegramShare && Boolean(telegramShare?.share)}
+        onTelegramShare={showTelegramShare ? openTelegramShare : undefined}
         agent={selectedAgent}
         agentSaving={agentSaving}
       />
@@ -846,7 +854,7 @@ function messageTitle(content: string, html: string | null, t: (source: string) 
           onSave={patch => saveTelegramShare(patch)}
         />
       )}
-      {panelOpen && (
+      {showPanel && panelOpen && (
         <ChatSidePanel
           title={project ? project.name : t('Chat')}
           eyebrow={project ? t('Progetto') : t('Chat')}

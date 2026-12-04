@@ -3047,3 +3047,47 @@ product needs a clearer operating model before Telegram is added.
   concurrency.
 - Result artifacts are referenced in the published summary; copying artifact
   binaries into the result session remains future work.
+
+---
+## ADR-084 — Per-turn project context for the global PM session
+**Date:** 2026-12-03
+**Status:** accepted
+
+### Context
+
+The PM is a single global conversation, but project memory, project sources and
+project prompt are resolved from a session-level project. A PM session created
+without a project therefore only retrieves global memory even when the Regia
+selector points at a project. Adding context/MCP toggles to the PM session would
+make this worse because they would apply across projects.
+
+### Decision
+
+- Keep one global PM session. The active project is an Office-level selection in
+  the left project rail, not a mutation of the session.
+- Add an optional `projectId` to a web turn. `TurnManager` carries it through
+  `TurnInfo`, and `AgentService.sendMessage` applies it only for that turn:
+  project prompt, project memory, project sources and project-scoped retrieval.
+  The session's persisted project is unchanged.
+- Pass the active project from the Regia to every PM turn. Without a project the
+  turn uses global memory only.
+- Remove session context and MCP controls from the PM room. Project properties
+  are shown read-only in the left rail and edited from the existing project
+  settings page.
+- Hide the web toggle in the PM room and in task chats. Web search remains a
+  specialist capability configured on the bot; the PM does not perform web
+  research.
+- Keep the project selector as the single source of truth; the composer shows
+  only the active context.
+
+### Consequences
+
+- Switching projects in the Office changes the next PM turn's context without
+  creating a new PM session.
+- Project-scoped retrieval is now correct for a global PM conversation.
+- The PM cannot accidentally apply a session context/MCP choice to another
+  project.
+- Direct specialist chats can use their own project context; task chats inherit
+  the task project.
+- The turn API and persisted TurnInfo gain an optional project ID; old turns
+  remain valid.

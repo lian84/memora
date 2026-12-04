@@ -169,9 +169,9 @@ export function useSessionTurn(sessionId: string | null, options: UseSessionTurn
     if (latest.status === 'running' || latest.status === 'queued') attach(latest, seqRef.current);
   }, [attach, sessionId, t]);
 
-  const start = useCallback(async (text: string, attachmentIds: string[] = []) => {
+  const start = useCallback(async (text: string, attachmentIds: string[] = [], projectId?: string) => {
     if (!sessionId) throw new Error(t('Nessuna chat attiva'));
-    const next = await startTurnApi(sessionId, text, attachmentIds);
+    const next = await startTurnApi(sessionId, text, attachmentIds, undefined, projectId);
     turnRef.current = next;
     seqRef.current = 0;
     setContent('');
@@ -181,9 +181,9 @@ export function useSessionTurn(sessionId: string | null, options: UseSessionTurn
     return next;
   }, [attach, sessionId, t]);
 
-  const startEdit = useCallback(async (entryId: string, text: string, attachmentIds: string[] = []) => {
+  const startEdit = useCallback(async (entryId: string, text: string, attachmentIds: string[] = [], projectId?: string) => {
     if (!sessionId) throw new Error(t('Nessuna chat attiva'));
-    const next = await startEditTurn(sessionId, entryId, text, attachmentIds);
+    const next = await startEditTurn(sessionId, entryId, text, attachmentIds, projectId);
     turnRef.current = next;
     seqRef.current = 0;
     setContent('');

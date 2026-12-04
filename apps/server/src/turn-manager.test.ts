@@ -36,6 +36,19 @@ describe('TurnManager', () => {
     ]);
   });
 
+  it('passa il progetto effettivo al turno senza cambiare la sessione', async () => {
+    const sendMessage = vi.fn(async () => undefined);
+    const manager = new TurnManager({
+      maxConcurrent: 1,
+      agentService: { sendMessage, abort: vi.fn(async () => undefined) },
+    });
+    const turn = manager.start('s1', 'prompt', [], undefined, 'ufficio-test');
+    expect(turn.projectId).toBe('ufficio-test');
+    await vi.waitFor(() => expect(sendMessage).toHaveBeenCalled());
+    expect(sendMessage).toHaveBeenCalledWith('s1', 'prompt', expect.any(Function), [], { projectId: 'ufficio-test' });
+    expect(manager.getCurrent('s1')?.projectId).toBe('ufficio-test');
+  });
+
   it('esegue al massimo due turni e accoda gli altri', async () => {
     const gates = new Map<string, ReturnType<typeof deferred>>();
     const calls: string[] = [];

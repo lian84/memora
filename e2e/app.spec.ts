@@ -24,7 +24,7 @@ test('first-run setup, administration, mobile shell, login and fake chat stream'
   await expect(page.locator('.office-page h2')).toHaveText('Ufficio');
   await expect(page.getByRole('tab', { name: 'Regia' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Task' })).toBeVisible();
-  await expect(page.locator('.office-project-picker')).toBeVisible();
+  await expect(page.locator('.office-project-rail')).toBeVisible();
   await expect(page.locator('.composer-input')).toBeVisible();
   await page.getByRole('tab', { name: 'Specialisti' }).click();
   await expect(page.locator('.office-specialist-card')).toHaveCount(4);

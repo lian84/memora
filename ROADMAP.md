@@ -102,7 +102,9 @@
 - [x] Kanban da sinistra a destra con stati animati e assegnatario
 - [x] Card specialista con storico, stato e chat diretta confinata nell’Ufficio
 - [x] Sessioni task/chat dirette nascoste dalla sidebar normale
-- [x] Chat Regia embedded, selettore progetto e chat di risultato per richiesta
+- [x] Chat Regia embedded, barra progetti e contesto progetto per turno
+- [x] Contesto/MCP e ricerca web rimossi dalla Regia; web solo specialisti
+- [x] Chat di risultato per richiesta di progetto
 - [x] Approvazione a tre esiti con revisione collegata e chiusura
 - [ ] Ciclo deterministico di verifica e correzione con retry applicati
 - [ ] Inbox e gate delle singole azioni esterne

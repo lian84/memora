@@ -2937,3 +2937,48 @@ aggiungere Telegram.
   e concorrenza.
 - Gli artefatti sono referenziati nella sintesi pubblicata; la copia dei file
   nella sessione di risultato resta lavoro futuro.
+
+---
+## ADR-084 — Contesto progetto per turno nella sessione PM globale
+**Data:** 2026-12-03
+**Stato:** accepted
+
+### Contesto
+
+Il PM è una conversazione globale unica, ma memoria, fonti e prompt di progetto
+sono risolti dal progetto a livello di sessione. Una sessione PM creata senza
+progetto recupera quindi solo la memoria globale, anche quando il selettore
+della Regia punta a un progetto. Aggiungere toggle contesto/MCP alla sessione PM
+peggiorerebbe la situazione perché si applicherebbero a tutti i progetti.
+
+### Decisione
+
+- Mantenere una sola sessione PM globale. Il progetto attivo è una selezione a
+  livello Ufficio nella barra progetti sinistra, non una mutazione della
+  sessione.
+- Aggiungere un `projectId` opzionale al turno web. `TurnManager` lo trasporta in
+  `TurnInfo` e `AgentService.sendMessage` lo applica solo a quel turno: prompt di
+  progetto, memoria, fonti e retrieval con scope di progetto. Il progetto
+  persistito nella sessione resta invariato.
+- Passare il progetto attivo dalla Regia a ogni turno del PM. Senza progetto il
+  turno usa solo la memoria globale.
+- Rimuovere i controlli contesto e MCP dalla stanza PM. Le proprietà del progetto
+  sono mostrate in sola lettura nella barra sinistra e modificate dalla pagina
+  impostazioni progetto esistente.
+- Nascondere il toggle web nella Regia e nelle chat dei task. La ricerca web resta
+  una capability dello specialista, configurata sul bot; il PM non fa ricerca web.
+- Mantenere il selettore progetto come unica fonte di verità; il composer mostra
+  solo il contesto attivo.
+
+### Conseguenze
+
+- Cambiare progetto nell’Ufficio cambia il contesto del turno PM successivo senza
+  creare una nuova sessione PM.
+- Il retrieval con scope di progetto è ora corretto per una conversazione PM
+  globale.
+- Il PM non può applicare per errore a un altro progetto una scelta di contesto o
+  MCP della sessione.
+- Le chat dirette degli specialisti possono usare il proprio contesto di
+  progetto; le chat dei task ereditano il progetto del task.
+- L’API dei turni e il TurnInfo persistito hanno un project ID opzionale; i turni
+  precedenti restano validi.

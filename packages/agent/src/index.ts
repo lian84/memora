@@ -301,6 +301,8 @@ export interface AttachmentsRef {
 export interface AgentRef {
   agent: SessionAgentSnapshot | null;
   sessionId?: string;
+  /** Progetto effettivo del turno; può cambiare senza mutare la sessione. */
+  projectId?: string;
 }
 
 interface ContextRef {
@@ -444,6 +446,7 @@ export class AgentService {
 
     const { loader, sourcesRef, attachmentsRef, contextRef, agentRef } = this.createResourceLoader(projectId);
     agentRef.agent = profile;
+    agentRef.projectId = projectId;
     await loader.reload();
 
     const { session, extensionsResult } = await createAgentSession({
@@ -535,6 +538,7 @@ export class AgentService {
 
     const { loader, sourcesRef, attachmentsRef, contextRef, agentRef } = this.createResourceLoader(sessionMeta.projectId, sessionMeta.context);
     agentRef.agent = sessionMeta.agent ?? null;
+    agentRef.projectId = sessionMeta.projectId;
     await loader.reload();
 
     const { session, extensionsResult } = await createAgentSession({
@@ -1594,6 +1598,7 @@ export class AgentService {
     text: string,
     onEvent: (event: StreamEvent) => void,
     attachments: ChatAttachmentContext[] = [],
+    options: { projectId?: string } = {},
   ): Promise<{
     sourcesUsed: MemorySearchResult[];
     memoryCandidatesCreated: MemoryCandidate[];
@@ -1603,8 +1608,12 @@ export class AgentService {
     if (!entry) {
       throw new AgentServiceError('session_not_found', `Sessione non trovata: ${sessionId}`);
     }
+    if (options.projectId) await this.loadProject(options.projectId, false);
 
     const { session } = entry;
+    const previousProjectId = entry.agentRef.projectId;
+    const turnProjectId = options.projectId || undefined;
+    entry.agentRef.projectId = turnProjectId;
     const turnStartedAt = Date.now();
     entry.attachmentsRef.attachments = attachments;
     const images = attachments
@@ -1634,6 +1643,7 @@ export class AgentService {
     } finally {
       streamUnsub();
       entry.attachmentsRef.attachments = [];
+      entry.agentRef.projectId = previousProjectId;
       if (!promptCompleted) this.pendingArtifactRequests.delete(sessionId);
     }
 
@@ -1800,7 +1810,7 @@ export class AgentService {
       try {
         const result = await this.config.memoryWriter.processTurn({
           sessionId,
-          projectId: entry.projectId,
+          projectId: turnProjectId ?? entry.projectId,
           userText: text,
           assistantText,
           recentUserMessages: messages
@@ -2417,9 +2427,10 @@ export class AgentService {
             let includeGlobal = true;
             let includeProjectMemory = true;
             let includeProjectSources = true;
-            if (projectId && this.config.projectStore) {
+            const activeProjectId = agentRef.projectId ?? projectId;
+            if (activeProjectId && this.config.projectStore) {
               try {
-                const project = await this.config.projectStore.get(projectId);
+                const project = await this.config.projectStore.get(activeProjectId);
                 projectPrompt = project?.prompt || undefined;
                 includeGlobal = project?.retrieval.includeGlobal !== false;
                 includeProjectMemory = project?.retrieval.includeProjectMemory !== false;
@@ -2433,9 +2444,9 @@ export class AgentService {
             // updated live from Admin Settings.
             const context = contextRef.context;
             const results = memoryService
-              ? projectId && memoryService.searchScoped
+              ? activeProjectId && memoryService.searchScoped
                 ? await memoryService.searchScoped(event.prompt, {
-                    projectId,
+                    projectId: activeProjectId,
                     includeGlobal: includeGlobal && context.includeGlobalMemory,
                     includeProjectMemory: includeProjectMemory && context.includeProjectMemory,
                     includeProjectSources: includeProjectSources && context.includeProjectSources,

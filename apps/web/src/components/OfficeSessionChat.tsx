@@ -11,13 +11,17 @@ interface OfficeSessionChatProps {
   subtitle?: string;
   projects?: ProjectRecord[];
   promptPrefix?: string;
+  turnProjectId?: string;
+  showPanel?: boolean;
+  showWebToggle?: boolean;
+  showTelegramShare?: boolean;
   composerContext?: ReactNode;
   onClose?: () => void;
   onTurnComplete?: () => void;
   className?: string;
 }
 
-export function OfficeSessionChat({ sessionId, title, subtitle, projects = [], promptPrefix, composerContext, onClose, onTurnComplete, className }: OfficeSessionChatProps) {
+export function OfficeSessionChat({ sessionId, title, subtitle, projects = [], promptPrefix, turnProjectId, composerContext, onClose, onTurnComplete, className, showPanel, showWebToggle, showTelegramShare }: OfficeSessionChatProps) {
   const { t } = useI18n();
   const [messages, setMessages] = useState<DisplayChatMessage[]>([]);
   const [loading, setLoading] = useState(Boolean(sessionId));
@@ -78,6 +82,10 @@ export function OfficeSessionChat({ sessionId, title, subtitle, projects = [], p
           agent={null}
           allowAgentPicker={false}
           promptPrefix={promptPrefix}
+          turnProjectId={turnProjectId}
+          showPanel={showPanel}
+          showWebToggle={showWebToggle}
+          showTelegramShare={showTelegramShare}
           composerContext={composerContext}
         />
       )}

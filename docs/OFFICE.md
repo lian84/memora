@@ -23,15 +23,20 @@ Implemented:
 - task state, attempts, output, session ID and artifacts; the task chat is
   reachable while the task is running and polls transcript/artifacts live;
 - **Office** button in the sidebar and a tabbed Office console;
-- embedded Regia chat with a project selector left of the composer;
+- embedded Regia chat with an Office-level project rail; the active project
+  supplies per-turn memory, sources and project prompt;
 - PM tools to list bots/projects/tasks, create and start specialist tasks, wait
   for results and publish one project result chat per request;
+- no session context/MCP panel and no web toggle in the Regia; project properties
+  are read-only in the left rail and edited from project settings;
 - Kanban from left to right with animated status movement;
 - specialist cards with free/busy/approval state, task history, settings gear and
   an Office-confined direct chat;
 - task approval with three outcomes: Approve, Reject with revision, Close;
 - task and direct-chat sessions are filtered from the normal sidebar;
-- task approval gates with artifact previews; raw technical output is collapsed.
+- task approval gates with artifact previews; raw technical output is collapsed;
+- web search remains a specialist capability and is hidden from the PM/task
+  composers.
 
 Not yet implemented:
 

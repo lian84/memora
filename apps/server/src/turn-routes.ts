@@ -19,7 +19,7 @@ function isTurnForSession(turns: TurnManager, turnId: string, sessionId: string)
 }
 
 export function registerTurnRoutes(app: FastifyInstance, deps: TurnRouteDeps): void {
-  app.post<{ Params: { id: string }; Body: { text?: unknown; attachmentIds?: unknown; entryId?: unknown } }>('/api/sessions/:id/turns', async (request, reply) => {
+  app.post<{ Params: { id: string }; Body: { text?: unknown; attachmentIds?: unknown; entryId?: unknown; projectId?: unknown } }>('/api/sessions/:id/turns', async (request, reply) => {
     const text = request.body?.text;
     if (typeof text !== 'string' || !text.trim()) return reply.status(400).send({ error: 'invalid_message' });
     const attachmentIds = Array.isArray(request.body?.attachmentIds)
@@ -27,11 +27,12 @@ export function registerTurnRoutes(app: FastifyInstance, deps: TurnRouteDeps): v
       : [];
     if (attachmentIds.length > 8) return reply.status(400).send({ error: 'too_many_attachments' });
     if (!(await deps.hasSession(request.params.id))) return reply.status(404).send({ error: 'session_not_found' });
+    if (request.body?.projectId !== undefined && (typeof request.body.projectId !== 'string' || !request.body.projectId)) return reply.status(400).send({ error: 'invalid_project_id' });
     try {
       const attachments = await Promise.all((await deps.chatAttachmentStore.loadMany(request.params.id, attachmentIds))
         .map(attachment => deps.chatAttachmentStore.toModelContext(attachment)));
       const entryId = typeof request.body?.entryId === 'string' && request.body.entryId ? request.body.entryId : undefined;
-      const turn = deps.turns.start(request.params.id, text, attachments, entryId);
+      const turn = deps.turns.start(request.params.id, text, attachments, entryId, request.body?.projectId);
       return reply.status(202).send({ turn });
     } catch (error) {
       app.log.error(error, 'turn_start_failed');

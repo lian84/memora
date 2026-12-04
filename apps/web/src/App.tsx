@@ -824,7 +824,7 @@ export default function App() {
           )}
 
           {!adminOpen && !secondBrainOpen && !automationsOpen && officeOpen && (
-            <OfficePage onClose={closeOffice} onSessionsChanged={() => void load()} />
+            <OfficePage onClose={closeOffice} onSessionsChanged={() => void load()} onOpenProjectSettings={handleEditProject} />
           )}
 
           {!adminOpen && !secondBrainOpen && automationsOpen && (

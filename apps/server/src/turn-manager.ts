@@ -20,6 +20,8 @@ export interface TurnInfo {
   lastSeq: number;
   /** Client che ha originato il turno; i vecchi turni sono `web`. */
   source: TurnSource;
+  /** Progetto effettivo del turno, senza mutare il progetto persistito della sessione. */
+  projectId?: string;
 }
 
 export interface TurnCompletion {
@@ -32,6 +34,7 @@ interface Turn extends TurnInfo {
   text: string;
   attachments: ChatAttachmentContext[];
   editEntryId?: string;
+  projectId?: string;
   events: Array<{ seq: number; event: StreamEvent }>;
   subscribers: Set<(event: { seq: number; event: StreamEvent }) => void>;
   abortRequested: boolean;
@@ -44,6 +47,7 @@ export interface TurnAgentService {
     text: string,
     onEvent: (event: StreamEvent) => void,
     attachments?: ChatAttachmentContext[],
+    options?: { projectId?: string },
   ): Promise<unknown>;
   editUserMessage?(
     sessionId: string,
@@ -152,6 +156,7 @@ export class TurnManager {
           abortRequested: false,
           source: item.source === 'telegram' ? 'telegram' : 'web',
           ...(interrupted ? { error: 'server_restart' } : item.error ? { error: item.error } : {}),
+          ...(item.projectId ? { projectId: item.projectId } : {}),
         };
         this.turns.set(turn.turnId, turn);
         this.latestBySession.set(turn.sessionId, turn.turnId);
@@ -161,8 +166,8 @@ export class TurnManager {
     }
   }
 
-  start(sessionId: string, text: string, attachments: ChatAttachmentContext[] = [], editEntryId?: string): TurnInfo {
-    return this.createTurn(sessionId, text, attachments, editEntryId, 'web');
+  start(sessionId: string, text: string, attachments: ChatAttachmentContext[] = [], editEntryId?: string, projectId?: string): TurnInfo {
+    return this.createTurn(sessionId, text, attachments, editEntryId, 'web', projectId);
   }
 
   /** Turno originato dal bridge Telegram; il mirror web deve ignorarlo. */
@@ -176,6 +181,7 @@ export class TurnManager {
     attachments: ChatAttachmentContext[] = [],
     editEntryId: string | undefined,
     source: TurnSource,
+    projectId?: string,
   ): TurnInfo {
     const turn: Turn = {
       turnId: `turn-${randomUUID()}`,
@@ -189,6 +195,7 @@ export class TurnManager {
       attachments,
       ...(editEntryId ? { editEntryId } : {}),
       source,
+      ...(projectId ? { projectId } : {}),
       events: [],
       subscribers: new Set(),
       abortRequested: false,
@@ -281,6 +288,7 @@ export class TurnManager {
       firstSeq: turn.firstSeq,
       lastSeq: turn.lastSeq,
       source: turn.source,
+      ...(turn.projectId ? { projectId: turn.projectId } : {}),
     };
   }
 
@@ -372,7 +380,7 @@ export class TurnManager {
       const onEvent = (event: StreamEvent) => this.append(turn, event);
       const result = turn.editEntryId
         ? await this.agentService.editUserMessage?.(turn.sessionId, turn.editEntryId, turn.text, onEvent)
-        : await this.agentService.sendMessage(turn.sessionId, turn.text, onEvent, turn.attachments);
+        : await this.agentService.sendMessage(turn.sessionId, turn.text, onEvent, turn.attachments, { ...(turn.projectId ? { projectId: turn.projectId } : {}) });
       if (turn.editEntryId && !this.agentService.editUserMessage) throw new Error('edit_not_supported');
       if (result && typeof result === 'object') {
         const value = result as { sourcesUsed?: unknown; memoryCandidatesCreated?: unknown };

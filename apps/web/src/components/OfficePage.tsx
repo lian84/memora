@@ -34,6 +34,7 @@ import {
 interface OfficePageProps {
   onClose?: () => void;
   onSessionsChanged?: () => void;
+  onOpenProjectSettings?: (projectId: string) => void;
 }
 
 type OfficeTab = 'regia' | 'tasks' | 'specialists';
@@ -211,7 +212,7 @@ function TaskDecisionDialog({ task, action, onClose, onConfirm }: { task: Office
   );
 }
 
-export function OfficePage({ onClose, onSessionsChanged }: OfficePageProps) {
+export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }: OfficePageProps) {
   const { t } = useI18n();
   const [snapshot, setSnapshot] = useState<OfficeSnapshot | null>(null);
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
@@ -221,7 +222,7 @@ export function OfficePage({ onClose, onSessionsChanged }: OfficePageProps) {
   const [tab, setTab] = useState<OfficeTab>('regia');
   const [pmSessionId, setPmSessionId] = useState<string | null>(null);
   const [pmLoading, setPmLoading] = useState(true);
-  const [pmProjectId, setPmProjectId] = useState('');
+  const [pmProjectId, setPmProjectId] = useState(() => typeof window === 'undefined' ? '' : localStorage.getItem('memora-office-project') ?? '');
   const [settingsBotId, setSettingsBotId] = useState<string | null>(null);
   const [detailBotId, setDetailBotId] = useState<string | null>(null);
   const [chatTask, setChatTask] = useState<OfficeTask | null>(null);
@@ -249,6 +250,14 @@ export function OfficePage({ onClose, onSessionsChanged }: OfficePageProps) {
   }, []);
 
   const pmProject = projects.find(project => project.id === pmProjectId) ?? null;
+  const selectProject = (projectId: string) => {
+    setPmProjectId(projectId);
+    if (typeof window !== 'undefined') {
+      if (projectId) localStorage.setItem('memora-office-project', projectId);
+      else localStorage.removeItem('memora-office-project');
+    }
+  };
+
   const selectedSettingsBot = snapshot?.bots.find(bot => bot.id === settingsBotId) ?? null;
   const selectedDetailBot = snapshot?.bots.find(bot => bot.id === detailBotId) ?? null;
   const specialists = snapshot?.bots.filter(bot => bot.role === 'specialist') ?? [];
@@ -330,6 +339,30 @@ export function OfficePage({ onClose, onSessionsChanged }: OfficePageProps) {
 
       {tab === 'regia' && (
         <div className="office-regia-layout">
+          <aside className="office-project-rail" aria-label={t('Progetti')}>
+            <div className="office-section-heading"><h3>{t('Progetti')}</h3><span>{projects.length}</span></div>
+            <button type="button" className={`office-project-option${pmProjectId ? '' : ' is-active'}`} onClick={() => selectProject('')}><span className="office-project-option-icon">○</span><span><strong>{t('Nessun progetto')}</strong><small>{t('Il risultato resta nella Regia')}</small></span></button>
+            {projects.map(project => (
+              <button type="button" key={project.id} className={`office-project-option${pmProjectId === project.id ? ' is-active' : ''}`} onClick={() => selectProject(project.id)}>
+                <span className="office-project-option-icon"><AppIcon name={project.icon ?? 'folder'} size={14} /></span>
+                <span><strong>{project.name}</strong><small>{project.status === 'archived' ? t('Archiviato') : project.description || t('Progetto attivo')}</small></span>
+              </button>
+            ))}
+            {pmProject ? (
+              <div className="office-project-properties">
+                <span className="office-eyebrow">{t('Progetto attivo')}</span>
+                <strong>{pmProject.name}</strong>
+                <p>{pmProject.description || t('Nessuna descrizione')}</p>
+                <small>{t('Modello')}: {pmProject.defaults.model || t('default')}</small>
+                <small>{t('Fonti')}: {pmProject.sources.include.join(', ') || t('nessuno')}</small>
+                <small>{t('Memoria')}: {[pmProject.retrieval.includeGlobal && t('globale'), pmProject.retrieval.includeProjectMemory && t('progetto'), pmProject.retrieval.includeProjectSources && t('fonti')].filter(Boolean).join(' · ') || t('nessuna')}</small>
+                <small>{t('MCP')}: {Object.keys(pmProject.mcpAccounts ?? {}).length ? Object.keys(pmProject.mcpAccounts ?? {}).join(', ') : t('nessuno')}</small>
+                {onOpenProjectSettings && <button type="button" className="office-project-settings-link" onClick={() => onOpenProjectSettings(pmProject.id)}>{t('Impostazioni progetto')} →</button>}
+              </div>
+            ) : (
+              <div className="office-project-properties is-empty"><strong>{t('Nessun progetto selezionato')}</strong><p>{t('Il PM lavora senza contesto di progetto e il risultato resta nella Regia.')}</p></div>
+            )}
+          </aside>
           <div className="office-regia-main">
             {pmLoading ? <div className="office-chat-loading">{t('Preparo la Regia…')}</div> : (
               <OfficeSessionChat
@@ -337,18 +370,12 @@ export function OfficePage({ onClose, onSessionsChanged }: OfficePageProps) {
                 title="Project Manager"
                 subtitle={t('Parla con il PM: organizza il lavoro, delega e ti riporta i risultati.')}
                 projects={projects}
+                turnProjectId={pmProjectId || undefined}
                 promptPrefix={pmProject ? `Contesto operativo: progetto "${pmProject.name}" (id: ${pmProject.id}). Usa questo progetto per i task e i risultati, salvo diversa indicazione dell'utente. Quando il lavoro della richiesta è concluso, chiama office_publish_result una sola volta con la sintesi finale e i nomi degli artefatti.` : undefined}
-                composerContext={(
-                  <div className="office-project-picker">
-                    <AppIcon name="folder" size={14} />
-                    <select value={pmProjectId} onChange={event => setPmProjectId(event.target.value)} aria-label={t('Progetto della Regia')}>
-                      <option value="">{t('Nessun progetto')}</option>
-                      {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
-                    </select>
-                    <span>{pmProject ? t('Il risultato andrà nel progetto') : t('Il risultato resterà nella Regia')}</span>
-                  </div>
-                )}
                 className="office-pm-chat"
+                showPanel={false}
+                showWebToggle={false}
+                showTelegramShare={false}
                 onTurnComplete={() => onSessionsChanged?.()}
               />
             )}
@@ -447,6 +474,8 @@ export function OfficePage({ onClose, onSessionsChanged }: OfficePageProps) {
               title={`${botName.get(chatTask.botId) ?? chatTask.botId}`}
               subtitle={chatTask.objective}
               projects={projects}
+              turnProjectId={chatTask.projectId}
+              showWebToggle={false}
               onClose={() => setChatTask(null)}
             />
           </div>

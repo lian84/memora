@@ -28,6 +28,10 @@ All notable changes to Memora are documented here.
   direct chats. Task sessions are hidden from the normal sidebar. Approval now
   supports approve, reject-with-linked-revision and close. The PM can publish one
   project result chat through `office_publish_result`.
+- The Regia uses an Office-level project rail and passes the active project as a
+  per-turn context, so one global PM session can retrieve the right project
+  memory/sources without changing its persisted project. Session context/MCP
+  controls and the web toggle were removed from the PM and task composers.
 - Open Office task chats now poll transcript and artifacts while the task runs,
   without resetting the scroll when nothing changed.
 
