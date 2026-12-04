@@ -3032,3 +3032,50 @@ perdita dei file.
   una coda eventi e turni PM brevi.
 - Le note restano snapshot immutabili del task; gli aggiornamenti di
   decisione/revisione aggiungeranno una nuova nota o un sidecar in futuro.
+
+---
+## ADR-086 — Coda eventi Office durevole e risvegli PM brevi
+**Data:** 2026-12-04
+**Stato:** accepted
+
+### Contesto
+
+Il PM usava ancora `office_wait_task`, tenendo aperto un turno di chat per tutta
+la durata di un task. Questo bloccava la conversazione, rendeva fragili i task
+lunghi e faceva dipendere il fan-out (una ricerca → più PDF) da un unico turno
+lungo.
+
+### Decisione
+
+- Aggiungere una coda eventi Office persistente in
+  `$MEMORA_DATA_DIR/office/events.json`. Gli eventi sono deduplicati per task/tipo
+  e registrano tentativi, stato ed errori.
+- Il runner Office emette eventi `task.completed`, `task.failed`,
+  `task.timeout` e `task.waiting_approval`. Le azioni di approvazione, revisione e
+  chiusura accodano `task.approved`, `task.revision_requested` e `task.closed`.
+- Aggiungere un `OfficeWorker` seriale. Rivendica un evento, garantisce la
+  sessione PM, avvia un turno PM breve tramite `TurnManager` e attende quel
+  turno. Il PM riceve stato del task, percorso nota, artefatti, progresso della
+  richiesta e istruzioni esplicite per creare task figli o pubblicare il
+  risultato.
+- Il worker non processa mai due eventi in parallelo. Se è attivo un turno PM
+  dell’utente, il turno evento viene accodato da TurnManager.
+- Il PM viene istruito a non usare `office_wait_task` nel flusso normale. Il tool
+  resta disponibile per debug esplicito.
+- Dipendenze, raggruppamento richieste, note di handoff e promozione artefatti
+  sono già nel layer task graph; il worker li usa per orchestrare il fan-out.
+- Il progresso milestone è esposto dal riepilogo richiesta e incluso nei prompt
+  evento. La barra richieste della UI resta la fonte deterministica.
+
+### Conseguenze
+
+- La chat PM è libera mentre gli specialisti lavorano; si risveglia per turni
+  decisionali limitati.
+- Un crash lascia eventi pendenti recuperabili; gli eventi in processing tornano
+  pending al load.
+- Il fan-out è guidato dal modello tramite prompt PM, non da uno splitter rigido.
+  Task graph e `requestId` limitano il lavoro.
+- Turni evento e turni PM utente condividono la stessa sessione e sono
+  serializzati da TurnManager.
+- La pubblicazione del risultato resta un tool PM; la copia degli artefatti
+  nella chat di risultato è lavoro futuro.

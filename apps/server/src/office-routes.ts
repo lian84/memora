@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { AgentServiceError, OFFICE_PM_PROFILE_ID, type OfficeBotPatch, type OfficeTaskInput } from '@memora/shared';
 import type { AgentService } from '@memora/agent';
+import type { OfficeEventStore } from './office-events.js';
 import type { OfficeRunner } from './office-runner.js';
 import { OfficeRunnerError } from './office-runner.js';
 import type { OfficeStore } from './office-store.js';
@@ -12,6 +13,7 @@ export interface OfficeRoutesDeps {
   runner: OfficeRunner;
   projects: ProjectStore;
   agentService: AgentService;
+  events: OfficeEventStore;
 }
 
 function sendOfficeError(reply: FastifyReply, error: unknown): unknown {
@@ -131,7 +133,9 @@ export function registerOfficeRoutes(app: FastifyInstance, deps: OfficeRoutesDep
 
   app.post<{ Params: { id: string }; Body: { note?: string } | undefined }>('/api/office/tasks/:id/approve', async (request, reply) => {
     try {
-      return reply.send({ task: await deps.store.approveTask(request.params.id, request.body?.note) });
+      const task = await deps.store.approveTask(request.params.id, request.body?.note);
+      await deps.events.enqueue('task.approved', task);
+      return reply.send({ task });
     } catch (error) {
       const handled = sendOfficeError(reply, error);
       if (handled !== null) return handled;
@@ -144,18 +148,7 @@ export function registerOfficeRoutes(app: FastifyInstance, deps: OfficeRoutesDep
     try {
       const task = await deps.store.rejectTask(request.params.id, request.body?.note);
       const revision = await deps.store.createRevision(task.id, request.body?.note);
-      const pmSessionId = deps.store.getPmSessionId();
-      if (pmSessionId) {
-        const prompt = `Il task ${task.id} è stato rifiutato. Motivazione: ${request.body?.note || 'nessuna motivazione esplicita'}. È stata creata la revisione ${revision.id} per lo stesso specialista. Riprendi il lavoro: controlla la revisione, avviala e aggiorna il risultato. Non chiudere il lavoro senza una nuova verifica.`;
-        void (async () => {
-          try {
-            await deps.agentService.resumeSession(pmSessionId);
-            await deps.agentService.sendMessage(pmSessionId, prompt, () => undefined);
-          } catch (error) {
-            app.log.warn({ error: error instanceof Error ? error.message : String(error) }, 'office revision notification failed');
-          }
-        })();
-      }
+      await deps.events.enqueue('task.revision_requested', task);
       return reply.send({ task, revision });
     } catch (error) {
       const handled = sendOfficeError(reply, error);
@@ -167,7 +160,9 @@ export function registerOfficeRoutes(app: FastifyInstance, deps: OfficeRoutesDep
 
   app.post<{ Params: { id: string }; Body: { note?: string } | undefined }>('/api/office/tasks/:id/close', async (request, reply) => {
     try {
-      return reply.send({ task: await deps.store.closeTask(request.params.id, request.body?.note) });
+      const task = await deps.store.closeTask(request.params.id, request.body?.note);
+      await deps.events.enqueue('task.closed', task);
+      return reply.send({ task });
     } catch (error) {
       const handled = sendOfficeError(reply, error);
       if (handled !== null) return handled;

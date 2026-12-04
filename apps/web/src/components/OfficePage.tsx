@@ -373,7 +373,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
                 subtitle={t('Parla con il PM: organizza il lavoro, delega e ti riporta i risultati.')}
                 projects={projects}
                 turnProjectId={pmProjectId || undefined}
-                promptPrefix={pmProject ? `Contesto operativo: progetto "${pmProject.name}" (id: ${pmProject.id}). Usa questo progetto per i task e i risultati, salvo diversa indicazione dell'utente. Quando il lavoro della richiesta è concluso, chiama office_publish_result una sola volta con la sintesi finale e i nomi degli artefatti.` : undefined}
+                promptPrefix={pmProject ? `Contesto operativo: progetto "${pmProject.name}" (id: ${pmProject.id}). Usa questo progetto per i task e i risultati, salvo diversa indicazione dell'utente. Per richieste con più consegne usa lo stesso requestId, noteRequired sul task di ricerca e inputRefs/dependsOn sui task successivi. Non usare office_wait_task nel flusso normale: avvia i task e lascia che il worker eventi ti risvegli. Quando tutti i task sono completi, chiama office_publish_result una sola volta con la sintesi finale e i nomi degli artefatti.` : undefined}
                 className="office-pm-chat"
                 showPanel={false}
                 showWebToggle={false}

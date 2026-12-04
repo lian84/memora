@@ -41,6 +41,8 @@ Implementato:
   composer del PM e dei task;
 - metadati task graph (`requestId`, `dependsOn`, `inputRefs`, `noteRequired`) e
   progresso per richiesta nella vista Task;
+- coda eventi durevole e PM worker seriale: il PM si risveglia in turni brevi
+  quando un task completa, fallisce o richiede una decisione;
 - note di handoff in `files/notes/<requestId>/` e deliverable finali promossi in
   `artifacts/<requestId>/` nel progetto;
 - più artefatti differiti per turno vengono accodati invece di sovrascriversi.
@@ -63,6 +65,7 @@ Tutti i dati runtime restano fuori dal repository:
 $MEMORA_DATA_DIR/office/
 ├── bots.json
 ├── state.json
+├── events.json
 └── tasks/
     └── task_<uuid>.json
 ```
@@ -164,8 +167,10 @@ configurazione.
 
 ## Prossime milestone
 
-1. PM worker event-driven, fan-out parallelo e decisioni per richiesta.
-2. Ciclo deterministico di accettazione e revisione con limiti applicati.
+1. Request graph deterministico e decisioni per richiesta.
+2. Coalescing eventi e policy notifiche milestone.
+3. Copia degli artefatti nella chat di risultato.
+4. Chat PM Telegram.
 2. Chat PM Telegram e notifiche Office.
 3. Trigger persistenti schedule/email/webhook.
 4. Proposte e assunzione controllata di bot.

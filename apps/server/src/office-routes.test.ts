@@ -7,6 +7,7 @@ import { OfficeStore } from './office-store.js';
 import { registerOfficeRoutes } from './office-routes.js';
 import type { OfficeRunner } from './office-runner.js';
 import type { AgentService } from '@memora/agent';
+import type { OfficeEventStore } from './office-events.js';
 import type { ProjectStore } from './projects.js';
 
 const roots: string[] = [];
@@ -30,7 +31,7 @@ describe('office routes', () => {
     } as unknown as ProjectStore;
     const agentService = { resumeSession: vi.fn(), createSession: vi.fn(), renameSession: vi.fn(async () => ({ sessionId: 'pm_session', name: 'Project Manager' })) } as unknown as AgentService;
     const app = fastify();
-    registerOfficeRoutes(app, { store, runner, projects, agentService });
+    registerOfficeRoutes(app, { store, runner, projects, agentService, events: { enqueue: vi.fn(async () => ({})), complete: vi.fn(), fail: vi.fn() } as unknown as OfficeEventStore });
     try {
       const snapshot = await app.inject({ method: 'GET', url: '/api/office' });
       expect(snapshot.statusCode).toBe(200);
@@ -70,7 +71,7 @@ describe('office routes', () => {
     const projects = { get: vi.fn(async () => null) } as unknown as ProjectStore;
     const agentService = { resumeSession: vi.fn(), createSession: vi.fn(), renameSession: vi.fn() } as unknown as AgentService;
     const app = fastify();
-    registerOfficeRoutes(app, { store, runner, projects, agentService });
+    registerOfficeRoutes(app, { store, runner, projects, agentService, events: { enqueue: vi.fn(async () => ({})), complete: vi.fn(), fail: vi.fn() } as unknown as OfficeEventStore });
     try {
       const task = await store.createTask({ botId: 'sentinel', objective: 'Backup check' });
       await store.startTask(task.id);
@@ -99,7 +100,7 @@ describe('office routes', () => {
       resumeSession: vi.fn(async () => ({ sessionId: 'pm_session', modelId: 'model' })),
     } as unknown as AgentService;
     const app = fastify();
-    registerOfficeRoutes(app, { store, runner, projects, agentService });
+    registerOfficeRoutes(app, { store, runner, projects, agentService, events: { enqueue: vi.fn(async () => ({})), complete: vi.fn(), fail: vi.fn() } as unknown as OfficeEventStore });
     try {
       const created = await app.inject({ method: 'POST', url: '/api/office/pm/session' });
       expect(created.statusCode).toBe(201);

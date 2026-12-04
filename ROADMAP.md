@@ -108,6 +108,8 @@
 - [x] Task graph con requestId, dipendenze, input di handoff e progresso
 - [x] Note di handoff in `files/notes/` e artefatti finali in `artifacts/`
 - [x] Coda per più artefatti differiti
+- [x] Event queue durevole e PM worker event-driven
+- [x] Notifiche di completamento/approvazione via eventi
 - [x] Approvazione a tre esiti con revisione collegata e chiusura
 - [ ] Ciclo deterministico di verifica e correzione con retry applicati
 - [ ] Inbox e gate delle singole azioni esterne

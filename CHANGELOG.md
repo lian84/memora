@@ -23,6 +23,9 @@ All notable changes to Memora are documented here.
   request-level progress. Tasks can publish handoff Markdown notes into
   `files/notes/` and promote final artifacts into project `artifacts/`. Deferred
   artifacts are queued instead of overwritten.
+- Durable Office event queue and serial PM worker. Task completion, failure,
+  timeout and approval events wake the PM in short turns; task actions enqueue
+  decision events. `office_wait_task` is no longer part of the normal flow.
 - Office task sessions are now visible while running; the PM task form was
   replaced by a dedicated PM chat, existing PM bots are migrated to the
   `project-manager` profile, and approval previews show artifacts instead of raw

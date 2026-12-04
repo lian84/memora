@@ -39,6 +39,8 @@ Implemented:
   composers;
 - task graph fields (`requestId`, `dependsOn`, `inputRefs`, `noteRequired`) and
   request-level progress in the Task view;
+- a durable event queue and serial PM worker: the PM wakes in short turns when a
+  task completes, fails or needs a decision;
 - handoff notes in `files/notes/<requestId>/` and final deliverables promoted to
   `artifacts/<requestId>/` in the project;
 - multiple deferred artifacts per turn are queued instead of overwritten.
@@ -61,6 +63,7 @@ All runtime data stays outside the repository:
 $MEMORA_DATA_DIR/office/
 ├── bots.json
 ├── state.json
+├── events.json
 └── tasks/
     └── task_<uuid>.json
 ```
@@ -159,8 +162,10 @@ configuration.
 
 ## Next milestones
 
-1. Event-driven PM worker, parallel fan-out and request-level decisions.
-2. Deterministic acceptance and revision loop with enforced limits.
+1. Deterministic request graph and request-level decisions.
+2. Event coalescing and milestone notification policy.
+3. Copy published result artifacts into the result chat.
+4. Telegram PM chat.
 2. Telegram PM chat and Office notifications.
 3. Persistent schedule/email/webhook triggers.
 4. Bot proposals and controlled hiring.

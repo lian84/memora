@@ -35,6 +35,8 @@ import { registerLocalProviderRoutes } from './local-provider-routes.js';
 import { OfficeStore, OfficeStoreError } from './office-store.js';
 import { OfficeRunner } from './office-runner.js';
 import { registerOfficeRoutes } from './office-routes.js';
+import { OfficeEventStore } from './office-events.js';
+import { OfficeWorker } from './office-worker.js';
 import { registerUpdateRoutes } from './update-routes.js';
 import { MonitorService } from './monitor.js';
 import { registerMonitorRoutes } from './monitor-routes.js';
@@ -270,22 +272,24 @@ const agentService = new AgentService({
 
 const officeStore = new OfficeStore({ dataDir, warn: message => app.log.warn(message) });
 await officeStore.load();
+const officeEvents = new OfficeEventStore(dataDir);
+await officeEvents.load();
 const officeRunner = new OfficeRunner({
   store: officeStore,
   agentService,
   log: (event, details) => app.log.info({ event, ...(details ?? {}) }, 'office'),
-  onApprovalRequired: (task, bot) => {
-    const pmSessionId = officeStore.getPmSessionId();
-    if (!pmSessionId) return;
-    const prompt = `Il task ${task.id} di ${bot.name} è pronto per l'approvazione. Obiettivo: ${task.objective}. Chiedi all'utente di scegliere Approva, Rifiuta con motivazione oppure Chiudi. Se serve, riepiloga brevemente gli artefatti disponibili prima della richiesta.`;
-    void (async () => {
-      try {
-        await agentService.resumeSession(pmSessionId);
-        await agentService.sendMessage(pmSessionId, prompt, () => undefined);
-      } catch (error) {
-        app.log.warn({ error: error instanceof Error ? error.message : String(error) }, 'office approval notification failed');
-      }
-    })();
+  onTaskFinished: task => {
+    const type = task.status === 'waiting_approval'
+      ? 'task.waiting_approval'
+      : task.status === 'completed'
+        ? 'task.completed'
+        : task.status === 'timeout'
+          ? 'task.timeout'
+          : task.status === 'failed' || task.status === 'interrupted'
+            ? 'task.failed'
+            : undefined;
+    if (!type) return;
+    void officeEvents.enqueue(type, task).catch(error => app.log.warn({ error: error instanceof Error ? error.message : String(error) }, 'office event enqueue failed'));
   },
 });
 
@@ -365,6 +369,13 @@ const turnManager = new TurnManager({
   onTurnComplete: completion => telegramMirror.onTurnComplete(completion),
 });
 await turnManager.load();
+const officeWorker = new OfficeWorker({
+  store: officeStore,
+  events: officeEvents,
+  agentService,
+  turns: turnManager,
+  log: (event, details) => app.log.info({ event, ...(details ?? {}) }, 'office-worker'),
+});
 
 const telegramInboundHolder: { current?: TelegramInboundService } = {};
 const backupService = new BackupService({
@@ -430,7 +441,7 @@ try {
 registerBackupRoutes(app, { backups: backupService, remote: rcloneService });
 registerUpdateRoutes(app, { updates: updateService });
 registerLocalProviderRoutes(app, { store: localProviderStore });
-registerOfficeRoutes(app, { store: officeStore, runner: officeRunner, projects: projectStore, agentService });
+registerOfficeRoutes(app, { store: officeStore, runner: officeRunner, projects: projectStore, agentService, events: officeEvents });
 registerMonitorRoutes(app, { monitor: monitorService });
 registerExportRoutes(app, { exports: dataExportService });
 
@@ -1464,6 +1475,7 @@ const shutdown = async (signal: string) => {
   app.log.info({ signal }, 'shutting down');
   await telegramMirror.stop();
   await telegramInbound.stop();
+  officeWorker.stop();
   automationScheduler.stop();
   backupService.stop();
   updateService.stop();
@@ -1489,6 +1501,7 @@ const start = async () => {
   try {
     await app.listen({ host, port });
     await telegramInbound.start();
+    officeWorker.start();
     automationScheduler.start();
     backupService.start();
     updateService.start();

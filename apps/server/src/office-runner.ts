@@ -19,6 +19,7 @@ export interface OfficeRunnerOptions {
   agentService: AgentService;
   log?: (event: string, details?: Record<string, unknown>) => void;
   onApprovalRequired?: (task: OfficeTask, bot: OfficeBot) => void;
+  onTaskFinished?: (task: OfficeTask) => void;
 }
 
 function safeError(error: unknown): string {
@@ -59,6 +60,7 @@ export class OfficeRunner {
   private readonly agentService: AgentService;
   private readonly log: (event: string, details?: Record<string, unknown>) => void;
   private readonly onApprovalRequired?: (task: OfficeTask, bot: OfficeBot) => void;
+  private readonly onTaskFinished?: (task: OfficeTask) => void;
   private readonly active = new Set<string>();
 
   constructor(options: OfficeRunnerOptions) {
@@ -66,6 +68,7 @@ export class OfficeRunner {
     this.agentService = options.agentService;
     this.log = options.log ?? (() => undefined);
     this.onApprovalRequired = options.onApprovalRequired;
+    this.onTaskFinished = options.onTaskFinished;
   }
 
   isRunning(taskId: string): boolean {
@@ -100,6 +103,12 @@ export class OfficeRunner {
       }
       await new Promise(resolve => setTimeout(resolve, 250));
     }
+  }
+
+  private notifyFinished(taskId: string): void {
+    const task = this.store.getTask(taskId);
+    if (!task) return;
+    try { this.onTaskFinished?.(task); } catch (error) { this.log('office_task_event_failed', { taskId, error: safeError(error) }); }
   }
 
   private async execute(taskId: string, bot: OfficeBot, task: OfficeTask): Promise<void> {
@@ -158,6 +167,7 @@ export class OfficeRunner {
           ...(output ? { output } : {}),
           artifacts,
         });
+        this.notifyFinished(taskId);
       } else if (task.approvalRequired || bot.approvalPolicy === 'always') {
         const now = Date.now();
         await this.store.finishTask(taskId, {
@@ -177,6 +187,7 @@ export class OfficeRunner {
         });
       }
       if (notePath) await this.store.setTaskNotePath(taskId, notePath).catch(() => undefined);
+      this.notifyFinished(taskId);
       this.log('office_task_finished', { taskId, botId: bot.id, status: outcome, approvalRequired: task.approvalRequired });
     } catch (error) {
       if (sessionId) await this.agentService.abort(sessionId).catch(() => undefined);

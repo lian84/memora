@@ -3137,3 +3137,50 @@ pending deferred artifact slot that could lose files.
   with an event queue and short PM continuation turns.
 - Notes currently remain as immutable task snapshots; decision/revision updates
   will add a new note or a decision sidecar later.
+
+---
+## ADR-086 — Durable Office event queue and short PM wake-ups
+**Date:** 2026-12-04
+**Status:** accepted
+
+### Context
+
+The PM still called `office_wait_task`, keeping one chat turn open for the whole
+duration of a task. This blocked the PM conversation, made long tasks fragile and
+made fan-out (one research task → several PDF tasks) depend on a single long
+turn.
+
+### Decision
+
+- Add a persistent Office event queue in
+  `$MEMORA_DATA_DIR/office/events.json`. Events are deduplicated by task/type and
+  record attempts, status and errors.
+- The Office runner emits `task.completed`, `task.failed`, `task.timeout` and
+  `task.waiting_approval` events. Approval, revision and close actions enqueue
+  `task.approved`, `task.revision_requested` and `task.closed`.
+- Add a serial `OfficeWorker`. It claims one event, ensures the PM session,
+  starts a short PM turn through `TurnManager` and waits for that turn. The PM
+  receives task status, note path, artifacts, request progress and explicit
+  instructions to create child tasks or publish a result.
+- The worker never processes two events concurrently. If a user PM turn is
+  active, the event turn is queued by TurnManager.
+- The PM is instructed not to use `office_wait_task` in the normal flow. The tool
+  remains available for explicit debug use.
+- Task dependencies, request grouping, handoff notes and project artifact
+  promotion are already in the task graph layer; the worker uses them to
+  orchestrate fan-out.
+- Milestone progress is exposed by the request summary and included in PM event
+  prompts. The UI request strip remains the deterministic source of truth.
+
+### Consequences
+
+- The PM chat is free while specialists work; it wakes for bounded decision
+  turns.
+- A crash leaves pending events recoverable; claimed processing events return to
+  pending on load.
+- Fan-out is model-driven through the PM prompt, not a hard-coded news splitter.
+  The task graph and `requestId` bound the work.
+- Event turns and user PM turns share one session and are serialized by
+  TurnManager.
+- Result publishing remains a PM tool; copying result artifacts into the result
+  chat is future work.
