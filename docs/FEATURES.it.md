@@ -194,6 +194,9 @@ Ultimo aggiornamento: 2026-12-03.
 - [x] Creazione dei task solo tramite PM, con progetto, obiettivo e criteri di accettazione opzionali.
 - [x] Esecuzione tramite l’`AgentService` esistente di Pi Coding Agent; i task in esecuzione diventano interrotti dopo un riavvio.
 - [x] Storico dei task con output, link alla sessione e metadati degli artefatti.
+- [x] Metadati task graph (`requestId`, `dependsOn`, `inputRefs`, `noteRequired`) e progresso richiesta.
+- [x] Note di handoff in `files/notes/` e artefatti finali promossi in `artifacts/` del progetto.
+- [x] Più artefatti differiti per turno vengono accodati.
 - [x] Console Office a schede: Regia, Kanban Task e Specialisti.
 - [x] Chat Regia con barra progetti a livello Ufficio; il progetto attivo fornisce memoria, fonti e prompt per turno. Creazione task solo PM e una chat di risultato per richiesta di progetto.
 - [x] I composer PM/task nascondono contesto/MCP e ricerca web; il web resta una capability dello specialista.

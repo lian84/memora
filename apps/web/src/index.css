@@ -2447,3 +2447,10 @@ html[data-theme="dark"] .brand-logo-dark { display: block; }
   .office-regia-main { order: 2; }
   .office-pm-chat { height: calc(100vh - 300px); }
 }
+.office-request-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 7px; margin-bottom: 10px; }
+.office-request-card { display: flex; flex-direction: column; gap: 5px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.office-request-card > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.office-request-card strong { font-size: 10px; }
+.office-request-progress { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; }
+.office-request-progress progress { flex: 1; height: 5px; accent-color: var(--accent); }
+.office-request-card small { color: var(--muted); font-size: 9px; }

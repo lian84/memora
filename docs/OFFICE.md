@@ -36,7 +36,12 @@ Implemented:
 - task and direct-chat sessions are filtered from the normal sidebar;
 - task approval gates with artifact previews; raw technical output is collapsed;
 - web search remains a specialist capability and is hidden from the PM/task
-  composers.
+  composers;
+- task graph fields (`requestId`, `dependsOn`, `inputRefs`, `noteRequired`) and
+  request-level progress in the Task view;
+- handoff notes in `files/notes/<requestId>/` and final deliverables promoted to
+  `artifacts/<requestId>/` in the project;
+- multiple deferred artifacts per turn are queued instead of overwritten.
 
 Not yet implemented:
 
@@ -55,8 +60,17 @@ All runtime data stays outside the repository:
 ```text
 $MEMORA_DATA_DIR/office/
 ├── bots.json
+├── state.json
 └── tasks/
     └── task_<uuid>.json
+```
+
+Task output and handoff files live in the project:
+
+```text
+projects/<project-id>/
+├── artifacts/<requestId>/<taskId>/
+└── files/notes/<requestId>/<taskId>-<bot>.md
 ```
 
 `bots.json` and task files are mode `0600`. The store is file-based; SQLite is
@@ -145,7 +159,8 @@ configuration.
 
 ## Next milestones
 
-1. Deterministic acceptance and revision loop with enforced limits.
+1. Event-driven PM worker, parallel fan-out and request-level decisions.
+2. Deterministic acceptance and revision loop with enforced limits.
 2. Telegram PM chat and Office notifications.
 3. Persistent schedule/email/webhook triggers.
 4. Bot proposals and controlled hiring.

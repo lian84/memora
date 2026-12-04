@@ -3091,3 +3091,49 @@ make this worse because they would apply across projects.
   the task project.
 - The turn API and persisted TurnInfo gain an optional project ID; old turns
   remain valid.
+
+---
+## ADR-085 — Request grouping, handoff notes and project artifact promotion
+**Date:** 2026-12-04
+**Status:** accepted
+
+### Context
+
+A PM request can require several specialist tasks and final files. The first
+Office runner kept task sessions isolated, but had no request grouping, no
+handoff document between tasks, no project artifact destination and a single
+pending deferred artifact slot that could lose files.
+
+### Decision
+
+- Add optional task graph metadata: `requestId`, `parentTaskId`, `dependsOn`,
+  `inputRefs`, `noteRequired`, `notePath`. Tasks can be grouped and started only
+  after dependencies are completed. A request is limited to 20 active tasks.
+- A task that needs to feed a subsequent task produces a Markdown handoff note in
+  `projects/<project-id>/files/notes/<requestId>/<taskId>-<bot>.md`. The note is
+  not indexed and remains visible in project files.
+- Final deliverables are promoted to
+  `projects/<project-id>/artifacts/<requestId>/<taskId>/<filename>`. This folder
+  is visible in project files; the session artifact remains the source record.
+- `inputRefs` are resolved by the runner and their content is included in the
+  specialist task prompt. This avoids sharing a whole specialist transcript with
+  the next bot.
+- Replace the single pending deferred artifact slot with a queue, so multiple
+  PDF/DOCX/XLSX/PPTX requests in one turn are not silently overwritten.
+- The Office snapshot exposes request-level progress
+  (`completed/total`, running, waiting approval, failed) and the Task view shows
+  a progress strip.
+- The PM can create grouped tasks with `requestId`, dependencies and input
+  references. The event-driven PM worker, request-level approval and artifact
+  copying into the result chat are still future work.
+
+### Consequences
+
+- Scout can hand a research note to several Scribe tasks without exposing its
+  full conversation.
+- Final files are stored in the project, not lost in a task session.
+- Request progress is derived from tasks instead of invented by the model.
+- The current PM still uses `office_wait_task`; the next milestone replaces it
+  with an event queue and short PM continuation turns.
+- Notes currently remain as immutable task snapshots; decision/revision updates
+  will add a new note or a decision sidecar later.

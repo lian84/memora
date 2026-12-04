@@ -265,6 +265,12 @@ function taskFrom(value: unknown): OfficeTask {
     ...(typeof value.projectId === 'string' && value.projectId
       ? { projectId: value.projectId }
       : {}),
+    ...(typeof value.requestId === 'string' && value.requestId ? { requestId: value.requestId } : {}),
+    ...(typeof value.parentTaskId === 'string' && value.parentTaskId ? { parentTaskId: value.parentTaskId } : {}),
+    ...(Array.isArray(value.dependsOn) ? { dependsOn: value.dependsOn.filter((item): item is string => typeof item === 'string') } : {}),
+    ...(Array.isArray(value.inputRefs) ? { inputRefs: value.inputRefs.filter((item): item is string => typeof item === 'string') } : {}),
+    ...(value.noteRequired === true ? { noteRequired: true } : {}),
+    ...(typeof value.notePath === 'string' && value.notePath ? { notePath: value.notePath } : {}),
     objective: value.objective,
     ...(typeof value.acceptanceCriteria === 'string' && value.acceptanceCriteria
       ? { acceptanceCriteria: value.acceptanceCriteria }
@@ -298,6 +304,7 @@ function taskFrom(value: unknown): OfficeTask {
           name: item.name,
           kind: item.kind as OfficeTask['artifacts'][number]['kind'],
           version: Math.max(1, Math.floor(item.version)),
+          ...(typeof item.projectPath === 'string' && item.projectPath ? { projectPath: item.projectPath } : {}),
         },
       ];
     }),
@@ -540,11 +547,27 @@ export class OfficeStore {
       input.projectId === undefined || input.projectId === null || input.projectId === ''
         ? undefined
         : optionalId(input.projectId, 'Progetto');
+    const requestId = input.requestId === undefined || input.requestId === null || input.requestId === ''
+      ? undefined
+      : optionalId(input.requestId, 'Richiesta');
+    const parentTaskId = input.parentTaskId === undefined || input.parentTaskId === null || input.parentTaskId === ''
+      ? undefined
+      : optionalId(input.parentTaskId, 'Task padre');
+    if (requestId && this.tasks.filter(task => task.requestId === requestId && task.status !== 'cancelled' && task.status !== 'closed').length >= OFFICE_LIMITS.maxTasksPerRequest) {
+      throw new OfficeStoreError('office_request_task_limit', 'Limite task per richiesta raggiunto', 409);
+    }
+    const dependsOn = Array.isArray(input.dependsOn) ? input.dependsOn.filter(value => typeof value === 'string' && /^[A-Za-z0-9._-]{1,120}$/.test(value)) : [];
+    const inputRefs = Array.isArray(input.inputRefs) ? input.inputRefs.filter(value => typeof value === 'string' && value.length <= 500) : [];
     const now = this.now();
     const task: OfficeTask = {
       id: `task_${crypto.randomUUID()}`,
       botId: bot.id,
       ...(projectId ? { projectId } : {}),
+      ...(requestId ? { requestId } : {}),
+      ...(parentTaskId ? { parentTaskId } : {}),
+      ...(dependsOn.length > 0 ? { dependsOn } : {}),
+      ...(inputRefs.length > 0 ? { inputRefs } : {}),
+      ...(input.noteRequired === true ? { noteRequired: true } : {}),
       objective,
       ...(acceptanceCriteria ? { acceptanceCriteria } : {}),
       status: 'queued',
@@ -571,6 +594,15 @@ export class OfficeStore {
     return structuredClone(updated);
   }
 
+  async setTaskNotePath(id: string, notePath: string): Promise<OfficeTask> {
+    const index = this.tasks.findIndex((item) => item.id === id);
+    if (index < 0) throw new OfficeStoreError('office_task_not_found', 'Task non trovato', 404);
+    const updated: OfficeTask = { ...this.tasks[index], notePath, updatedAt: this.now() };
+    this.tasks[index] = updated;
+    await this.persistTask(updated);
+    return structuredClone(updated);
+  }
+
   async startTask(id: string): Promise<OfficeTask> {
     const index = this.tasks.findIndex((item) => item.id === id);
     if (index < 0) throw new OfficeStoreError('office_task_not_found', 'Task non trovato', 404);
@@ -581,6 +613,8 @@ export class OfficeStore {
       throw new OfficeStoreError('office_task_closed', 'Task già concluso o in attesa di approvazione', 409);
     if (task.attempts >= task.maxAttempts)
       throw new OfficeStoreError('office_task_attempts_exhausted', 'Tentativi massimi esauriti', 409);
+    const pendingDependency = (task.dependsOn ?? []).find(id => this.tasks.find(item => item.id === id)?.status !== 'completed');
+    if (pendingDependency) throw new OfficeStoreError('office_task_dependencies_pending', 'Un task da cui dipende non è completato', 409);
     const now = this.now();
     const updated: OfficeTask = {
       ...task,
@@ -717,9 +751,21 @@ export class OfficeStore {
       (task) =>
         task.status === 'failed' || task.status === 'timeout' || task.status === 'interrupted' || task.status === 'rejected'
     ).length;
+    const requests = new Map<string, OfficeSnapshot['requests'][number]>();
+    for (const task of tasks) {
+      if (!task.requestId) continue;
+      const item = requests.get(task.requestId) ?? { requestId: task.requestId, ...(task.projectId ? { projectId: task.projectId } : {}), total: 0, completed: 0, running: 0, waitingApproval: 0, failed: 0 };
+      item.total += 1;
+      if (task.status === 'completed') item.completed += 1;
+      else if (task.status === 'running' || task.status === 'queued') item.running += 1;
+      else if (task.status === 'waiting_approval') item.waitingApproval += 1;
+      else if (task.status === 'failed' || task.status === 'timeout' || task.status === 'interrupted' || task.status === 'rejected') item.failed += 1;
+      requests.set(task.requestId, item);
+    }
     return {
       bots: this.listBots(),
       tasks,
+      requests: [...requests.values()],
       ...(this.pmSessionId ? { pmSessionId: this.pmSessionId } : {}),
       directSessions: this.listDirectSessions(),
       summary: {

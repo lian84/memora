@@ -216,6 +216,9 @@ Last updated: 2026-12-03.
 - [x] PM-only task creation with project scope, objective and optional acceptance criteria.
 - [x] Task execution through the existing Pi Coding Agent `AgentService`; running tasks become interrupted after a restart.
 - [x] Task history with output, session link and artifact metadata.
+- [x] Task graph metadata (`requestId`, `dependsOn`, `inputRefs`, `noteRequired`) and request progress.
+- [x] Handoff notes in project `files/notes/` and final artifacts promoted to project `artifacts/`.
+- [x] Multiple deferred artifacts per turn are queued.
 - [x] Tabbed Office console: Regia, Task Kanban and Specialists.
 - [x] Regia chat with an Office-level project rail; the active project supplies per-turn memory, sources and prompt. PM-only task creation and one result chat per project request.
 - [x] PM/task composers hide session context/MCP controls and web search; web remains a specialist capability.

@@ -1,5 +1,6 @@
 import type { AgentService } from '@memora/agent';
 import type { OfficeBot, OfficeTask, OfficeTaskArtifact } from '@memora/shared';
+import { importProjectArtifact, readProjectFile, saveProjectNote } from './project-files.js';
 import type { OfficeStore } from './office-store.js';
 
 export class OfficeRunnerError extends Error {
@@ -24,14 +25,25 @@ function safeError(error: unknown): string {
   return (error instanceof Error ? error.message : String(error)).slice(0, 4_000);
 }
 
-function taskPrompt(bot: OfficeBot, task: OfficeTask): string {
+async function taskPrompt(dataDir: string, bot: OfficeBot, task: OfficeTask): Promise<string> {
+  const inputs: string[] = [];
+  if (task.projectId) {
+    for (const ref of task.inputRefs ?? []) {
+      try {
+        const file = await readProjectFile(dataDir, task.projectId, ref);
+        inputs.push(`--- ${ref} ---\n${file.buffer.toString('utf8').slice(0, 30_000)}`);
+      } catch {
+        inputs.push(`--- ${ref} ---\n(input non leggibile)`);
+      }
+    }
+  }
   return `Sei ${bot.name}, ${bot.role === 'manager' ? 'il manager' : 'uno specialista'} dell'ufficio Memora.
 
 MISSIONE DEL BOT
 ${bot.mission}
 
 TASK ASSEGNATO
-Obiettivo: ${task.objective}${task.acceptanceCriteria ? `\nCriteri di accettazione:\n${task.acceptanceCriteria}` : ''}${task.revisionFeedback ? `\nFeedback della revisione precedente:\n${task.revisionFeedback}` : ''}
+Obiettivo: ${task.objective}${task.acceptanceCriteria ? `\nCriteri di accettazione:\n${task.acceptanceCriteria}` : ''}${task.revisionFeedback ? `\nFeedback della revisione precedente:\n${task.revisionFeedback}` : ''}${inputs.length > 0 ? `\n\nINPUT DI HANDOFF\n${inputs.join('\n\n')}` : ''}
 
 REGOLE DI LAVORO
 - Lavora esclusivamente su questo task e non inventare dati, fonti o artefatti.
@@ -124,7 +136,7 @@ export class OfficeRunner {
       let outcome: 'completed' | 'timeout';
       try {
         const sending = this.agentService
-          .sendMessage(sessionId, taskPrompt(bot, task), () => undefined)
+          .sendMessage(sessionId, await taskPrompt(this.agentService.dataDir, bot, task), () => undefined)
           .then(() => 'completed' as const)
           .catch((error: unknown) => {
             if (timedOut) return 'timeout' as const;
@@ -136,7 +148,8 @@ export class OfficeRunner {
       }
 
       const output = await this.lastAssistantText(sessionId);
-      const artifacts = await this.artifacts(sessionId);
+      const artifacts = await this.artifacts(sessionId, task);
+      const notePath = outcome === 'completed' ? await this.writeHandoffNote(task, output, artifacts, task.approvalRequired || bot.approvalPolicy === 'always' ? 'waiting_approval' : 'completed') : undefined;
       if (outcome === 'timeout') {
         await this.store.finishTask(taskId, {
           status: 'timeout',
@@ -163,11 +176,12 @@ export class OfficeRunner {
           artifacts,
         });
       }
+      if (notePath) await this.store.setTaskNotePath(taskId, notePath).catch(() => undefined);
       this.log('office_task_finished', { taskId, botId: bot.id, status: outcome, approvalRequired: task.approvalRequired });
     } catch (error) {
       if (sessionId) await this.agentService.abort(sessionId).catch(() => undefined);
       const output = sessionId ? await this.lastAssistantText(sessionId).catch(() => '') : '';
-      const artifacts = sessionId ? await this.artifacts(sessionId).catch(() => []) : [];
+      const artifacts = sessionId ? await this.artifacts(sessionId, task).catch(() => []) : [];
       await this.store
         .finishTask(taskId, {
           status: 'failed',
@@ -194,17 +208,50 @@ export class OfficeRunner {
     return '';
   }
 
-  private async artifacts(sessionId: string): Promise<OfficeTaskArtifact[]> {
+  private async artifacts(sessionId: string, task: OfficeTask): Promise<OfficeTaskArtifact[]> {
     try {
       const artifacts = await this.agentService.listArtifacts(sessionId);
-      return artifacts.map((artifact) => ({
-        id: artifact.id,
-        name: artifact.name,
-        kind: artifact.kind,
-        version: artifact.version,
-      }));
+      const result: OfficeTaskArtifact[] = [];
+      for (const artifact of artifacts) {
+        let projectPath: string | undefined;
+        if (task.projectId) {
+          try {
+            const full = await this.agentService.getArtifact(sessionId, artifact.id);
+            const imported = await importProjectArtifact(
+              this.agentService.dataDir,
+              task.projectId,
+              task.requestId ?? task.id,
+              task.id,
+              artifact.name,
+              full.buffer,
+            );
+            projectPath = imported.path;
+          } catch (error) {
+            this.log('office_artifact_promotion_failed', { taskId: task.id, artifactId: artifact.id, error: safeError(error) });
+          }
+        }
+        result.push({
+          id: artifact.id,
+          name: artifact.name,
+          kind: artifact.kind,
+          version: artifact.version,
+          ...(projectPath ? { projectPath } : {}),
+        });
+      }
+      return result;
     } catch {
       return [];
+    }
+  }
+
+  private async writeHandoffNote(task: OfficeTask, output: string, artifacts: OfficeTaskArtifact[], status: 'completed' | 'waiting_approval'): Promise<string | undefined> {
+    if (!task.projectId || !task.noteRequired || !output.trim()) return undefined;
+    const content = `---\ntaskId: ${task.id}\nrequestId: ${task.requestId ?? ''}\nprojectId: ${task.projectId}\nbotId: ${task.botId}\nstatus: ${status}\ncreatedAt: ${new Date().toISOString()}\nartifacts:\n${artifacts.map(artifact => `  - ${artifact.name}${artifact.projectPath ? ` (${artifact.projectPath})` : ''}`).join('\n') || '  []'}\n---\n\n${output.trim()}\n`;
+    try {
+      return await saveProjectNote(this.agentService.dataDir, task.projectId, task.requestId ?? task.id, task.id, task.botId, content);
+    } catch (error) {
+      this.log('office_note_write_failed', { taskId: task.id, error: safeError(error) });
+      return undefined;
     }
   }
 }

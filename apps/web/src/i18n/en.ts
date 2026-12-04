@@ -1316,4 +1316,8 @@ export const en: Record<string, string> = {
   "globale": "global",
   "fonti": "sources",
   "nessuna": "none",
+  "Richieste in lavorazione": "Requests in progress",
+  "{count} in corso": "{count} running",
+  "{count} da approvare": "{count} awaiting approval",
+  "Apri nel progetto": "Open in project",
 };

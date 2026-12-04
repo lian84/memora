@@ -5,7 +5,7 @@ import path from 'node:path';
 import fastify from 'fastify';
 import { renderXlsxFromMarkdown } from '@memora/agent';
 import { ProjectStore } from './projects.js';
-import { importProjectFile, listProjectFiles, registerProjectFileRoutes, resolveProjectFilePath } from './project-files.js';
+import { importProjectArtifact, importProjectFile, listProjectFiles, registerProjectFileRoutes, resolveProjectFilePath, saveProjectNote } from './project-files.js';
 
 const roots: string[] = [];
 afterEach(async () => { await Promise.all(roots.splice(0).map(root => fs.rm(root, { recursive: true, force: true }))); });
@@ -66,6 +66,19 @@ describe('project files API', () => {
     } finally {
       await app.close();
     }
+  });
+
+  it('promuove artefatti e note di handoff nelle cartelle del progetto', async () => {
+    const { root } = await fixture();
+    const artifact = await importProjectArtifact(root, 'orione', 'req-1', 'task-1', 'brief.pdf', Buffer.from('%PDF-1.4 brief'));
+    const notePath = await saveProjectNote(root, 'orione', 'req-1', 'task-1', 'scribe', '# Consegna\n\nBrief pronto.');
+    expect(artifact.path).toBe('artifacts/req-1/task-1/brief.pdf');
+    expect(notePath).toBe('files/notes/req-1/task-1-scribe.md');
+    const listed = await listProjectFiles(root, 'orione');
+    expect(listed.files.map(file => file.path)).toContain('artifacts/req-1/task-1/brief.pdf');
+    expect(listed.files.map(file => file.path)).toContain('files/notes/req-1/task-1-scribe.md');
+    const note = await resolveProjectFilePath(root, 'orione', notePath);
+    expect(await (await import('node:fs/promises')).readFile(note.absolutePath, 'utf8')).toContain('# Consegna');
   });
 
   it('riconosce e archivia file Excel e PowerPoint', async () => {

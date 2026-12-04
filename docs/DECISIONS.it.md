@@ -2982,3 +2982,53 @@ peggiorerebbe la situazione perché si applicherebbero a tutti i progetti.
   progetto; le chat dei task ereditano il progetto del task.
 - L’API dei turni e il TurnInfo persistito hanno un project ID opzionale; i turni
   precedenti restano validi.
+
+---
+## ADR-085 — Raggruppamento richieste, note di handoff e promozione artefatti
+**Data:** 2026-12-04
+**Stato:** accepted
+
+### Contesto
+
+Una richiesta al PM può richiedere più task specialistici e file finali. Il primo
+runner Office manteneva isolate le sessioni dei task, ma non aveva
+raggruppamento per richiesta, documento di passaggio tra task, destinazione degli
+artefatti nel progetto e un solo slot per artefatti differiti, con rischio di
+perdita dei file.
+
+### Decisione
+
+- Aggiungere metadati opzionali al task graph: `requestId`, `parentTaskId`,
+  `dependsOn`, `inputRefs`, `noteRequired`, `notePath`. I task possono essere
+  raggruppati e avviati solo dopo il completamento delle dipendenze. Una
+  richiesta è limitata a 20 task attivi.
+- Un task che deve alimentare un task successivo produce una nota Markdown in
+  `projects/<project-id>/files/notes/<requestId>/<taskId>-<bot>.md`. La nota non
+  viene indicizzata e resta visibile nei file di progetto.
+- I deliverable finali vengono promossi in
+  `projects/<project-id>/artifacts/<requestId>/<taskId>/<filename>`. La cartella
+  è visibile nei file di progetto; l’artefatto di sessione resta il record
+  sorgente.
+- Gli `inputRefs` vengono risolti dal runner e il loro contenuto è incluso nel
+  prompt del task specialistico. Questo evita di condividere l’intero transcript
+  di uno specialista con il bot successivo.
+- Sostituire il singolo slot per artefatti differiti con una coda, così più
+  richieste PDF/DOCX/XLSX/PPTX nello stesso turno non vengono sovrascritte.
+- Lo snapshot Office espone il progresso per richiesta
+  (`completed/total`, running, waiting approval, failed) e la vista Task mostra
+  una barra di avanzamento.
+- Il PM può creare task raggruppati con `requestId`, dipendenze e input
+  reference. PM worker event-driven, approvazione per richiesta e copia degli
+  artefatti nella chat di risultato restano lavoro futuro.
+
+### Conseguenze
+
+- Scout può consegnare una nota di ricerca a più task Scribe senza esporre la
+  propria conversazione completa.
+- I file finali sono conservati nel progetto, non dispersi nella sessione del
+  task.
+- Il progresso della richiesta deriva dai task, non viene inventato dal modello.
+- Il PM usa ancora `office_wait_task`; il prossimo milestone lo sostituisce con
+  una coda eventi e turni PM brevi.
+- Le note restano snapshot immutabili del task; gli aggiornamenti di
+  decisione/revisione aggiungeranno una nuova nota o un sidecar in futuro.

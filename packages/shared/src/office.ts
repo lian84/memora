@@ -45,6 +45,7 @@ export const OFFICE_LIMITS = {
   maxAttemptsMax: 3,
   maxRunsPerDayMax: 500,
   maxBots: 32,
+  maxTasksPerRequest: 20,
 } as const;
 
 export interface OfficeBotTools {
@@ -89,6 +90,8 @@ export interface OfficeTaskArtifact {
   name: string;
   kind: ArtifactKind;
   version: number;
+  /** Percorso relativo nel progetto dopo la promozione. */
+  projectPath?: string;
 }
 
 export interface OfficeTaskApproval {
@@ -102,6 +105,12 @@ export interface OfficeTask {
   id: string;
   botId: string;
   projectId?: string;
+  requestId?: string;
+  parentTaskId?: string;
+  dependsOn?: string[];
+  inputRefs?: string[];
+  noteRequired?: boolean;
+  notePath?: string;
   objective: string;
   acceptanceCriteria?: string;
   status: OfficeTaskStatus;
@@ -127,6 +136,11 @@ export interface OfficeTask {
 export interface OfficeTaskInput {
   botId: string;
   projectId?: string | null;
+  requestId?: string | null;
+  parentTaskId?: string | null;
+  dependsOn?: string[];
+  inputRefs?: string[];
+  noteRequired?: boolean;
   objective: string;
   acceptanceCriteria?: string | null;
   approvalRequired?: boolean;
@@ -166,9 +180,20 @@ export interface OfficeDirectSession {
   createdAt: number;
 }
 
+export interface OfficeRequestSummary {
+  requestId: string;
+  projectId?: string;
+  total: number;
+  completed: number;
+  running: number;
+  waitingApproval: number;
+  failed: number;
+}
+
 export interface OfficeSnapshot {
   bots: OfficeBot[];
   tasks: OfficeTask[];
+  requests: OfficeRequestSummary[];
   summary: OfficeSummary;
   pmSessionId?: string;
   directSessions: OfficeDirectSession[];

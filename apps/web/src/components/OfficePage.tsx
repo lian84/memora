@@ -21,6 +21,7 @@ import { OfficeSessionChat } from './OfficeSessionChat';
 import {
   approveOfficeTask,
   artifactPreviewUrl,
+  projectFileUrl,
   artifactUrl,
   closeOfficeTask,
   createOfficeDirectChat,
@@ -262,6 +263,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
   const selectedDetailBot = snapshot?.bots.find(bot => bot.id === detailBotId) ?? null;
   const specialists = snapshot?.bots.filter(bot => bot.role === 'specialist') ?? [];
   const pendingApprovals = snapshot?.tasks.filter(task => task.status === 'waiting_approval') ?? [];
+  const requests = snapshot?.requests ?? [];
 
   const activeTaskFor = (botId: string) => snapshot?.tasks.find(task => task.botId === botId && (task.status === 'running' || task.status === 'queued' || task.status === 'waiting_approval'));
   const botName = useMemo(() => new Map((snapshot?.bots ?? []).map(bot => [bot.id, bot.name])), [snapshot]);
@@ -384,7 +386,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
                 <div className="office-section-heading"><h3>{t('Il PM chiede una decisione')}</h3><span>{pendingApprovals.length}</span></div>
                 {pendingApprovals.map(task => (
                   <article className="office-approval-card" key={task.id}>
-                    <div><span className="office-task-bot">{botName.get(task.botId) ?? task.botId}</span><h4>{task.objective}</h4>{task.artifacts.length > 0 && <div className="office-artifacts">{task.artifacts.map(artifact => task.sessionId ? <span className="office-artifact" key={artifact.id}><a href={artifactPreviewUrl(task.sessionId, artifact.id)} target="_blank" rel="noreferrer">{artifact.name}</a><a href={artifactUrl(task.sessionId, artifact.id)} target="_blank" rel="noreferrer" aria-label={t('Scarica {name}', { name: artifact.name })}>↓</a></span> : null)}</div>}</div>
+                    <div><span className="office-task-bot">{botName.get(task.botId) ?? task.botId}</span><h4>{task.objective}</h4>{task.artifacts.length > 0 && <div className="office-artifacts">{task.artifacts.map(artifact => task.sessionId ? <span className="office-artifact" key={artifact.id}><a href={artifactPreviewUrl(task.sessionId, artifact.id)} target="_blank" rel="noreferrer">{artifact.name}</a><a href={artifactUrl(task.sessionId, artifact.id)} target="_blank" rel="noreferrer" aria-label={t('Scarica {name}', { name: artifact.name })}>↓</a>{artifact.projectPath && task.projectId && <a href={projectFileUrl(task.projectId, artifact.projectPath)} target="_blank" rel="noreferrer" aria-label={t('Apri nel progetto')}>↗</a>}</span> : null)}</div>}</div>
                     <div className="office-approval-actions">
                       <button type="button" className="admin-primary" onClick={() => void decide(task, 'approve')}>{t('Approva')}</button>
                       <button type="button" className="admin-secondary" onClick={() => setDecision({ task, action: 'reject' })}>{t('Rifiuta e correggi')}</button>
@@ -399,6 +401,18 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
       )}
 
       {tab === 'tasks' && (
+        <>
+        {requests.length > 0 && (
+          <section className="office-request-strip" aria-label={t('Richieste in lavorazione')}>
+            {requests.map(request => (
+              <article className="office-request-card" key={request.requestId}>
+                <div><span className="office-eyebrow">{request.projectId ?? t('Nessun progetto')}</span><strong>{request.requestId}</strong></div>
+                <div className="office-request-progress"><span>{request.completed}/{request.total}</span><progress max={request.total} value={request.completed} /></div>
+                <small>{request.running > 0 ? t('{count} in corso', { count: request.running }) : request.waitingApproval > 0 ? t('{count} da approvare', { count: request.waitingApproval }) : t('Completata')}</small>
+              </article>
+            ))}
+          </section>
+        )}
         <section className="office-kanban" aria-label={t('Bacheca dei task')}>
           {KANBAN_COLUMNS.map(column => {
             const tasks = (snapshot?.tasks ?? []).filter(task => column.statuses.includes(task.status));
@@ -421,6 +435,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
             );
           })}
         </section>
+        </>
       )}
 
       {tab === 'specialists' && (

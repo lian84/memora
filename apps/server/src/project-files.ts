@@ -257,3 +257,71 @@ export function registerProjectFileRoutes(app: FastifyInstance, deps: ProjectFil
     }
   });
 }
+
+const OFFICE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/;
+
+function officeSegment(value: string, field: string): string {
+  const normalized = value.trim();
+  if (!OFFICE_SEGMENT.test(normalized)) throw new ProjectFileError('invalid_project_file_path', `${field} non valido`);
+  return normalized;
+}
+
+/** Promuove un artefatto di una sessione nella cartella artifacts del progetto. */
+export async function importProjectArtifact(
+  dataDir: string,
+  projectId: string,
+  requestId: string,
+  taskId: string,
+  filename: string,
+  buffer: Buffer,
+): Promise<ProjectFileInfo> {
+  if (buffer.byteLength === 0) throw new ProjectFileError('empty_project_file', 'Artefatto vuoto');
+  if (buffer.byteLength > MAX_FILE_BYTES) throw new ProjectFileError('project_file_too_large', 'Artefatto troppo grande', 413);
+  const request = officeSegment(requestId, 'Richiesta');
+  const task = officeSegment(taskId, 'Task');
+  const root = projectRoot(dataDir, projectId);
+  const directory = path.join(root, 'artifacts', request, task);
+  await fs.mkdir(directory, { recursive: true, mode: 0o700 });
+  const safe = safeProjectFilename(filename);
+  const absolutePath = path.join(directory, safe);
+  try {
+    await fs.writeFile(absolutePath, buffer, { mode: 0o600, flag: 'wx' });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    return { path: `artifacts/${request}/${task}/${safe}`, name: safe, directory: `artifacts/${request}/${task}`, extension: path.extname(safe).slice(1).toLowerCase(), kind: classifyProjectFile(safe), size: buffer.byteLength, modifiedAt: Date.now() };
+  }
+  const stat = await fs.stat(absolutePath);
+  return {
+    path: `artifacts/${request}/${task}/${safe}`,
+    name: safe,
+    directory: `artifacts/${request}/${task}`,
+    extension: path.extname(safe).slice(1).toLowerCase(),
+    kind: classifyProjectFile(safe),
+    size: stat.size,
+    modifiedAt: stat.mtimeMs,
+  };
+}
+
+/** Scrive una nota Markdown di handoff in files/notes/<request>/<task>-<bot>.md. */
+export async function saveProjectNote(
+  dataDir: string,
+  projectId: string,
+  requestId: string,
+  taskId: string,
+  botId: string,
+  content: string,
+): Promise<string> {
+  const request = officeSegment(requestId, 'Richiesta');
+  const task = officeSegment(taskId, 'Task');
+  const bot = officeSegment(botId, 'Bot');
+  const root = projectRoot(dataDir, projectId);
+  const directory = path.join(root, 'files', 'notes', request);
+  await fs.mkdir(directory, { recursive: true, mode: 0o700 });
+  const filename = `${task}-${bot}.md`;
+  const absolutePath = path.join(directory, filename);
+  const temporary = `${absolutePath}.tmp-${process.pid}`;
+  await fs.writeFile(temporary, content.endsWith('\n') ? content : `${content}\n`, { mode: 0o600 });
+  await fs.rename(temporary, absolutePath);
+  await fs.chmod(absolutePath, 0o600);
+  return `files/notes/${request}/${filename}`;
+}

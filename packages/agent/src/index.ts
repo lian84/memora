@@ -91,6 +91,12 @@ function taskSummary(task: OfficeTask): Record<string, unknown> {
     id: task.id,
     botId: task.botId,
     projectId: task.projectId ?? null,
+    requestId: task.requestId ?? null,
+    parentTaskId: task.parentTaskId ?? null,
+    dependsOn: task.dependsOn ?? [],
+    inputRefs: task.inputRefs ?? [],
+    noteRequired: task.noteRequired === true,
+    notePath: task.notePath ?? null,
     objective: task.objective,
     status: task.status,
     attempts: task.attempts,
@@ -323,7 +329,7 @@ export class AgentService {
   private readonly config: AgentServiceConfig;
   private readonly artifactStore: ArtifactStore;
   private readonly agentProfiles: AgentProfileStore;
-  private readonly pendingArtifactRequests = new Map<SessionId, PendingArtifactRequest>();
+  private readonly pendingArtifactRequests = new Map<SessionId, PendingArtifactRequest[]>();
   private readonly sessions = new Map<
     SessionId,
     {
@@ -1736,36 +1742,39 @@ export class AgentService {
       }
     }
 
-    const pendingArtifact = this.pendingArtifactRequests.get(sessionId);
-    if (pendingArtifact) {
+    const pendingArtifacts = this.pendingArtifactRequests.get(sessionId) ?? [];
+    if (pendingArtifacts.length > 0) {
       this.pendingArtifactRequests.delete(sessionId);
       const lastAssistant = findLastMessage(session.messages, 'assistant');
       const markdown = lastAssistant ? normalizePiContent((lastAssistant as { content?: unknown }).content).trim() : '';
-      if (markdown && pendingArtifact.kind === 'pdf') {
-        try {
-          await this.createPdfArtifact(sessionId, pendingArtifact.format === 'html'
-            ? { title: pendingArtifact.title, html: markdown, format: 'html', ...(pendingArtifact.filename ? { filename: pendingArtifact.filename } : {}), ...(turnSource ? { source: turnSource } : {}) }
-            : { title: pendingArtifact.title, markdown, format: 'markdown', ...(pendingArtifact.filename ? { filename: pendingArtifact.filename } : {}), ...(turnSource ? { source: turnSource } : {}) });
-        } catch {
-          // La risposta testuale resta valida anche se il rendering PDF fallisce.
-        }
-      } else if (markdown && pendingArtifact.kind === 'docx') {
-        try {
-          await this.createDocxArtifact(sessionId, { title: pendingArtifact.title, markdown, ...(pendingArtifact.filename ? { filename: pendingArtifact.filename } : {}), ...(turnSource ? { source: turnSource } : {}) });
-        } catch {
-          // La risposta testuale resta valida anche se il rendering DOCX fallisce.
-        }
-      } else if (markdown && pendingArtifact.kind === 'xlsx') {
-        try {
-          await this.createXlsxArtifact(sessionId, { title: pendingArtifact.title, markdown, ...(pendingArtifact.filename ? { filename: pendingArtifact.filename } : {}), ...(turnSource ? { source: turnSource } : {}) });
-        } catch {
-          // La risposta testuale resta valida anche se il rendering XLSX fallisce.
-        }
-      } else if (markdown && pendingArtifact.kind === 'pptx') {
-        try {
-          await this.createPptxArtifact(sessionId, { title: pendingArtifact.title, markdown, ...(pendingArtifact.filename ? { filename: pendingArtifact.filename } : {}), ...(turnSource ? { source: turnSource } : {}) });
-        } catch {
-          // La risposta testuale resta valida anche se il rendering PPTX fallisce.
+      for (const pendingArtifact of pendingArtifacts) {
+        if (!markdown) break;
+        if (pendingArtifact.kind === 'pdf') {
+          try {
+            await this.createPdfArtifact(sessionId, pendingArtifact.format === 'html'
+              ? { title: pendingArtifact.title, html: markdown, format: 'html', ...(pendingArtifact.filename ? { filename: pendingArtifact.filename } : {}), ...(turnSource ? { source: turnSource } : {}) }
+              : { title: pendingArtifact.title, markdown, format: 'markdown', ...(pendingArtifact.filename ? { filename: pendingArtifact.filename } : {}), ...(turnSource ? { source: turnSource } : {}) });
+          } catch {
+            // La risposta testuale resta valida anche se il rendering PDF fallisce.
+          }
+        } else if (pendingArtifact.kind === 'docx') {
+          try {
+            await this.createDocxArtifact(sessionId, { title: pendingArtifact.title, markdown, ...(pendingArtifact.filename ? { filename: pendingArtifact.filename } : {}), ...(turnSource ? { source: turnSource } : {}) });
+          } catch {
+            // La risposta testuale resta valida anche se il rendering DOCX fallisce.
+          }
+        } else if (pendingArtifact.kind === 'xlsx') {
+          try {
+            await this.createXlsxArtifact(sessionId, { title: pendingArtifact.title, markdown, ...(pendingArtifact.filename ? { filename: pendingArtifact.filename } : {}), ...(turnSource ? { source: turnSource } : {}) });
+          } catch {
+            // La risposta testuale resta valida anche se il rendering XLSX fallisce.
+          }
+        } else if (pendingArtifact.kind === 'pptx') {
+          try {
+            await this.createPptxArtifact(sessionId, { title: pendingArtifact.title, markdown, ...(pendingArtifact.filename ? { filename: pendingArtifact.filename } : {}), ...(turnSource ? { source: turnSource } : {}) });
+          } catch {
+            // La risposta testuale resta valida anche se il rendering PPTX fallisce.
+          }
         }
       }
     }
@@ -2141,7 +2150,7 @@ export class AgentService {
               format: Type.Optional(Type.Union([Type.Literal('markdown'), Type.Literal('html')], { description: 'Formato del testo finale' })),
             }),
             execute: async (_toolCallId, params, _signal, _onUpdate, ctx) => {
-              this.pendingArtifactRequests.set(ctx.sessionManager.getSessionId(), {
+              this.queuePendingArtifact(ctx.sessionManager.getSessionId(), {
                 kind: 'pdf',
                 title: params.title,
                 ...(params.filename ? { filename: params.filename } : {}),
@@ -2164,7 +2173,7 @@ export class AgentService {
               filename: Type.Optional(Type.String({ description: 'Nome file opzionale, con estensione .docx' })),
             }),
             execute: async (_toolCallId, params, _signal, _onUpdate, ctx) => {
-              this.pendingArtifactRequests.set(ctx.sessionManager.getSessionId(), {
+              this.queuePendingArtifact(ctx.sessionManager.getSessionId(), {
                 kind: 'docx',
                 title: params.title,
                 ...(params.filename ? { filename: params.filename } : {}),
@@ -2186,7 +2195,7 @@ export class AgentService {
               filename: Type.Optional(Type.String({ description: 'Nome file opzionale, con estensione .xlsx' })),
             }),
             execute: async (_toolCallId, params, _signal, _onUpdate, ctx) => {
-              this.pendingArtifactRequests.set(ctx.sessionManager.getSessionId(), {
+              this.queuePendingArtifact(ctx.sessionManager.getSessionId(), {
                 kind: 'xlsx',
                 title: params.title,
                 ...(params.filename ? { filename: params.filename } : {}),
@@ -2208,7 +2217,7 @@ export class AgentService {
               filename: Type.Optional(Type.String({ description: 'Nome file opzionale, con estensione .pptx' })),
             }),
             execute: async (_toolCallId, params, _signal, _onUpdate, ctx) => {
-              this.pendingArtifactRequests.set(ctx.sessionManager.getSessionId(), {
+              this.queuePendingArtifact(ctx.sessionManager.getSessionId(), {
                 kind: 'pptx',
                 title: params.title,
                 ...(params.filename ? { filename: params.filename } : {}),
@@ -2368,6 +2377,11 @@ export class AgentService {
                 objective: Type.String({ description: 'Obiettivo completo del task' }),
                 acceptanceCriteria: Type.Optional(Type.String({ description: 'Criteri di accettazione verificabili' })),
                 projectId: Type.Optional(Type.String({ description: 'ID del progetto, se pertinente' })),
+                requestId: Type.Optional(Type.String({ description: 'ID della richiesta che raggruppa più task, per esempio req_...' })),
+                parentTaskId: Type.Optional(Type.String({ description: 'Task padre da cui nasce questo lavoro' })),
+                dependsOn: Type.Optional(Type.Array(Type.String(), { description: 'ID dei task che devono essere completati prima' })),
+                inputRefs: Type.Optional(Type.Array(Type.String(), { description: 'Percorsi di note o artefatti da passare allo specialista' })),
+                noteRequired: Type.Optional(Type.Boolean({ description: 'Produci una nota Markdown di handoff per il task successivo' })),
                 approvalRequired: Type.Optional(Type.Boolean({ description: 'Richiedi approvazione umana prima del completamento' })),
               }),
               execute: async (_toolCallId, params) => {
@@ -2376,6 +2390,11 @@ export class AgentService {
                   objective: params.objective,
                   ...(params.acceptanceCriteria ? { acceptanceCriteria: params.acceptanceCriteria } : {}),
                   ...(params.projectId ? { projectId: params.projectId } : {}),
+                  ...(params.requestId ? { requestId: params.requestId } : {}),
+                  ...(params.parentTaskId ? { parentTaskId: params.parentTaskId } : {}),
+                  ...(params.dependsOn?.length ? { dependsOn: params.dependsOn } : {}),
+                  ...(params.inputRefs?.length ? { inputRefs: params.inputRefs } : {}),
+                  ...(params.noteRequired === true ? { noteRequired: true } : {}),
                   ...(params.approvalRequired === true ? { approvalRequired: true } : {}),
                 });
                 return officeResult(taskSummary(task));
@@ -2486,6 +2505,12 @@ export class AgentService {
     });
 
     return { loader, sourcesRef, attachmentsRef, contextRef, agentRef };
+  }
+
+  private queuePendingArtifact(sessionId: SessionId, request: PendingArtifactRequest): void {
+    const current = this.pendingArtifactRequests.get(sessionId) ?? [];
+    current.push(request);
+    this.pendingArtifactRequests.set(sessionId, current);
   }
 
   /** Rilascia le risorse di una sessione (chiude sottoscrizioni, memoria, ecc.). */

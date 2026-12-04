@@ -38,7 +38,12 @@ Implementato:
 - sessioni task e chat dirette filtrate dalla sidebar normale;
 - gate di approvazione con anteprima artefatti; output tecnico grezzo chiuso;
 - la ricerca web resta una capability dello specialista ed è nascosta dai
-  composer del PM e dei task.
+  composer del PM e dei task;
+- metadati task graph (`requestId`, `dependsOn`, `inputRefs`, `noteRequired`) e
+  progresso per richiesta nella vista Task;
+- note di handoff in `files/notes/<requestId>/` e deliverable finali promossi in
+  `artifacts/<requestId>/` nel progetto;
+- più artefatti differiti per turno vengono accodati invece di sovrascriversi.
 
 Non ancora implementato:
 
@@ -57,8 +62,17 @@ Tutti i dati runtime restano fuori dal repository:
 ```text
 $MEMORA_DATA_DIR/office/
 ├── bots.json
+├── state.json
 └── tasks/
     └── task_<uuid>.json
+```
+
+Output e file di handoff vivono nel progetto:
+
+```text
+projects/<project-id>/
+├── artifacts/<requestId>/<taskId>/
+└── files/notes/<requestId>/<taskId>-<bot>.md
 ```
 
 `bots.json` e i file dei task hanno permessi `0600`. Lo store è file-based;
@@ -150,7 +164,8 @@ configurazione.
 
 ## Prossime milestone
 
-1. Ciclo deterministico di accettazione e revisione con limiti applicati.
+1. PM worker event-driven, fan-out parallelo e decisioni per richiesta.
+2. Ciclo deterministico di accettazione e revisione con limiti applicati.
 2. Chat PM Telegram e notifiche Office.
 3. Trigger persistenti schedule/email/webhook.
 4. Proposte e assunzione controllata di bot.

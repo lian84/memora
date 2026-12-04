@@ -1317,4 +1317,8 @@ export const fr: Record<string, string> = {
   "globale": "globale",
   "fonti": "sources",
   "nessuna": "aucune",
+  "Richieste in lavorazione": "Demandes en cours",
+  "{count} in corso": "{count} en cours",
+  "{count} da approvare": "{count} \u00e0 approuver",
+  "Apri nel progetto": "Ouvrir dans le projet",
 };

@@ -48,6 +48,20 @@ describe('OfficeStore', () => {
     expect(reloaded.getBot('scout')).toMatchObject({ modelId: 'gpt-5-mini', status: 'paused' });
   });
 
+  it('groups tasks by request and enforces dependencies', async () => {
+    const { store } = await fixture();
+    const research = await store.createTask({ botId: 'scout', objective: 'Ricerca', requestId: 'req-1', projectId: 'alfa' });
+    const write = await store.createTask({ botId: 'scribe', objective: 'PDF 1', requestId: 'req-1', projectId: 'alfa', dependsOn: [research.id] });
+    expect(write.dependsOn).toEqual([research.id]);
+    await expect(store.startTask(write.id)).rejects.toMatchObject({ code: 'office_task_dependencies_pending' });
+    await store.startTask(research.id);
+    await store.finishTask(research.id, { status: 'completed', output: 'Nota ricerca' });
+    const started = await store.startTask(write.id);
+    expect(started.status).toBe('running');
+    await store.finishTask(write.id, { status: 'completed' });
+    expect(store.snapshot().requests).toEqual([{ requestId: 'req-1', projectId: 'alfa', total: 2, completed: 2, running: 0, waitingApproval: 0, failed: 0 }]);
+  });
+
   it('migrates the PM bot to the office profile and persists the task session early', async () => {
     const { root } = await fixture();
     const file = path.join(root, 'office', 'bots.json');
