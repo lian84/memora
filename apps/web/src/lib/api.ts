@@ -1098,6 +1098,12 @@ export async function ensureOfficePmSession(): Promise<string> {
   return data.sessionId;
 }
 
+export async function createOfficeDirectChat(botId: string): Promise<{ sessionId: string; botId: string; title: string; createdAt: number }> {
+  const res = await request(`/api/office/bots/${encodeURIComponent(botId)}/chat`, { method: 'POST' });
+  const data = await res.json() as { session: { sessionId: string; botId: string; title: string; createdAt: number } };
+  return data.session;
+}
+
 export async function createOfficeTask(input: OfficeTaskInput): Promise<OfficeTask> {
   const res = await request('/api/office/tasks', { method: 'POST', body: JSON.stringify(input) });
   const data = await res.json() as { task: OfficeTask };
@@ -1110,8 +1116,13 @@ export async function approveOfficeTask(taskId: string, note?: string): Promise<
   return data.task;
 }
 
-export async function rejectOfficeTask(taskId: string, note?: string): Promise<OfficeTask> {
+export async function rejectOfficeTask(taskId: string, note?: string): Promise<{ task: OfficeTask; revision: OfficeTask }> {
   const res = await request(`/api/office/tasks/${encodeURIComponent(taskId)}/reject`, { method: 'POST', body: JSON.stringify(note ? { note } : {}) });
+  return res.json() as Promise<{ task: OfficeTask; revision: OfficeTask }>;
+}
+
+export async function closeOfficeTask(taskId: string, note?: string): Promise<OfficeTask> {
+  const res = await request(`/api/office/tasks/${encodeURIComponent(taskId)}/close`, { method: 'POST', body: JSON.stringify(note ? { note } : {}) });
   const data = await res.json() as { task: OfficeTask };
   return data.task;
 }

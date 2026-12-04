@@ -21,12 +21,14 @@ export const OFFICE_TASK_STATUSES = [
   'queued',
   'running',
   'waiting_approval',
+  'revision_requested',
   'completed',
   'failed',
   'timeout',
   'interrupted',
   'cancelled',
   'rejected',
+  'closed',
 ] as const;
 export type OfficeTaskStatus = (typeof OFFICE_TASK_STATUSES)[number];
 
@@ -90,7 +92,7 @@ export interface OfficeTaskArtifact {
 }
 
 export interface OfficeTaskApproval {
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'approved' | 'rejected' | 'closed';
   requestedAt: number;
   decidedAt?: number;
   note?: string;
@@ -112,6 +114,10 @@ export interface OfficeTask {
   /** Il task deve essere approvato prima di essere considerato completato. */
   approvalRequired: boolean;
   approval?: OfficeTaskApproval;
+  /** Task originale da cui nasce una revisione. */
+  revisionOf?: string;
+  /** Motivazione del rifiuto che ha generato la revisione. */
+  revisionFeedback?: string;
   createdAt: number;
   updatedAt: number;
   startedAt?: number;
@@ -153,10 +159,19 @@ export interface OfficeSummary {
   waitingApprovalTasks: number;
 }
 
+export interface OfficeDirectSession {
+  sessionId: string;
+  botId: string;
+  title: string;
+  createdAt: number;
+}
+
 export interface OfficeSnapshot {
   bots: OfficeBot[];
   tasks: OfficeTask[];
   summary: OfficeSummary;
+  pmSessionId?: string;
+  directSessions: OfficeDirectSession[];
 }
 
 /** Host callbacks used by the Project Manager tools without importing the server app. */
@@ -174,6 +189,7 @@ export interface OfficeHost {
   createTask(input: OfficeTaskInput): Promise<OfficeTask>;
   startTask(id: string): Promise<OfficeTask>;
   waitTask(id: string, timeoutMs?: number): Promise<OfficeTask>;
+  publishResult(projectId: string, title: string, content: string): Promise<{ sessionId: string }>;
 }
 
 export const DEFAULT_OFFICE_BOTS: readonly OfficeBotSeed[] = [

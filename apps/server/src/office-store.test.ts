@@ -123,7 +123,9 @@ describe('OfficeStore', () => {
     await store.startTask(rejectedTask.id);
     await store.finishTask(rejectedTask.id, { status: 'waiting_approval', output: 'Bozza', approval: { status: 'pending', requestedAt: Date.now() } });
     const rejected = await store.rejectTask(rejectedTask.id, 'Non va bene');
-    expect(rejected).toMatchObject({ status: 'rejected', approval: { status: 'rejected', note: 'Non va bene' } });
+    expect(rejected).toMatchObject({ status: 'revision_requested', approval: { status: 'rejected', note: 'Non va bene' } });
+    const revision = await store.createRevision(rejected.id, 'Non va bene');
+    expect(revision).toMatchObject({ status: 'queued', revisionOf: rejected.id, revisionFeedback: 'Non va bene' });
 
     const failedTask = await store.createTask({ botId: 'sentinel', objective: 'Fallisce' });
     await store.startTask(failedTask.id);

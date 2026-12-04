@@ -17,6 +17,7 @@ export interface OfficeRunnerOptions {
   store: OfficeStore;
   agentService: AgentService;
   log?: (event: string, details?: Record<string, unknown>) => void;
+  onApprovalRequired?: (task: OfficeTask, bot: OfficeBot) => void;
 }
 
 function safeError(error: unknown): string {
@@ -30,7 +31,7 @@ MISSIONE DEL BOT
 ${bot.mission}
 
 TASK ASSEGNATO
-Obiettivo: ${task.objective}${task.acceptanceCriteria ? `\nCriteri di accettazione:\n${task.acceptanceCriteria}` : ''}
+Obiettivo: ${task.objective}${task.acceptanceCriteria ? `\nCriteri di accettazione:\n${task.acceptanceCriteria}` : ''}${task.revisionFeedback ? `\nFeedback della revisione precedente:\n${task.revisionFeedback}` : ''}
 
 REGOLE DI LAVORO
 - Lavora esclusivamente su questo task e non inventare dati, fonti o artefatti.
@@ -45,12 +46,14 @@ export class OfficeRunner {
   private readonly store: OfficeStore;
   private readonly agentService: AgentService;
   private readonly log: (event: string, details?: Record<string, unknown>) => void;
+  private readonly onApprovalRequired?: (task: OfficeTask, bot: OfficeBot) => void;
   private readonly active = new Set<string>();
 
   constructor(options: OfficeRunnerOptions) {
     this.store = options.store;
     this.agentService = options.agentService;
     this.log = options.log ?? (() => undefined);
+    this.onApprovalRequired = options.onApprovalRequired;
   }
 
   isRunning(taskId: string): boolean {
@@ -151,6 +154,7 @@ export class OfficeRunner {
           artifacts,
           approval: { status: 'pending', requestedAt: now },
         });
+        try { this.onApprovalRequired?.(this.store.getTask(taskId) ?? task, bot); } catch (error) { this.log('office_approval_notify_failed', { taskId, error: safeError(error) }); }
       } else {
         await this.store.finishTask(taskId, {
           status: 'completed',

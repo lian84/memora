@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Message } from './Message';
 import { AppIcon } from './AppIcon';
 import { Composer } from './Composer';
@@ -57,6 +57,10 @@ interface ChatProps {
   allowAgentPicker?: boolean;
   /** Rilegge messaggi/artefatti per sessioni gestite fuori dal TurnManager (es. task Office). */
   onRefreshMessages?: () => Promise<void>;
+  /** Contenuto opzionale sopra il composer, es. selettore progetto della Regia. */
+  composerContext?: ReactNode;
+  /** Contesto testuale aggiunto al messaggio inviato al modello, non a quello visualizzato. */
+  promptPrefix?: string;
 }
 
 function getMemorySources(payload: unknown): MemorySource[] {
@@ -67,7 +71,7 @@ function getMemorySources(payload: unknown): MemorySource[] {
     return typeof value.relativePath === 'string' && typeof value.category === 'string' && (typeof value.heading === 'string' || value.heading === null) && typeof value.startLine === 'number' && typeof value.endLine === 'number';
   });
 }
-export function Chat({ sessionId, messages, onStartTurn, onStreamingUpdate, onTurnComplete, onSessionTitle, turnStatus = null, queuedTurn = null, onTruncateFromMessage, project = null, projects = [], onSessionUnavailable, agentProfiles = [], agent = null, onAgentChange, allowAgentPicker = false, onRefreshMessages }: ChatProps) {
+export function Chat({ sessionId, messages, onStartTurn, onStreamingUpdate, onTurnComplete, onSessionTitle, turnStatus = null, queuedTurn = null, onTruncateFromMessage, project = null, projects = [], onSessionUnavailable, agentProfiles = [], agent = null, onAgentChange, allowAgentPicker = false, onRefreshMessages, composerContext, promptPrefix }: ChatProps) {
   const { t } = useI18n();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeAssistantIdRef = useRef<string | null>(null);
@@ -561,13 +565,13 @@ function messageTitle(content: string, html: string | null, t: (source: string) 
     setAttachmentError(null);
     setQueuedPrompts(current => [...current, { text, timestamp }]);
     try {
-      await startTurn(sessionId, text, pendingAttachments.map(attachment => attachment.id));
+      await startTurn(sessionId, promptPrefix ? `${promptPrefix}\n\n${text}` : text, pendingAttachments.map(attachment => attachment.id));
     } catch (err) {
       setQueuedPrompts(current => current.filter(item => item.timestamp !== timestamp));
       setAttachments(pendingAttachments);
       setAttachmentError(err instanceof Error ? err.message : String(err));
     }
-  }, [attachments, sessionId]);
+  }, [attachments, promptPrefix, sessionId]);
 
   const handleSend = useCallback(async (text: string) => {
     if (!sessionId) return;
@@ -584,13 +588,13 @@ function messageTitle(content: string, html: string | null, t: (source: string) 
     setAttachmentError(null);
     onStartTurn(text, assistantId, timestamp, pendingAttachments);
     try {
-      await turnStream.start(text, pendingAttachments.map(attachment => attachment.id));
+      await turnStream.start(promptPrefix ? `${promptPrefix}\n\n${text}` : text, pendingAttachments.map(attachment => attachment.id));
     } catch (err) {
       activeAssistantIdRef.current = null;
       setAttachments(pendingAttachments);
       setAttachmentError(err instanceof Error ? err.message : String(err));
     }
-  }, [attachments, onStartTurn, sessionId, turnStream.start]);
+  }, [attachments, onStartTurn, promptPrefix, sessionId, turnStream.start]);
 
   const handleEditMessage = useCallback(async (message: DisplayChatMessage, text: string) => {
     if (!sessionId || !message.entryId || !text.trim()) return;
@@ -774,6 +778,7 @@ function messageTitle(content: string, html: string | null, t: (source: string) 
           onSelect={profileId => void handleSelectAgent(profileId)}
         />
       )}
+      {composerContext && <div className="composer-context">{composerContext}</div>}
       <Composer
         onSend={handleSend}
         onQueue={isStreaming ? handleQueue : undefined}

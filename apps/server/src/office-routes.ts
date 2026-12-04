@@ -59,6 +59,24 @@ export function registerOfficeRoutes(app: FastifyInstance, deps: OfficeRoutesDep
     }
   });
 
+  app.post<{ Params: { id: string } }>('/api/office/bots/:id/chat', async (request, reply) => {
+    try {
+      const bot = deps.store.getBot(request.params.id);
+      if (!bot) return reply.status(404).send({ error: 'office_bot_not_found' });
+      if (bot.role === 'manager') return reply.status(400).send({ error: 'office_manager_direct_chat' });
+      if (bot.status !== 'active') return reply.status(409).send({ error: 'office_bot_paused' });
+      const created = await deps.agentService.createSession(bot.modelId, bot.provider, bot.reasoningLevel, undefined, bot.agentProfileId, { autoTitle: false });
+      const session = await deps.store.addDirectSession(bot.id, created.sessionId, bot.name);
+      return reply.status(201).send({ session });
+    } catch (error) {
+      if (error instanceof AgentServiceError) return reply.status(400).send({ error: error.code, message: error.message });
+      const handled = sendOfficeError(reply, error);
+      if (handled !== null) return handled;
+      app.log.error(error);
+      return reply.status(500).send({ error: 'office_direct_chat_failed' });
+    }
+  });
+
   app.get('/api/office', async (_request, reply) => {
     return reply.send(deps.store.snapshot());
   });
@@ -124,12 +142,37 @@ export function registerOfficeRoutes(app: FastifyInstance, deps: OfficeRoutesDep
 
   app.post<{ Params: { id: string }; Body: { note?: string } | undefined }>('/api/office/tasks/:id/reject', async (request, reply) => {
     try {
-      return reply.send({ task: await deps.store.rejectTask(request.params.id, request.body?.note) });
+      const task = await deps.store.rejectTask(request.params.id, request.body?.note);
+      const revision = await deps.store.createRevision(task.id, request.body?.note);
+      const pmSessionId = deps.store.getPmSessionId();
+      if (pmSessionId) {
+        const prompt = `Il task ${task.id} è stato rifiutato. Motivazione: ${request.body?.note || 'nessuna motivazione esplicita'}. È stata creata la revisione ${revision.id} per lo stesso specialista. Riprendi il lavoro: controlla la revisione, avviala e aggiorna il risultato. Non chiudere il lavoro senza una nuova verifica.`;
+        void (async () => {
+          try {
+            await deps.agentService.resumeSession(pmSessionId);
+            await deps.agentService.sendMessage(pmSessionId, prompt, () => undefined);
+          } catch (error) {
+            app.log.warn({ error: error instanceof Error ? error.message : String(error) }, 'office revision notification failed');
+          }
+        })();
+      }
+      return reply.send({ task, revision });
     } catch (error) {
       const handled = sendOfficeError(reply, error);
       if (handled !== null) return handled;
       app.log.error(error);
       return reply.status(500).send({ error: 'office_task_reject_failed' });
+    }
+  });
+
+  app.post<{ Params: { id: string }; Body: { note?: string } | undefined }>('/api/office/tasks/:id/close', async (request, reply) => {
+    try {
+      return reply.send({ task: await deps.store.closeTask(request.params.id, request.body?.note) });
+    } catch (error) {
+      const handled = sendOfficeError(reply, error);
+      if (handled !== null) return handled;
+      app.log.error(error);
+      return reply.status(500).send({ error: 'office_task_close_failed' });
     }
   });
 

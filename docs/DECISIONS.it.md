@@ -2882,3 +2882,58 @@ task PM non riceveva i tool Office.
   Office.
 - L’approvazione è più comprensibile ma resta a livello di task, non di singola
   azione.
+
+---
+## ADR-083 — Console Office, orchestrazione solo PM e chat confinate nei task
+**Data:** 2026-12-03
+**Stato:** accepted
+
+### Contesto
+
+La prima UI Office mescolava roster, impostazioni, task e chat in una sola
+pagina. L’utente poteva assegnare task direttamente al PM e le sessioni dei task
+specialistici comparivano nella sidebar normale. L’approvazione era solo
+binaria. Il prodotto ha bisogno di un modello operativo più chiaro prima di
+aggiungere Telegram.
+
+### Decisione
+
+- Rendere l’Ufficio una console con tre schede: **Regia**, **Task** e
+  **Specialisti**. Le impostazioni PM si aprono dall’header della Regia; quelle
+  degli specialisti dall’ingranaggio della card.
+- Il PM è l’unico creatore/orchestratore dei task. Il form manuale viene rimosso
+  dalla UI Office. Il PM legge i task chiusi, verifica i risultati e può creare
+  un task di revisione per lo stesso specialista.
+- Ogni task ha la propria sessione Pi. Le sessioni dei task e le chat dirette
+  degli specialisti vengono filtrate dalla sidebar normale e restano confinate
+  nell’Ufficio. Task e progetti diversi non condividono la conversazione dello
+  specialista.
+- Il Kanban va da sinistra a destra:
+  `In coda → In corso → In attesa di approvazione → Conclusi`.
+- L’approvazione ha tre esiti:
+  - Approva: completato;
+  - Rifiuta con motivazione opzionale: il task originale diventa
+    `revision_requested`, viene creato un task di revisione collegato e il PM
+    viene avvisato per riprendere l’orchestrazione;
+  - Chiudi: chiuso senza ulteriore revisione.
+- Una notifica risveglia il PM quando serve un’approvazione. Un rifiuto comunica
+  al PM quale revisione è stata creata.
+- Il PM può pubblicare una sola chat di risultato per richiesta tramite
+  `office_publish_result`. Senza progetto selezionato il risultato resta nella
+  Regia. Le chat degli specialisti non diventano mai chat di risultato del
+  progetto.
+- Una chat diretta con uno specialista è una sessione Office separata; non è un
+  task e non condivide contesto tra task.
+
+### Conseguenze
+
+- L’Ufficio ha un’unica porta d’ingresso: il PM.
+- Il lavoro degli specialisti resta verificabile e isolato; le chat di risultato
+  contengono la sintesi del PM e i riferimenti agli artefatti, non il worklog
+  grezzo.
+- Il rifiuto è correttivo, non distruttivo; la chiusura è esplicita.
+- Le notifiche di approvazione usano la sessione agente esistente e il polling
+  della Regia; una futura integrazione con TurnManager potrà unificare streaming
+  e concorrenza.
+- Gli artefatti sono referenziati nella sintesi pubblicata; la copia dei file
+  nella sessione di risultato resta lavoro futuro.

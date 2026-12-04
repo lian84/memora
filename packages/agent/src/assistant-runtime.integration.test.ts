@@ -79,6 +79,7 @@ describe('Personal Assistant runtime isolation', () => {
       createTask: async () => { throw new Error('not used'); },
       startTask: async () => { throw new Error('not used'); },
       waitTask: async () => { throw new Error('not used'); },
+      publishResult: async () => ({ sessionId: 'result' }),
     };
     config.officeHost = host;
     const service = new AgentService(config);
@@ -92,7 +93,34 @@ describe('Personal Assistant runtime isolation', () => {
       'office_create_task',
       'office_start_task',
       'office_wait_task',
+      'office_publish_result',
     ]));
+    service.disposeAll();
+  });
+
+  it('crea una chat di risultato nel progetto senza un nuovo turno LLM', async () => {
+    const { config } = await createIsolationFixture();
+    config.projectStore = {
+      get: async (id: string) => id === 'ufficio-test' ? ({
+        version: 1,
+        id: 'ufficio-test',
+        name: 'Ufficio Test',
+        description: '',
+        status: 'active',
+        prompt: '',
+        defaults: {},
+        retrieval: { includeGlobal: true, includeProjectMemory: true, includeProjectSources: true },
+        sources: { include: ['**/*.md'], exclude: [] },
+        createdAt: 1,
+        updatedAt: 1,
+      } as never) : null,
+    };
+    const service = new AgentService(config);
+    const result = await service.createResultSession('ufficio-test', 'Brief Alfa', 'Sintesi finale con artefatto.');
+    const resumed = await service.resumeSession(result.sessionId);
+    expect(resumed.projectId).toBe('ufficio-test');
+    const messages = await service.getSessionMessages(result.sessionId);
+    expect(messages).toEqual(expect.arrayContaining([expect.objectContaining({ role: 'assistant', content: 'Sintesi finale con artefatto.' })]));
     service.disposeAll();
   });
 

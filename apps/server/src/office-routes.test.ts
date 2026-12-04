@@ -84,7 +84,8 @@ describe('office routes', () => {
       await store.finishTask(rejectedTask.id, { status: 'waiting_approval', output: 'ok', approval: { status: 'pending', requestedAt: Date.now() } });
       const rejected = await app.inject({ method: 'POST', url: `/api/office/tasks/${rejectedTask.id}/reject`, payload: { note: 'no' } });
       expect(rejected.statusCode).toBe(200);
-      expect(rejected.json().task).toMatchObject({ status: 'rejected', approval: { status: 'rejected', note: 'no' } });
+      expect(rejected.json().task).toMatchObject({ status: 'revision_requested', approval: { status: 'rejected', note: 'no' } });
+      expect(rejected.json().revision).toMatchObject({ status: 'queued', revisionOf: rejectedTask.id });
     } finally { await app.close(); }
   });
 

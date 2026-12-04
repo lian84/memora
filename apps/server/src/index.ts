@@ -274,6 +274,19 @@ const officeRunner = new OfficeRunner({
   store: officeStore,
   agentService,
   log: (event, details) => app.log.info({ event, ...(details ?? {}) }, 'office'),
+  onApprovalRequired: (task, bot) => {
+    const pmSessionId = officeStore.getPmSessionId();
+    if (!pmSessionId) return;
+    const prompt = `Il task ${task.id} di ${bot.name} è pronto per l'approvazione. Obiettivo: ${task.objective}. Chiedi all'utente di scegliere Approva, Rifiuta con motivazione oppure Chiudi. Se serve, riepiloga brevemente gli artefatti disponibili prima della richiesta.`;
+    void (async () => {
+      try {
+        await agentService.resumeSession(pmSessionId);
+        await agentService.sendMessage(pmSessionId, prompt, () => undefined);
+      } catch (error) {
+        app.log.warn({ error: error instanceof Error ? error.message : String(error) }, 'office approval notification failed');
+      }
+    })();
+  },
 });
 
 agentService.setOfficeHost({
@@ -291,6 +304,7 @@ agentService.setOfficeHost({
   },
   startTask: async id => officeRunner.start(id),
   waitTask: async (id, timeoutMs) => officeRunner.waitForTask(id, timeoutMs),
+  publishResult: async (projectId, title, content) => agentService.createResultSession(projectId, title, content),
 });
 
 const telegramStore = new TelegramStore({ dataDir, warn: message => app.log.warn(message) });

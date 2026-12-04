@@ -2,9 +2,9 @@
 
 **English** | [Italiano](OFFICE.it.md)
 
-Office is the workspace for persistent bots. Each bot has an identity, a model,
-a mission, tools, limits and its own tasks. The first slice is a manual task
-runner; the autonomous Project Manager loop is the next milestone.
+Office is the workspace for persistent bots. It is organized as a three-tab
+console: **Regia**, **Task** and **Specialisti**. The Project Manager is the only
+orchestrator; specialist chats remain inside the Office.
 
 ## Current status
 
@@ -18,20 +18,20 @@ Implemented:
   - Sentinel;
 - per-bot provider, model, reasoning, mission, memory scope, approval policy,
   web access and limits;
-- manual task creation with objective, acceptance criteria and project scope;
+- PM-only task creation through Office tools;
 - task execution through the existing Pi Coding Agent `AgentService`;
 - task state, attempts, output, session ID and artifacts; the task chat is
   reachable while the task is running and polls transcript/artifacts live;
-- **Office** button in the sidebar and the Office workspace;
-- opening a task session in the normal chat, where reasoning and artifacts are
-  available;
-- a dedicated **Project Manager** chat with Office tools to list bots/tasks,
-  create and start specialist tasks and wait for their results;
-- task approval gates: tasks can wait for approval before completion, with
-  explicit approve/reject actions, a pending-approval counter and artifact
-  previews; raw technical output is collapsed;
-- the PM is a dedicated chat and is not offered as a task assignee; existing PM
-  bots are migrated to the `project-manager` profile.
+- **Office** button in the sidebar and a tabbed Office console;
+- embedded Regia chat with a project selector left of the composer;
+- PM tools to list bots/projects/tasks, create and start specialist tasks, wait
+  for results and publish one project result chat per request;
+- Kanban from left to right with animated status movement;
+- specialist cards with free/busy/approval state, task history, settings gear and
+  an Office-confined direct chat;
+- task approval with three outcomes: Approve, Reject with revision, Close;
+- task and direct-chat sessions are filtered from the normal sidebar;
+- task approval gates with artifact previews; raw technical output is collapsed.
 
 Not yet implemented:
 
@@ -65,11 +65,9 @@ office role.
 
 ```text
 queued → running → waiting_approval → completed
-                 │                    └→ rejected
-                 ├→ failed
-                 ├→ timeout
-                 ├→ interrupted (service restart)
-                 └→ cancelled
+                 │                    ├→ revision_requested → new queued revision
+                 │                    └→ closed
+                 ├→ failed / timeout / interrupted / cancelled
 ```
 
 A task contains:
@@ -95,7 +93,9 @@ POST  /api/office/tasks
 GET   /api/office/tasks/:id
 POST  /api/office/tasks/:id/run
 POST  /api/office/tasks/:id/approve
-POST  /api/office/tasks/:id/reject
+POST  /api/office/tasks/:id/reject  (returns task + revision)
+POST  /api/office/tasks/:id/close
+POST  /api/office/bots/:id/chat
 POST  /api/office/pm/session
 ```
 
@@ -113,19 +113,23 @@ The prompt includes the bot mission, objective and acceptance criteria. The
 runner never invokes shell or coding tools; specialist sessions use the same
 isolated assistant policy as normal Memora sessions.
 
-The PM session uses the seeded `project-manager` profile and receives seven
-Office tools, including project listing, so it can pick the correct project
-before creating a task. It can create tasks, start them, wait for a bounded time
-and read the result. The PM does not gain the specialist chat or the ability to
-change configuration.
+The PM session uses the seeded `project-manager` profile and receives eight
+Office tools, including project listing and result publishing. It can create
+and start tasks, wait for a bounded time, read results and publish one summary
+chat into the selected project. Without a selected project the result stays in
+the Regia. The PM does not gain the specialist chat or the ability to change
+configuration.
 
 ## Security and limits
 
 - No provider keys are stored in Office files.
 - Bots can only use the configured session tools; the runner does not grant
   filesystem or shell access.
-- The approval workflow currently gates task completion; a future gate must
-  approve the exact external action and payload.
+- Approval has three outcomes: approve, reject with a linked revision, and
+  close without a revision. A future gate must approve the exact external action
+  and payload.
+- Task and direct-chat sessions are hidden from the normal sidebar and remain in
+  the Office.
 - A paused bot cannot receive new tasks.
 - A task cannot exceed its configured attempt limit.
 - Tasks with `approvalRequired` stop in `waiting_approval`; only the user can
@@ -137,11 +141,11 @@ change configuration.
 ## Next milestones
 
 1. Deterministic acceptance and revision loop with enforced limits.
-2. Approval inbox and action-level R2/R3 gates.
-3. PM-only Telegram chat and specialist worklogs.
-4. Persistent schedule/email/webhook triggers.
-5. Bot proposals and controlled hiring.
-6. Budgets, quotas and metrics.
+2. Telegram PM chat and Office notifications.
+3. Persistent schedule/email/webhook triggers.
+4. Bot proposals and controlled hiring.
+5. Budgets, quotas and metrics.
+6. Copy published result artifacts into the result chat.
 7. Optional Pi Durable spike and runtime decision.
 
 See [ADR-079](DECISIONS.md) for the architecture decision.

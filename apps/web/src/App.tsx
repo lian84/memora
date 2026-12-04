@@ -19,7 +19,7 @@ import { useI18n } from './i18n';
 import { useSessions } from './hooks/useSessions';
 import { clearStoredModelSelection, readStoredModelSelection, saveStoredModelSelection } from './hooks/useModels';
 import { selectedSessionAfterDelete } from './lib/selectionState';
-import { deleteProjectSection, getAdminStatus, listAgentProfiles, listAutomations, listProjectSections, listProjects, listTurnReads, listTurns, markTurnRead as markTurnReadApi, setSessionReasoningLevel, type TurnInfo } from './lib/api';
+import { deleteProjectSection, getAdminStatus, getOffice, listAgentProfiles, listAutomations, listProjectSections, listProjects, listTurnReads, listTurns, markTurnRead as markTurnReadApi, setSessionReasoningLevel, type TurnInfo } from './lib/api';
 import { initAppearance, updateAppearance, useAppearance } from './lib/appearance';
 import { notifyTurnFinished } from './lib/browser-notifications';
 import type { AgentProfileSummary, AutomationJob, ChatAttachment, ProjectRecord, ProjectSection, ProviderId, ReasoningLevel } from '@memora/shared';
@@ -95,6 +95,7 @@ export default function App() {
   const [automations, setAutomations] = useState<AutomationJob[]>([]);
   const [automationsOpen, setAutomationsOpen] = useState(false);
   const [officeOpen, setOfficeOpen] = useState(false);
+  const [officeSessionIds, setOfficeSessionIds] = useState<Set<string>>(() => new Set());
   const [automationFocusId, setAutomationFocusId] = useState<string | null>(null);
   const [automationStartCreate, setAutomationStartCreate] = useState(false);
   const [automationDefaultProjectId, setAutomationDefaultProjectId] = useState<string | null>(null);
@@ -185,6 +186,25 @@ export default function App() {
   }, []);
 
   useEffect(() => { void loadAutomations(); }, [loadAutomations]);
+  useEffect(() => {
+    let cancelled = false;
+    const refreshOfficeSessions = async () => {
+      try {
+        const snapshot = await getOffice();
+        if (cancelled) return;
+        setOfficeSessionIds(new Set([
+          ...snapshot.tasks.flatMap(task => task.sessionId ? [task.sessionId] : []),
+          ...(snapshot.pmSessionId ? [snapshot.pmSessionId] : []),
+          ...(snapshot.directSessions ?? []).map(session => session.sessionId),
+        ]));
+      } catch {
+        // L'Ufficio può essere non disponibile durante un aggiornamento.
+      }
+    };
+    void refreshOfficeSessions();
+    const timer = window.setInterval(() => { void refreshOfficeSessions(); }, 10_000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, []);
   const loadProjectSections = useCallback(async () => {
     try { setSections(await listProjectSections()); }
     catch { setSections([]); }
@@ -210,10 +230,11 @@ export default function App() {
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
   const selectedSession = sessions.find((session) => session.sessionId === selectedSessionId);
   const visibleSessions = useMemo(() => sessions.filter(session => {
+    if (officeSessionIds.has(session.sessionId)) return false;
     if (!session.archived) return true;
     if (!session.projectId) return true;
     return projects.find(project => project.id === session.projectId)?.showArchivedSessions === true;
-  }), [projects, sessions]);
+  }), [officeSessionIds, projects, sessions]);
   const chatProject = selectedSession?.projectId
     ? projects.find(project => project.id === selectedSession.projectId) ?? null
     : selectedProject;
@@ -803,7 +824,7 @@ export default function App() {
           )}
 
           {!adminOpen && !secondBrainOpen && !automationsOpen && officeOpen && (
-            <OfficePage onClose={closeOffice} onOpenSession={handleSelectSession} />
+            <OfficePage onClose={closeOffice} onSessionsChanged={() => void load()} />
           )}
 
           {!adminOpen && !secondBrainOpen && automationsOpen && (

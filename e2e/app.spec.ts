@@ -22,13 +22,16 @@ test('first-run setup, administration, mobile shell, login and fake chat stream'
 
   await page.getByRole('button', { name: 'Ufficio', exact: true }).click();
   await expect(page.locator('.office-page h2')).toHaveText('Ufficio');
-  await expect(page.locator('.office-bot-card')).toHaveCount(5);
+  await expect(page.getByRole('tab', { name: 'Regia' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Task' })).toBeVisible();
+  await expect(page.locator('.office-project-picker')).toBeVisible();
+  await expect(page.locator('.composer-input')).toBeVisible();
+  await page.getByRole('tab', { name: 'Specialisti' }).click();
+  await expect(page.locator('.office-specialist-card')).toHaveCount(4);
+  await page.getByRole('tab', { name: 'Task' }).click();
+  await expect(page.locator('.office-kanban')).toBeVisible();
   await page.getByRole('button', { name: 'Chiudi', exact: true }).click();
   await expect(page.locator('.office-page')).toBeHidden();
-
-  await page.getByRole('button', { name: 'Ufficio', exact: true }).click();
-  await page.getByRole('button', { name: 'Chat con il PM', exact: true }).click();
-  await expect(page.locator('.composer-input')).toBeVisible();
 
   const manifest = await page.evaluate(async () => (await fetch('/site.webmanifest')).json());
   expect(manifest.name).toBe('Memora');

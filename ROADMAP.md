@@ -97,15 +97,16 @@
 
 - [x] Roster Office persistente con Project Manager, Scout, Scribe, Librarian e Sentinel
 - [x] Impostazioni per bot: provider, modello, reasoning, missione, memoria, tool e limiti
-- [x] Task manuali con progetto, obiettivi e criteri di accettazione
-- [x] Esecuzione dei task tramite Pi Coding Agent e sessioni ispezionabili
-- [x] Pulsante Ufficio, workspace bot e bacheca task
-- [x] Artefatti e chat del task apribili dalla UI
-- [x] Chat web del Project Manager e tool per creare, avviare e attendere task
+- [x] Console Ufficio a schede Regia / Task / Specialisti
+- [x] Creazione e orchestrazione dei task solo tramite Project Manager
+- [x] Kanban da sinistra a destra con stati animati e assegnatario
+- [x] Card specialista con storico, stato e chat diretta confinata nell’Ufficio
+- [x] Sessioni task/chat dirette nascoste dalla sidebar normale
+- [x] Chat Regia embedded, selettore progetto e chat di risultato per richiesta
+- [x] Approvazione a tre esiti con revisione collegata e chiusura
 - [ ] Ciclo deterministico di verifica e correzione con retry applicati
-- [x] Limite tentativi e approvazione/rifiuto manuale dei task sensibili
 - [ ] Inbox e gate delle singole azioni esterne
-- [x] Chat PM dedicata sul web
+- [ ] Copia artefatti nella chat di risultato
 - [ ] Chat PM dedicata su Telegram
 - [ ] Trigger persistenti schedule/email/webhook
 - [ ] Proposte e assunzione controllata di nuovi bot

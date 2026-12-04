@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
   DEFAULT_OFFICE_BOTS,
+  type OfficeDirectSession,
   OFFICE_APPROVAL_POLICIES,
   OFFICE_BOT_STATUSES,
   OFFICE_LIMITS,
@@ -301,6 +302,8 @@ function taskFrom(value: unknown): OfficeTask {
       ];
     }),
     approvalRequired: value.approvalRequired === true,
+    ...(typeof value.revisionOf === 'string' && value.revisionOf ? { revisionOf: value.revisionOf } : {}),
+    ...(typeof value.revisionFeedback === 'string' && value.revisionFeedback ? { revisionFeedback: value.revisionFeedback } : {}),
     ...(isRecord(value.approval) && (value.approval.status === 'pending' || value.approval.status === 'approved' || value.approval.status === 'rejected')
       ? {
           approval: {
@@ -341,6 +344,7 @@ export class OfficeStore {
   private bots: OfficeBot[] = [];
   private tasks: OfficeTask[] = [];
   private pmSessionId: string | undefined;
+  private directSessions: OfficeDirectSession[] = [];
 
   constructor(options: OfficeStoreOptions) {
     this.rootDir = path.join(options.dataDir, 'office');
@@ -447,6 +451,11 @@ export class OfficeStore {
       if (isRecord(raw) && typeof raw.pmSessionId === 'string' && raw.pmSessionId) {
         this.pmSessionId = raw.pmSessionId;
       }
+      if (isRecord(raw) && Array.isArray(raw.directSessions)) {
+        this.directSessions = raw.directSessions.flatMap(value => isRecord(value) && typeof value.sessionId === 'string' && typeof value.botId === 'string' && typeof value.title === 'string'
+          ? [{ sessionId: value.sessionId, botId: value.botId, title: value.title, createdAt: typeof value.createdAt === 'number' ? value.createdAt : Date.now() }]
+          : []);
+      }
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') this.warn('office state ignored: invalid or unreadable format');
     }
@@ -462,12 +471,30 @@ export class OfficeStore {
     }
     const value = sessionId.trim();
     this.pmSessionId = value;
-    await writeAtomic(this.statePath, `${JSON.stringify({ version: 1, pmSessionId: value }, null, 2)}\n`);
+    await this.persistState();
   }
 
   async clearPmSessionId(): Promise<void> {
     this.pmSessionId = undefined;
-    await writeAtomic(this.statePath, `${JSON.stringify({ version: 1 }, null, 2)}\n`);
+    await this.persistState();
+  }
+
+  listDirectSessions(botId?: string): OfficeDirectSession[] {
+    return this.directSessions.filter(session => !botId || session.botId === botId).map(session => structuredClone(session));
+  }
+
+  async addDirectSession(botId: string, sessionId: string, title: string): Promise<OfficeDirectSession> {
+    if (!this.bots.some(bot => bot.id === botId)) throw new OfficeStoreError('office_bot_not_found', 'Bot non trovato', 404);
+    if (typeof sessionId !== 'string' || !sessionId.trim()) throw new OfficeStoreError('invalid_office_state', 'Sessione non valida');
+    const session: OfficeDirectSession = { sessionId: sessionId.trim(), botId, title: title.trim() || 'Chat diretta', createdAt: this.now() };
+    this.directSessions.unshift(session);
+    this.directSessions = this.directSessions.slice(0, 200);
+    await this.persistState();
+    return structuredClone(session);
+  }
+
+  private async persistState(): Promise<void> {
+    await writeAtomic(this.statePath, `${JSON.stringify({ version: 1, ...(this.pmSessionId ? { pmSessionId: this.pmSessionId } : {}), directSessions: this.directSessions }, null, 2)}\n`);
   }
 
   listBots(): OfficeBot[] {
@@ -550,7 +577,7 @@ export class OfficeStore {
     const task = this.tasks[index];
     if (task.status === 'running')
       throw new OfficeStoreError('office_task_busy', 'Task già in esecuzione', 409);
-    if (task.status === 'completed' || task.status === 'cancelled' || task.status === 'rejected' || task.status === 'waiting_approval')
+    if (task.status === 'completed' || task.status === 'cancelled' || task.status === 'rejected' || task.status === 'closed' || task.status === 'revision_requested' || task.status === 'waiting_approval')
       throw new OfficeStoreError('office_task_closed', 'Task già concluso o in attesa di approvazione', 409);
     if (task.attempts >= task.maxAttempts)
       throw new OfficeStoreError('office_task_attempts_exhausted', 'Tentativi massimi esauriti', 409);
@@ -625,9 +652,56 @@ export class OfficeStore {
     const now = this.now();
     const updated: OfficeTask = {
       ...task,
-      status: 'rejected',
+      status: 'revision_requested',
       approval: { status: 'rejected', requestedAt: task.approval?.requestedAt ?? now, decidedAt: now, ...(note ? { note } : {}) },
-      error: note || 'Task rifiutato dall’utente',
+      ...(note ? { revisionFeedback: note } : {}),
+      updatedAt: now,
+      finishedAt: now,
+    };
+    this.tasks[index] = updated;
+    await this.persistTask(updated);
+    return structuredClone(updated);
+  }
+
+  async createRevision(id: string, note?: string): Promise<OfficeTask> {
+    const original = this.tasks.find((item) => item.id === id);
+    if (!original) throw new OfficeStoreError('office_task_not_found', 'Task non trovato', 404);
+    if (original.status !== 'revision_requested') throw new OfficeStoreError('office_task_not_revisionable', 'Il task non è in revisione', 409);
+    const bot = this.bots.find((item) => item.id === original.botId);
+    if (!bot) throw new OfficeStoreError('office_bot_not_found', 'Bot non trovato', 404);
+    if (bot.status !== 'active') throw new OfficeStoreError('office_bot_paused', 'Il bot è in pausa', 409);
+    const now = this.now();
+    const revision: OfficeTask = {
+      id: `task_${crypto.randomUUID()}`,
+      botId: original.botId,
+      ...(original.projectId ? { projectId: original.projectId } : {}),
+      objective: original.objective,
+      ...(original.acceptanceCriteria ? { acceptanceCriteria: original.acceptanceCriteria } : {}),
+      status: 'queued',
+      attempts: 0,
+      maxAttempts: original.maxAttempts,
+      approvalRequired: original.approvalRequired,
+      artifacts: [],
+      revisionOf: original.id,
+      ...(note ? { revisionFeedback: note } : {}),
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.tasks.unshift(revision);
+    await this.persistTask(revision);
+    return structuredClone(revision);
+  }
+
+  async closeTask(id: string, note?: string): Promise<OfficeTask> {
+    const index = this.tasks.findIndex((item) => item.id === id);
+    if (index < 0) throw new OfficeStoreError('office_task_not_found', 'Task non trovato', 404);
+    const task = this.tasks[index];
+    if (task.status !== 'waiting_approval') throw new OfficeStoreError('office_task_not_waiting_approval', 'Il task non è in attesa di approvazione', 409);
+    const now = this.now();
+    const updated: OfficeTask = {
+      ...task,
+      status: 'closed',
+      approval: { status: 'closed', requestedAt: task.approval?.requestedAt ?? now, decidedAt: now, ...(note ? { note } : {}) },
       updatedAt: now,
       finishedAt: now,
     };
@@ -646,6 +720,8 @@ export class OfficeStore {
     return {
       bots: this.listBots(),
       tasks,
+      ...(this.pmSessionId ? { pmSessionId: this.pmSessionId } : {}),
+      directSessions: this.listDirectSessions(),
       summary: {
         totalBots: this.bots.length,
         activeBots: this.bots.filter((bot) => bot.status === 'active').length,

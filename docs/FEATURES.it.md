@@ -191,15 +191,18 @@ Ultimo aggiornamento: 2026-12-03.
 
 - [x] Roster Office persistente con Project Manager, Scout, Scribe, Librarian e Sentinel.
 - [x] Provider, modello, reasoning, missione, scope memoria, policy di approvazione, accesso web e limiti per bot.
-- [x] Task manuali con progetto, obiettivo e criteri di accettazione opzionali.
+- [x] Creazione dei task solo tramite PM, con progetto, obiettivo e criteri di accettazione opzionali.
 - [x] Esecuzione tramite l’`AgentService` esistente di Pi Coding Agent; i task in esecuzione diventano interrotti dopo un riavvio.
 - [x] Storico dei task con output, link alla sessione e metadati degli artefatti.
-- [x] Pulsante **Ufficio**, card dei bot e bacheca task.
-- [x] Impostazioni e workspace del task con scelta del modello; la chat del task espone reasoning e artefatti.
-- [x] Chat dedicata del Project Manager con tool Office per elencare bot/task, creare e avviare task specialistici e attendere i risultati.
+- [x] Console Office a schede: Regia, Kanban Task e Specialisti.
+- [x] Chat Regia con selettore progetto; creazione task solo PM e una chat di risultato per richiesta di progetto.
+- [x] Kanban da sinistra a destra con animazione degli stati, assegnatario e metadati artefatti.
+- [x] Card specialista con stato libero/occupato/approvazione, storico task, impostazioni e chat diretta confinata nell’Ufficio.
+- [x] Sessioni task e chat dirette filtrate dalla sidebar chat normale.
 - [ ] Ciclo deterministico di accettazione/revisione con limiti di retry applicati.
-- [x] Limite tentativi e gate di approvazione manuale: i task possono attendere in `waiting_approval` ed essere approvati o rifiutati.
+- [x] Limite tentativi e approvazione a tre esiti: approva, rifiuta con revisione collegata oppure chiudi.
 - [ ] Inbox delle approvazioni e gate per singole azioni esterne.
+- [ ] Copia degli artefatti nella chat di risultato pubblicata.
 - [ ] Trigger persistenti schedule/email/webhook.
 - [ ] Chat Telegram solo-PM e proposte/assunzione di bot.
 

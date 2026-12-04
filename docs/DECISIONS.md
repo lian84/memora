@@ -2996,3 +2996,54 @@ Office tools.
 - The PM form no longer produces confusing PM executions.
 - Existing PM tasks keep their history but may not have Office tools.
 - Approval is easier to understand but remains task-level, not action-level.
+
+---
+## ADR-083 — Office console, PM-only orchestration and task-confined chats
+**Date:** 2026-12-03
+**Status:** accepted
+
+### Context
+
+The first Office UI mixed roster, settings, tasks and chat in one page. Users
+could assign tasks directly to the PM, and specialist task sessions appeared in
+the normal chat sidebar. Approval existed only as a binary task action. The
+product needs a clearer operating model before Telegram is added.
+
+### Decision
+
+- Make the Office a console with three tabs: **Regia**, **Task** and
+  **Specialisti**. PM settings are opened from the Regia header; specialist
+  settings from the card gear.
+- The PM is the only task creator/orchestrator. The manual task form is removed
+  from the Office UI. The PM reads closed tasks, verifies results and can create
+  a revision task for the same specialist.
+- Every task has its own Pi session. Task sessions and direct specialist chats
+  are filtered from the normal sidebar and remain confined to the Office.
+  Different tasks and projects do not share a specialist conversation.
+- The Kanban runs left to right:
+  `In coda → In corso → In attesa di approvazione → Conclusi`.
+- Approval has three outcomes:
+  - Approva: completed;
+  - Rifiuta with optional motivation: original task becomes
+    `revision_requested`, a linked revision task is created, and the PM is
+    notified to resume orchestration;
+  - Chiudi: closed without another revision.
+- A task notification wakes the PM when approval is required. A rejection wake-up
+  tells the PM which revision was created.
+- The PM can publish one project result chat per request through
+  `office_publish_result`. Without a project selected, the result remains in the
+  Regia. Specialist chats never become project result chats.
+- A direct specialist chat is a separate Office-only session; it is not a task
+  and does not share context across tasks.
+
+### Consequences
+
+- The Office has one clear front door: the PM.
+- Specialist work remains auditable and isolated; project result chats contain
+  the PM summary and artifact references, not the raw specialist worklogs.
+- Rejection is corrective, not destructive; closure is explicit.
+- PM approval notifications currently use the existing agent session and the
+  Regia polling; a future TurnManager integration may unify streaming and
+  concurrency.
+- Result artifacts are referenced in the published summary; copying artifact
+  binaries into the result session remains future work.

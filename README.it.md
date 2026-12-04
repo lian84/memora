@@ -106,7 +106,7 @@ noti. Note di release: [v0.4.0](docs/RELEASE-0.4.0.it.md).
 - Ricerca web SSRF-safe tramite Brave o SearXNG, con citazioni numerate.
 - Automazioni pianificate con cron/timezone, cronologia e accesso MCP opzionale.
 - Scelta del provider chat: OpenRouter, OpenCode Go, OpenAI, Anthropic e un endpoint locale OpenAI-compatible sperimentale.
-- Bot Office con modello, missione, limiti, task e artefatti ispezionabili per singolo bot.
+- Console Office con schede Regia/Task/Specialisti, orchestrazione solo PM, Kanban, chat specialisti confinate nei task e impostazioni per bot.
 - Chat dedicata del Project Manager che delega task ai bot specialistici e attende i risultati.
 - Login single-user, notifiche browser, consegna Telegram opzionale e sessioni Telegram bidirezionali, inclusi gruppi forum privati con un topic per sessione, progetti e profili agente per topic e prefissi progetto opzionali, con interfaccia IT/EN/FR.
 - PWA installabile con shell offline e accesso remoto opzionale tramite Tailscale Serve.

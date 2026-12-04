@@ -2,9 +2,9 @@
 
 **Italiano** | [English](OFFICE.md)
 
-Office è lo spazio di lavoro dei bot persistenti. Ogni bot ha identità, modello,
-missione, tool, limiti e task propri. Il primo slice è un runner manuale di task;
-il loop autonomo del Project Manager è la milestone successiva.
+Office è lo spazio di lavoro dei bot persistenti. È organizzato come una console
+a tre schede: **Regia**, **Task** e **Specialisti**. Il Project Manager è l’unico
+orchestratore; le chat degli specialisti restano dentro l’Ufficio.
 
 ## Stato attuale
 
@@ -18,22 +18,21 @@ Implementato:
   - Sentinel;
 - provider, modello, reasoning, missione, scope memoria, policy di
   approvazione, accesso web e limiti per ogni bot;
-- creazione manuale di task con obiettivo, criteri di accettazione e progetto;
+- creazione dei task solo tramite i tool del PM;
 - esecuzione del task tramite l’`AgentService` esistente di Pi Coding Agent;
 - stato, tentativi, output, ID sessione e artefatti del task; la chat del task
   è raggiungibile mentre il task è in esecuzione e aggiorna transcript/artefatti
   live;
-- pulsante **Ufficio** nella sidebar e workspace Office;
-- apertura della sessione del task nella chat normale, dove sono disponibili
-  reasoning e artefatti;
-- una chat dedicata del **Project Manager** con tool Office per elencare bot e
-  task, creare e avviare task specialistici e attenderne i risultati;
-- gate di approvazione: i task possono attendere approvazione prima del
-  completamento, con azioni esplicite di approvazione/rifiuto, contatore delle
-  approvazioni pendenti e anteprima degli artefatti; l’output tecnico grezzo è
-  chiuso;
-- il PM è una chat dedicata e non viene offerto come assegnatario dei task; i bot
-  PM esistenti vengono migrati al profilo `project-manager`.
+- pulsante **Ufficio** nella sidebar e console Office a schede;
+- chat Regia embedded con selettore progetto a sinistra del composer;
+- tool PM per elencare bot/progetti/task, creare e avviare task, attendere i
+  risultati e pubblicare una chat di risultato per richiesta;
+- Kanban da sinistra a destra con animazione dei cambi di stato;
+- card specialista con stato libero/occupato/approvazione, storico task,
+  ingranaggio impostazioni e chat diretta confinata nell’Ufficio;
+- approvazione con tre esiti: Approva, Rifiuta con revisione, Chiudi;
+- sessioni task e chat dirette filtrate dalla sidebar normale;
+- gate di approvazione con anteprima artefatti; output tecnico grezzo chiuso.
 
 Non ancora implementato:
 
@@ -67,11 +66,9 @@ Office.
 
 ```text
 queued → running → waiting_approval → completed
-                 │                    └→ rejected
-                 ├→ failed
-                 ├→ timeout
-                 ├→ interrupted (riavvio del servizio)
-                 └→ cancelled
+                 │                    ├→ revision_requested → nuova revisione in coda
+                 │                    └→ closed
+                 ├→ failed / timeout / interrupted / cancelled
 ```
 
 Un task contiene:
@@ -98,7 +95,9 @@ POST  /api/office/tasks
 GET   /api/office/tasks/:id
 POST  /api/office/tasks/:id/run
 POST  /api/office/tasks/:id/approve
-POST  /api/office/tasks/:id/reject
+POST  /api/office/tasks/:id/reject  (restituisce task + revisione)
+POST  /api/office/tasks/:id/close
+POST  /api/office/bots/:id/chat
 POST  /api/office/pm/session
 ```
 
@@ -116,19 +115,23 @@ Il prompt include missione, obiettivo e criteri di accettazione. Il runner non
 invoca shell o tool di coding; le sessioni specialistiche usano la stessa policy
 isolata delle normali sessioni Memora.
 
-La sessione PM usa il profilo seed `project-manager` e riceve sette tool Office,
-inclusa la lista progetti, così può scegliere il progetto corretto prima di
-creare un task. Può creare task, avviarli, attendere un tempo limitato e leggere
-il risultato. Il PM non ottiene la chat degli specialisti né la possibilità di
-cambiare la configurazione.
+La sessione PM usa il profilo seed `project-manager` e riceve otto tool Office,
+inclusi lista progetti e pubblicazione risultato. Può creare e avviare task,
+attendere un tempo limitato, leggere i risultati e pubblicare una chat di sintesi
+nel progetto selezionato. Senza progetto il risultato resta nella Regia. Il PM
+non ottiene la chat degli specialisti né la possibilità di cambiare la
+configurazione.
 
 ## Sicurezza e limiti
 
 - Nessuna API key viene salvata nei file Office.
 - I bot usano solo i tool della sessione configurata; il runner non concede
   filesystem o shell.
-- Il workflow di approvazione attuale riguarda il completamento del task; un
-  futuro gate dovrà approvare la singola azione esterna e il payload.
+- L’approvazione ha tre esiti: approva, rifiuta con revisione collegata e
+  chiudi senza revisione. Un futuro gate dovrà approvare la singola azione
+  esterna e il payload.
+- Le sessioni task e le chat dirette sono nascoste dalla sidebar normale e
+  restano nell’Ufficio.
 - Un bot in pausa non può ricevere nuovi task.
 - Un task non può superare il limite di tentativi configurato.
 - I task con `approvalRequired` si fermano in `waiting_approval`; solo l’utente
@@ -142,11 +145,11 @@ cambiare la configurazione.
 ## Prossime milestone
 
 1. Ciclo deterministico di accettazione e revisione con limiti applicati.
-2. Inbox e gate R2/R3 per singole azioni.
-3. Chat solo-PM su Telegram e worklog degli specialisti.
-4. Trigger persistenti schedule/email/webhook.
-5. Proposte e assunzione controllata di bot.
-6. Budget, quote e metriche.
+2. Chat PM Telegram e notifiche Office.
+3. Trigger persistenti schedule/email/webhook.
+4. Proposte e assunzione controllata di bot.
+5. Budget, quote e metriche.
+6. Copia degli artefatti nella chat di risultato pubblicata.
 7. Spike opzionale Pi Durable e decisione runtime.
 
 Vedi [ADR-079](DECISIONS.it.md) per la decisione architetturale.

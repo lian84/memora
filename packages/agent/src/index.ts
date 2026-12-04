@@ -376,6 +376,20 @@ export class AgentService {
     }
   }
 
+  /** Crea una chat di risultato nel progetto senza avviare un nuovo turno LLM. */
+  async createResultSession(projectId: string, title: string, content: string): Promise<{ sessionId: string }> {
+    if (!projectId || !title.trim() || !content.trim()) throw new AgentServiceError('invalid_result_session', 'Dati della chat di risultato non validi');
+    const project = await this.loadProject(projectId, false);
+    if (!project) throw new AgentServiceError('project_not_found', 'Progetto non trovato');
+    if (project.status === 'archived') throw new AgentServiceError('project_archived', 'Progetto archiviato');
+    const sessionId = randomUUID();
+    const manager = SessionManager.create(this.assistantCwd, this.sessionDir, { id: sessionId });
+    manager.appendMessage({ role: 'assistant', content: content.slice(0, 50_000), timestamp: Date.now() } as unknown as Parameters<typeof manager.appendMessage>[0]);
+    manager.appendCustomEntry('memora.project', { projectId });
+    manager.appendSessionInfo(title.slice(0, 160));
+    return { sessionId };
+  }
+
   /** Collega il runtime Office ai tool del Project Manager dopo la creazione del runner. */
   setOfficeHost(host: OfficeHost | undefined): void {
     this.config.officeHost = host;
@@ -2380,6 +2394,19 @@ export class AgentService {
                 const timeoutMs = (typeof params.timeoutSeconds === 'number' ? Math.max(1, Math.min(600, Math.floor(params.timeoutSeconds))) : 120) * 1_000;
                 return officeResult(taskSummary(await requireHost().waitTask(params.taskId, timeoutMs)));
               },
+            });
+            if (typeof pi.registerTool === 'function') pi.registerTool({
+              name: 'office_publish_result',
+              label: 'Pubblica risultato nel progetto',
+              description: 'Pubblica una sola chat di risultato nel progetto selezionato, con la sintesi finale del PM. Usalo solo quando il lavoro per la richiesta è concluso e c’è un progetto.',
+              promptSnippet: 'Pubblica la sintesi finale nella chat di risultato del progetto.',
+              promptGuidelines: ['Usa office_publish_result solo dopo aver verificato il lavoro e quando la richiesta ha un progetto selezionato.', 'Non usarlo senza progetto: in quel caso il risultato resta nella Regia.', 'Includi nella sintesi fonti e nomi degli artefatti.'],
+              parameters: Type.Object({
+                projectId: Type.String({ description: 'ID del progetto selezionato' }),
+                title: Type.String({ description: 'Titolo breve della chat di risultato' }),
+                content: Type.String({ description: 'Sintesi finale con fonti e artefatti' }),
+              }),
+              execute: async (_toolCallId, params) => officeResult(await requireHost().publishResult(params.projectId, params.title, params.content)),
             });
           }
           pi.on('before_agent_start', async (event) => {

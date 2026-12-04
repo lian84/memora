@@ -213,15 +213,18 @@ Last updated: 2026-12-03.
 
 - [x] Persistent Office roster with Project Manager, Scout, Scribe, Librarian and Sentinel.
 - [x] Per-bot provider, model, reasoning, mission, memory scope, approval policy, web access and limits.
-- [x] Manual tasks with project scope, objective and optional acceptance criteria.
+- [x] PM-only task creation with project scope, objective and optional acceptance criteria.
 - [x] Task execution through the existing Pi Coding Agent `AgentService`; running tasks become interrupted after a restart.
 - [x] Task history with output, session link and artifact metadata.
-- [x] **Office** sidebar button, bot cards and task board.
-- [x] Settings and task workspace with model selection; task chat exposes reasoning and artifacts.
-- [x] Dedicated Project Manager chat with Office tools to list bots/tasks, create and start specialist tasks and wait for results.
+- [x] Tabbed Office console: Regia, Task Kanban and Specialists.
+- [x] Regia chat with project selector; PM-only task creation and one result chat per project request.
+- [x] Left-to-right Kanban with animated status movement, assignee and artifact metadata.
+- [x] Specialist cards with free/busy/approval state, task history, settings and Office-confined direct chat.
+- [x] Task and direct-chat sessions filtered from the normal chat sidebar.
 - [ ] Deterministic acceptance/revision loop with enforced retry limits.
-- [x] Task attempt limits and a manual approval gate: tasks can wait in `waiting_approval` and be approved or rejected.
+- [x] Task attempt limits and three-way approval: approve, reject with a linked revision, or close.
 - [ ] Approval inbox and action-level gates for external side effects.
+- [ ] Copy result artifacts into the published project result chat.
 - [ ] Persistent schedule/email/webhook triggers.
 - [ ] PM-only Telegram chat and bot proposals/hiring.
 

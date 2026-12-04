@@ -107,7 +107,7 @@ registry and known limitations. Release notes:
 - SSRF-safe web research through Brave or SearXNG, with numbered citations.
 - Scheduled automations with cron/timezone, run history and optional MCP access.
 - Chat provider choice: OpenRouter, OpenCode Go, OpenAI, Anthropic and an experimental local OpenAI-compatible endpoint.
-- Office bots with per-bot models, mission, limits, tasks and inspectable artifacts.
+- Office console with Regia/Task/Specialists tabs, PM-only orchestration, Kanban, task-confined specialist chats and per-bot settings.
 - A dedicated Project Manager chat that delegates tasks to specialist bots and waits for results.
 - Single-user login, browser notifications, optional Telegram delivery and bidirectional Telegram sessions, including private forum groups with one topic per session, per-topic projects and agent profiles with optional project title prefixes, plus an IT/EN/FR interface.
 - Installable PWA with an offline shell and optional Tailscale Serve remote access.
