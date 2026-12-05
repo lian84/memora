@@ -3173,3 +3173,39 @@ degli artefatti e i riferimenti ai task.
   progetto.
 - Il worker eventi può creare una sessione PM di progetto prima che l’utente apra
   il progetto; l’Ufficio la riusa tramite la mappa persistita.
+
+---
+## ADR-089 — Eliminazione dei task Office in coda e conclusi
+**Data:** 2026-12-04
+**Stato:** accepted
+
+### Contesto
+
+I task in coda possono restare bloccati da una dipendenza o da un turno PM che
+non li ha avviati. Anche le card chiuse e fallite si accumulano nel Kanban,
+rendendo meno leggibile il lavoro attivo. Non c’era un modo per rimuovere un
+task senza modificare i file dell’ufficio.
+
+### Decisione
+
+- Consentire l’eliminazione per `queued`, `revision_requested` e tutti gli stati
+  terminali (`completed`, `failed`, `timeout`, `interrupted`, `cancelled`,
+  `rejected`, `closed`).
+- Mantenere protetti `running` e `waiting_approval`: vanno prima interrotti o
+  decisi.
+- Eliminare il JSON del task e, se presente, la sessione Pi e gli artefatti
+  della sessione. Gli artefatti già promossi nel progetto e i riferimenti nelle
+  consegne restano.
+- Richiedere una conferma esplicita nella UI Office. Un task in coda è etichettato
+  “Rimuovi dalla coda”, non “Elimina task”.
+- L’operazione è intenzionalmente distruttiva e non annullabile. Una futura vista
+  archivio/cestino potrà sostituire l’eliminazione definitiva.
+
+### Conseguenze
+
+- Un task bloccato in coda può essere rimosso senza modificare i file.
+- Il Kanban non accumula più card chiuse all’infinito.
+- I deliverable del progetto restano intatti anche se il task di origine viene
+  eliminato.
+- Non viene emesso un evento di eliminazione; il worker considera un task
+  mancante come già concluso.

@@ -53,7 +53,9 @@ Implementato:
   `artifacts/<requestId>/` nel progetto;
 - sezione **Consegne** del progetto con una consegna strutturata per ogni
   richiesta PM conclusa: relazione, artefatti, task e link alle note;
-- più artefatti differiti per turno vengono accodati invece di sovrascriversi.
+- più artefatti differiti per turno vengono accodati invece di sovrascriversi;
+- i task in coda, in revisione e terminali possono essere eliminati con conferma;
+  i task in esecuzione o in attesa di approvazione restano protetti.
 
 Non ancora implementato:
 
@@ -131,6 +133,7 @@ POST  /api/office/tasks/:id/run
 POST  /api/office/tasks/:id/approve
 POST  /api/office/tasks/:id/reject  (restituisce task + revisione)
 POST  /api/office/tasks/:id/close
+DELETE /api/office/tasks/:id  (solo coda, revisione o terminali)
 POST  /api/office/bots/:id/chat
 POST  /api/office/pm/session  (body: { projectId? }; una sessione per progetto)
 GET   /api/office/deliveries?projectId=<id>
@@ -181,6 +184,9 @@ di cambiare la configurazione.
   silenzioso.
 - L’output del task è limitato nello storage; il transcript completo resta nei
   file di sessione Pi.
+- Eliminare un task rimuove il JSON, la sessione Pi e gli artefatti della
+  sessione; gli artefatti promossi nel progetto e i riferimenti nelle consegne
+  restano.
 
 ## Prossime milestone
 

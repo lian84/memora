@@ -232,6 +232,7 @@ Last updated: 2026-12-03.
 - [ ] Deterministic acceptance/revision loop with enforced retry limits.
 - [x] Task attempt limits and three-way approval: approve, reject with a linked revision, or close.
 - [ ] Approval inbox and action-level gates for external side effects.
+- [x] Queued, revision and terminal Office tasks can be deleted with confirmation.
 - [ ] Migrate historical result chats into Consegne.
 - [ ] Persistent schedule/email/webhook triggers.
 - [ ] PM-only Telegram chat and bot proposals/hiring.

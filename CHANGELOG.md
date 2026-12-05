@@ -6,6 +6,10 @@ All notable changes to Memora are documented here.
 
 ### Added
 
+- Delete queued, revision and terminal Office tasks from the Kanban with
+  confirmation. Running and waiting-approval tasks remain protected. Deleting a
+  task also removes its Pi session and session artifacts while preserving
+  project artifacts and delivery references.
 - Project-scoped PM sessions: the global Regia remains available, while each
   project gets its own PM thread that lives only in the Office and is fixed to
   the project. PM tools reject tasks and deliveries outside that scope.

@@ -19,12 +19,14 @@ import { ModelCombobox } from './ModelCombobox';
 import { AppIcon } from './AppIcon';
 import { OfficeSessionChat } from './OfficeSessionChat';
 import { OfficeSubtaskChecklist } from './OfficeSubtaskChecklist';
+import { ConfirmDialog } from './ConfirmDialog';
 import {
   approveOfficeTask,
   artifactPreviewUrl,
   projectFileUrl,
   artifactUrl,
   closeOfficeTask,
+  deleteOfficeTask,
   createOfficeDirectChat,
   ensureOfficePmSession,
   getOffice,
@@ -230,6 +232,9 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
   const [chatTask, setChatTask] = useState<OfficeTask | null>(null);
   const [directChat, setDirectChat] = useState<{ sessionId: string; title: string } | null>(null);
   const [decision, setDecision] = useState<{ task: OfficeTask; action: 'reject' | 'close' } | null>(null);
+  const [taskToDelete, setTaskToDelete] = useState<OfficeTask | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -299,6 +304,24 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
       }
       await load(true);
     } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+  };
+
+  const isDeletableTask = (task: OfficeTask): boolean => ['queued', 'revision_requested', 'completed', 'failed', 'timeout', 'interrupted', 'cancelled', 'rejected', 'closed'].includes(task.status);
+  const confirmDeleteTask = async () => {
+    if (!taskToDelete) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      await deleteOfficeTask(taskToDelete.id);
+      if (chatTask?.id === taskToDelete.id) setChatTask(null);
+      setTaskToDelete(null);
+      setMessage(t('Task eliminato.'));
+      await load(true);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDeleteBusy(false);
+    }
   };
 
   const openTaskChat = (task: OfficeTask) => { if (task.sessionId) setChatTask(task); };
@@ -442,6 +465,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
                       <OfficeSubtaskChecklist subtasks={task.subtasks ?? []} compact />
                       {task.status === 'waiting_approval' && <div className="office-approval-actions"><button type="button" className="admin-primary" onClick={() => void decide(task, 'approve')}>{t('Approva')}</button><button type="button" className="admin-secondary" onClick={() => setDecision({ task, action: 'reject' })}>{t('Rifiuta e correggi')}</button><button type="button" className="admin-secondary" onClick={() => setDecision({ task, action: 'close' })}>{t('Chiudi')}</button></div>}
                       {task.sessionId && <button type="button" className="office-task-link" onClick={() => openTaskChat(task)}>{t('Apri chat del task')}</button>}
+                      {isDeletableTask(task) && <button type="button" className="office-task-delete" onClick={() => { setDeleteError(null); setTaskToDelete(task); }}>{task.status === 'queued' || task.status === 'revision_requested' ? t('Rimuovi dalla coda') : t('Elimina task')}</button>}
                     </article>
                   ))}
                   {tasks.length === 0 && <p className="office-empty">{t('Nessun task in questa colonna.')}</p>}
@@ -522,6 +546,19 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
       )}
 
       {selectedSettingsBot && <BotSettingsDialog bot={selectedSettingsBot} onClose={() => setSettingsBotId(null)} onSaved={updated => { setSettingsBotId(null); setMessage(t('Impostazioni di {name} salvate.', { name: updated.name })); void load(true); }} />}
+      {taskToDelete && (
+        <ConfirmDialog
+          title={taskToDelete.status === 'queued' || taskToDelete.status === 'revision_requested' ? t('Rimuovere il task dalla coda?') : t('Eliminare il task?')}
+          confirmLabel={t('Elimina task')}
+          busy={deleteBusy}
+          error={deleteError}
+          onClose={() => { if (!deleteBusy) { setTaskToDelete(null); setDeleteError(null); } }}
+          onConfirm={() => void confirmDeleteTask()}
+        >
+          <p>{t('Il task verrà rimosso dall’Ufficio. Se esiste, verrà eliminata anche la sessione Pi collegata; gli artefatti già promossi nel progetto restano.')}</p>
+          <p><strong>{taskToDelete.objective}</strong></p>
+        </ConfirmDialog>
+      )}
       {decision && <TaskDecisionDialog task={decision.task} action={decision.action} onClose={() => setDecision(null)} onConfirm={note => decide(decision.task, decision.action, note).then(() => setDecision(null))} />}
     </div>
   );

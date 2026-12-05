@@ -1129,6 +1129,12 @@ export async function rejectOfficeTask(taskId: string, note?: string): Promise<{
   return res.json() as Promise<{ task: OfficeTask; revision: OfficeTask }>;
 }
 
+export async function deleteOfficeTask(taskId: string): Promise<OfficeTask> {
+  const res = await request(`/api/office/tasks/${encodeURIComponent(taskId)}`, { method: 'DELETE' });
+  const data = await res.json() as { task: OfficeTask };
+  return data.task;
+}
+
 export async function closeOfficeTask(taskId: string, note?: string): Promise<OfficeTask> {
   const res = await request(`/api/office/tasks/${encodeURIComponent(taskId)}/close`, { method: 'POST', body: JSON.stringify(note ? { note } : {}) });
   const data = await res.json() as { task: OfficeTask };

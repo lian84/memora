@@ -1342,4 +1342,10 @@ export const en: Record<string, string> = {
   "Regia globale: coordina i progetti e risponde alle richieste trasversali.": "Global control room: coordinates projects and answers cross-project requests.",
   "La Regia globale coordina il portfolio": "The global control room coordinates the portfolio",
   "La Regia globale lavora sul portfolio; seleziona un progetto per il suo PM e le sue Consegne.": "The global control room works across the portfolio; select a project for its PM and deliveries.",
+  "Task eliminato.": "Task deleted.",
+  "Rimuovi dalla coda": "Remove from queue",
+  "Elimina task": "Delete task",
+  "Rimuovere il task dalla coda?": "Remove the task from the queue?",
+  "Eliminare il task?": "Delete the task?",
+  "Il task verr\u00e0 rimosso dall\u2019Ufficio. Se esiste, verr\u00e0 eliminata anche la sessione Pi collegata; gli artefatti gi\u00e0 promossi nel progetto restano.": "The task will be removed from the Office. If present, its linked Pi session will also be deleted; artifacts already promoted to the project remain.",
 };

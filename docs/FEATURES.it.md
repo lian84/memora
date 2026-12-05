@@ -210,6 +210,7 @@ Ultimo aggiornamento: 2026-12-03.
 - [ ] Ciclo deterministico di accettazione/revisione con limiti di retry applicati.
 - [x] Limite tentativi e approvazione a tre esiti: approva, rifiuta con revisione collegata oppure chiudi.
 - [ ] Inbox delle approvazioni e gate per singole azioni esterne.
+- [x] I task Office in coda, in revisione e terminali possono essere eliminati con conferma.
 - [ ] Migrazione delle vecchie chat di risultato in Consegne.
 - [ ] Trigger persistenti schedule/email/webhook.
 - [ ] Chat Telegram solo-PM e proposte/assunzione di bot.

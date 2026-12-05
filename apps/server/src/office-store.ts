@@ -656,6 +656,21 @@ export class OfficeStore {
     return structuredClone(updated);
   }
 
+  async deleteTask(id: string): Promise<OfficeTask> {
+    const index = this.tasks.findIndex((item) => item.id === id);
+    if (index < 0) throw new OfficeStoreError('office_task_not_found', 'Task non trovato', 404);
+    const task = this.tasks[index];
+    const deletable: OfficeTaskStatus[] = ['queued', 'revision_requested', 'completed', 'failed', 'timeout', 'interrupted', 'cancelled', 'rejected', 'closed'];
+    if (!deletable.includes(task.status)) {
+      throw new OfficeStoreError('office_task_not_deletable', 'Il task è in esecuzione o in attesa di approvazione', 409);
+    }
+    this.tasks.splice(index, 1);
+    await fs.unlink(path.join(this.tasksDir, `${task.id}.json`)).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+    return structuredClone(task);
+  }
+
   async startTask(id: string): Promise<OfficeTask> {
     const index = this.tasks.findIndex((item) => item.id === id);
     if (index < 0) throw new OfficeStoreError('office_task_not_found', 'Task non trovato', 404);

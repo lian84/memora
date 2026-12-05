@@ -48,6 +48,23 @@ describe('OfficeStore', () => {
     expect(reloaded.getBot('scout')).toMatchObject({ modelId: 'gpt-5-mini', status: 'paused' });
   });
 
+  it('deletes queued and terminal tasks but protects active work', async () => {
+    const { root, store } = await fixture();
+    const queued = await store.createTask({ botId: 'scout', objective: 'Da rimuovere' });
+    const deleted = await store.deleteTask(queued.id);
+    expect(deleted.id).toBe(queued.id);
+    expect(store.getTask(queued.id)).toBeUndefined();
+    await expect(fs.access(path.join(root, 'office', 'tasks', `${queued.id}.json`))).rejects.toThrow();
+
+    const running = await store.createTask({ botId: 'scout', objective: 'In corso' });
+    await store.startTask(running.id);
+    await expect(store.deleteTask(running.id)).rejects.toThrow('in esecuzione o in attesa');
+
+    const done = await store.createTask({ botId: 'scout', objective: 'Concluso' });
+    await store.finishTask(done.id, { status: 'completed', output: 'ok' });
+    await expect(store.deleteTask(done.id)).resolves.toMatchObject({ id: done.id, status: 'completed' });
+  });
+
   it('keeps a global PM session and one PM session per project', async () => {
     const { root, store } = await fixture();
     await store.setPmSessionId('pm-global');

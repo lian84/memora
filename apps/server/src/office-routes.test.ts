@@ -113,6 +113,25 @@ describe('office routes', () => {
     } finally { await app.close(); }
   });
 
+  it('deletes a queued task and its linked session', async () => {
+    const { store } = await fixture();
+    const task = await store.createTask({ botId: 'scout', objective: 'Da cancellare' });
+    await store.setTaskSession(task.id, 'task_session');
+    const runner = { start: vi.fn() } as unknown as OfficeRunner;
+    const projects = { get: vi.fn(async () => null) } as unknown as ProjectStore;
+    const agentService = { deleteSession: vi.fn(async () => ({ sessionId: 'task_session' })), removeArtifacts: vi.fn(async () => undefined) } as unknown as AgentService;
+    const app = fastify();
+    registerOfficeRoutes(app, { store, runner, projects, agentService, deliveries: { list: vi.fn(() => []), get: vi.fn() } as never, events: { enqueue: vi.fn(async () => ({})), complete: vi.fn(), fail: vi.fn() } as unknown as OfficeEventStore });
+    try {
+      const deleted = await app.inject({ method: 'DELETE', url: `/api/office/tasks/${task.id}` });
+      expect(deleted.statusCode).toBe(200);
+      expect(deleted.json()).toMatchObject({ deleted: true, task: { id: task.id } });
+      expect(agentService.deleteSession).toHaveBeenCalledWith('task_session');
+      expect(agentService.removeArtifacts).toHaveBeenCalledWith('task_session');
+      expect(store.getTask(task.id)).toBeUndefined();
+    } finally { await app.close(); }
+  });
+
   it('creates one PM session per project and returns project deliveries', async () => {
     const { store } = await fixture();
     const runner = { start: vi.fn() } as unknown as OfficeRunner;

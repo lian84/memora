@@ -1343,4 +1343,10 @@ export const fr: Record<string, string> = {
   "Regia globale: coordina i progetti e risponde alle richieste trasversali.": "Salle de contr\u00f4le globale : coordonne les projets et r\u00e9pond aux demandes transversales.",
   "La Regia globale coordina il portfolio": "La salle de contr\u00f4le globale coordonne le portefeuille",
   "La Regia globale lavora sul portfolio; seleziona un progetto per il suo PM e le sue Consegne.": "La salle de contr\u00f4le globale travaille sur le portefeuille ; s\u00e9lectionnez un projet pour son PM et ses livraisons.",
+  "Task eliminato.": "T\u00e2che supprim\u00e9e.",
+  "Rimuovi dalla coda": "Retirer de la file",
+  "Elimina task": "Supprimer la t\u00e2che",
+  "Rimuovere il task dalla coda?": "Retirer la t\u00e2che de la file ?",
+  "Eliminare il task?": "Supprimer la t\u00e2che ?",
+  "Il task verr\u00e0 rimosso dall\u2019Ufficio. Se esiste, verr\u00e0 eliminata anche la sessione Pi collegata; gli artefatti gi\u00e0 promossi nel progetto restano.": "La t\u00e2che sera supprim\u00e9e du Bureau. Si elle existe, la session Pi associ\u00e9e sera \u00e9galement supprim\u00e9e ; les artefacts d\u00e9j\u00e0 promus dans le projet restent.",
 };

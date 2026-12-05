@@ -51,7 +51,9 @@ Implemented:
   `artifacts/<requestId>/` in the project;
 - a project **Consegne** section with one structured delivery per completed PM
   request: report, artifacts, task IDs and handoff-note links;
-- multiple deferred artifacts per turn are queued instead of overwritten.
+- multiple deferred artifacts per turn are queued instead of overwritten;
+- queued, revision and terminal tasks can be deleted with confirmation; running
+  and waiting-approval tasks stay protected.
 
 Not yet implemented:
 
@@ -128,6 +130,7 @@ POST  /api/office/tasks/:id/run
 POST  /api/office/tasks/:id/approve
 POST  /api/office/tasks/:id/reject  (returns task + revision)
 POST  /api/office/tasks/:id/close
+DELETE /api/office/tasks/:id  (queued, revision or terminal only)
 POST  /api/office/bots/:id/chat
 POST  /api/office/pm/session  (body: { projectId? }; one session per project)
 GET   /api/office/deliveries?projectId=<id>
@@ -175,6 +178,8 @@ The PM does not gain the specialist chat or the ability to change configuration.
   technical output.
 - Running tasks are interrupted on process restart rather than silently resumed.
 - Task output is capped in storage; full transcripts remain in Pi session files.
+- Deleting a task removes its task JSON, Pi session and session artifacts; project
+  artifacts and delivery references are preserved.
 
 ## Next milestones
 

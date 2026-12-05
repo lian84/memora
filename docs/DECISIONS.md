@@ -3275,3 +3275,38 @@ artifact list and task references.
   project PM.
 - The event worker may create a project PM session before the user opens the
   project; the Office reuses it through the persisted map.
+
+---
+## ADR-089 — Deleting queued and closed Office tasks
+**Date:** 2026-12-04
+**Status:** accepted
+
+### Context
+
+Queued tasks can remain blocked by a dependency or by a PM turn that did not
+start them. Closed and failed cards also accumulate in the Kanban, making the
+active work harder to read. There was no way to remove a task without editing
+the office files.
+
+### Decision
+
+- Allow deletion for `queued`, `revision_requested` and all terminal states
+  (`completed`, `failed`, `timeout`, `interrupted`, `cancelled`, `rejected`,
+  `closed`).
+- Keep `running` and `waiting_approval` protected: they must be interrupted or
+  decided first.
+- Deleting a task removes its task JSON and, when present, its Pi session and
+  session artifacts. Artifacts already promoted to the project and delivery
+  references remain.
+- Require explicit confirmation in the Office UI. A queued task is labelled
+  "Rimuovi dalla coda" rather than "Elimina task".
+- This is intentionally destructive and not undoable. A future archive/trash
+  view can replace permanent deletion if needed.
+
+### Consequences
+
+- A task stuck in the queue can be cleaned without editing files.
+- The Kanban no longer accumulates closed cards forever.
+- Project deliverables remain intact even if the originating task is removed.
+- A deletion event is not emitted; the worker treats a missing task as already
+  settled.
