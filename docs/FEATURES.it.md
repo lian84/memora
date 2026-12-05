@@ -198,6 +198,8 @@ Ultimo aggiornamento: 2026-12-03.
 - [x] Note di handoff in `files/notes/` e artefatti finali promossi in `artifacts/` del progetto.
 - [x] Più artefatti differiti per turno vengono accodati.
 - [x] Coda eventi Office durevole e PM worker seriale per risvegli brevi event-driven.
+- [x] Checklist operative aggiornate dagli specialisti e mostrate in Kanban/chat task.
+- [x] La chat del task specialista nasconde l’envelope interno e la personalità.
 - [x] Console Office a schede: Regia, Kanban Task e Specialisti.
 - [x] Chat Regia con barra progetti a livello Ufficio; il progetto attivo fornisce memoria, fonti e prompt per turno. Creazione task solo PM e una chat di risultato per richiesta di progetto.
 - [x] I composer PM/task nascondono contesto/MCP e ricerca web; il web resta una capability dello specialista.

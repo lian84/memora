@@ -308,6 +308,7 @@ agentService.setOfficeHost({
   },
   startTask: async id => officeRunner.start(id),
   waitTask: async (id, timeoutMs) => officeRunner.waitForTask(id, timeoutMs),
+  updateSubtask: async (taskId, subtaskId, status) => officeStore.updateSubtask(taskId, subtaskId, status),
   publishResult: async (projectId, title, content) => agentService.createResultSession(projectId, title, content),
 });
 

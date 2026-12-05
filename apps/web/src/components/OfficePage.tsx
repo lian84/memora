@@ -18,6 +18,7 @@ import { useModels } from '../hooks/useModels';
 import { ModelCombobox } from './ModelCombobox';
 import { AppIcon } from './AppIcon';
 import { OfficeSessionChat } from './OfficeSessionChat';
+import { OfficeSubtaskChecklist } from './OfficeSubtaskChecklist';
 import {
   approveOfficeTask,
   artifactPreviewUrl,
@@ -266,6 +267,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
   const requests = snapshot?.requests ?? [];
 
   const activeTaskFor = (botId: string) => snapshot?.tasks.find(task => task.botId === botId && (task.status === 'running' || task.status === 'queued' || task.status === 'waiting_approval'));
+  const activeChatTask = chatTask ? snapshot?.tasks.find(task => task.id === chatTask.id) ?? chatTask : null;
   const botName = useMemo(() => new Map((snapshot?.bots ?? []).map(bot => [bot.id, bot.name])), [snapshot]);
   const projectName = useMemo(() => new Map(projects.map(project => [project.id, project.name])), [projects]);
 
@@ -386,7 +388,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
                 <div className="office-section-heading"><h3>{t('Il PM chiede una decisione')}</h3><span>{pendingApprovals.length}</span></div>
                 {pendingApprovals.map(task => (
                   <article className="office-approval-card" key={task.id}>
-                    <div><span className="office-task-bot">{botName.get(task.botId) ?? task.botId}</span><h4>{task.objective}</h4>{task.artifacts.length > 0 && <div className="office-artifacts">{task.artifacts.map(artifact => task.sessionId ? <span className="office-artifact" key={artifact.id}><a href={artifactPreviewUrl(task.sessionId, artifact.id)} target="_blank" rel="noreferrer">{artifact.name}</a><a href={artifactUrl(task.sessionId, artifact.id)} target="_blank" rel="noreferrer" aria-label={t('Scarica {name}', { name: artifact.name })}>↓</a>{artifact.projectPath && task.projectId && <a href={projectFileUrl(task.projectId, artifact.projectPath)} target="_blank" rel="noreferrer" aria-label={t('Apri nel progetto')}>↗</a>}</span> : null)}</div>}</div>
+                    <div><span className="office-task-bot">{botName.get(task.botId) ?? task.botId}</span><h4>{task.objective}</h4><OfficeSubtaskChecklist subtasks={task.subtasks ?? []} compact />{task.artifacts.length > 0 && <div className="office-artifacts">{task.artifacts.map(artifact => task.sessionId ? <span className="office-artifact" key={artifact.id}><a href={artifactPreviewUrl(task.sessionId, artifact.id)} target="_blank" rel="noreferrer">{artifact.name}</a><a href={artifactUrl(task.sessionId, artifact.id)} target="_blank" rel="noreferrer" aria-label={t('Scarica {name}', { name: artifact.name })}>↓</a>{artifact.projectPath && task.projectId && <a href={projectFileUrl(task.projectId, artifact.projectPath)} target="_blank" rel="noreferrer" aria-label={t('Apri nel progetto')}>↗</a>}</span> : null)}</div>}</div>
                     <div className="office-approval-actions">
                       <button type="button" className="admin-primary" onClick={() => void decide(task, 'approve')}>{t('Approva')}</button>
                       <button type="button" className="admin-secondary" onClick={() => setDecision({ task, action: 'reject' })}>{t('Rifiuta e correggi')}</button>
@@ -425,6 +427,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
                       <div className="office-kanban-card-head"><span className="office-task-bot">{botName.get(task.botId) ?? task.botId}</span><span className={`office-task-status ${taskTone(task.status)}`}>{t(TASK_LABELS[task.status])}</span></div>
                       <h4>{task.objective}</h4>
                       <div className="office-task-meta">{task.projectId && <span>{projectName.get(task.projectId) ?? task.projectId}</span>}<span>{t('Tentativo {attempt}/{max}', { attempt: task.attempts, max: task.maxAttempts })}</span>{task.artifacts.length > 0 && <span>{t('{count} artefatti', { count: task.artifacts.length })}</span>}</div>
+                      <OfficeSubtaskChecklist subtasks={task.subtasks ?? []} compact />
                       {task.status === 'waiting_approval' && <div className="office-approval-actions"><button type="button" className="admin-primary" onClick={() => void decide(task, 'approve')}>{t('Approva')}</button><button type="button" className="admin-secondary" onClick={() => setDecision({ task, action: 'reject' })}>{t('Rifiuta e correggi')}</button><button type="button" className="admin-secondary" onClick={() => setDecision({ task, action: 'close' })}>{t('Chiudi')}</button></div>}
                       {task.sessionId && <button type="button" className="office-task-link" onClick={() => openTaskChat(task)}>{t('Apri chat del task')}</button>}
                     </article>
@@ -452,7 +455,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
               <div className="office-specialist-tasks">
                 {(snapshot?.tasks ?? []).filter(task => task.botId === selectedDetailBot.id).map(task => (
                   <article className="office-specialist-task" key={task.id}>
-                    <div><span className={`office-task-status ${taskTone(task.status)}`}>{t(TASK_LABELS[task.status])}</span><h4>{task.objective}</h4><small>{task.projectId ? projectName.get(task.projectId) ?? task.projectId : t('Nessun progetto')} · {task.attempts}/{task.maxAttempts}</small></div>
+                    <div><span className={`office-task-status ${taskTone(task.status)}`}>{t(TASK_LABELS[task.status])}</span><h4>{task.objective}</h4><small>{task.projectId ? projectName.get(task.projectId) ?? task.projectId : t('Nessun progetto')} · {task.attempts}/{task.maxAttempts}</small><OfficeSubtaskChecklist subtasks={task.subtasks ?? []} compact /></div>
                     {task.sessionId && <button type="button" className="admin-secondary" onClick={() => openTaskChat(task)}>{t('Apri chat')}</button>}
                   </article>
                 ))}
@@ -486,6 +489,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
           <div className="office-chat-drawer" role="dialog" aria-modal="true" aria-label={t('Chat del task')} onClick={event => event.stopPropagation()}>
             <OfficeSessionChat
               sessionId={chatTask.sessionId}
+              task={activeChatTask}
               title={`${botName.get(chatTask.botId) ?? chatTask.botId}`}
               subtitle={chatTask.objective}
               projects={projects}

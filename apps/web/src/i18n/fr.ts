@@ -1321,4 +1321,8 @@ export const fr: Record<string, string> = {
   "{count} in corso": "{count} en cours",
   "{count} da approvare": "{count} \u00e0 approuver",
   "Apri nel progetto": "Ouvrir dans le projet",
+  "Checklist del task": "Checklist de la t\u00e2che",
+  "Checklist": "Checklist",
+  "Da fare": "\u00c0 faire",
+  "Completato": "Termin\u00e9",
 };

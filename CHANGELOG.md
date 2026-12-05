@@ -26,6 +26,10 @@ All notable changes to Memora are documented here.
 - Durable Office event queue and serial PM worker. Task completion, failure,
   timeout and approval events wake the PM in short turns; task actions enqueue
   decision events. `office_wait_task` is no longer part of the normal flow.
+- Task checklists: specialists update `pending`/`in_progress`/`completed` items
+  through `office_update_subtask`; Kanban and task chat show live checklist
+  progress. Task prompts/personality are moved to the system prompt and hidden
+  from the specialist chat.
 - Office task sessions are now visible while running; the PM task form was
   replaced by a dedicated PM chat, existing PM bots are migrated to the
   `project-manager` profile, and approval previews show artifacts instead of raw

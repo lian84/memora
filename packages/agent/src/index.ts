@@ -107,6 +107,7 @@ function taskSummary(task: OfficeTask): Record<string, unknown> {
     approvalRequired: task.approvalRequired,
     approval: task.approval ?? null,
     artifacts: task.artifacts,
+    subtasks: task.subtasks ?? [],
     createdAt: task.createdAt,
     startedAt: task.startedAt ?? null,
     finishedAt: task.finishedAt ?? null,
@@ -309,6 +310,8 @@ export interface AgentRef {
   sessionId?: string;
   /** Progetto effettivo del turno; può cambiare senza mutare la sessione. */
   projectId?: string;
+  /** Task Office associato alla sessione specialistica. */
+  officeTaskId?: string;
 }
 
 interface ContextRef {
@@ -437,7 +440,7 @@ export class AgentService {
    *
    * Se modelId è fornito, usa quel modello; altrimenti usa il default da configurazione.
    */
-  async createSession(modelId?: string, provider?: ChatProvider, reasoningLevel?: ReasoningLevel, projectId?: string, agentProfileId?: string, options?: { autoTitle?: boolean }): Promise<CreateSessionResult> {
+  async createSession(modelId?: string, provider?: ChatProvider, reasoningLevel?: ReasoningLevel, projectId?: string, agentProfileId?: string, options?: { autoTitle?: boolean; taskId?: string; extraSystemPrompt?: string }): Promise<CreateSessionResult> {
     const profile = agentProfileId ? await this.resolveAgentProfile(agentProfileId) : null;
     const project = await this.loadProject(projectId, false);
     const requestedProvider = provider ?? project?.defaults.provider;
@@ -450,9 +453,10 @@ export class AgentService {
     await mkdir(this.assistantCwd, { recursive: true });
     const sessionManager = SessionManager.create(this.assistantCwd, this.sessionDir);
 
-    const { loader, sourcesRef, attachmentsRef, contextRef, agentRef } = this.createResourceLoader(projectId);
+    const { loader, sourcesRef, attachmentsRef, contextRef, agentRef } = this.createResourceLoader(projectId, DEFAULT_SESSION_CONTEXT, { extraSystemPrompt: options?.extraSystemPrompt });
     agentRef.agent = profile;
     agentRef.projectId = projectId;
+    agentRef.officeTaskId = options?.taskId;
     await loader.reload();
 
     const { session, extensionsResult } = await createAgentSession({
@@ -2049,7 +2053,7 @@ export class AgentService {
    * Restituisce il loader e una reference allo stato delle fonti recuperate,
    * che viene associata alla sessione dopo createAgentSession.
    */
-  private createResourceLoader(projectId?: string, initialContext: SessionContextSettings = DEFAULT_SESSION_CONTEXT): {
+  private createResourceLoader(projectId?: string, initialContext: SessionContextSettings = DEFAULT_SESSION_CONTEXT, options: { extraSystemPrompt?: string } = {}): {
     loader: DefaultResourceLoader;
     sourcesRef: MemorySourcesRef;
     attachmentsRef: AttachmentsRef;
@@ -2071,7 +2075,7 @@ export class AgentService {
       noPromptTemplates: true,
       noExtensions: true,
       systemPrompt: PERSONAL_ASSISTANT_SYSTEM_PROMPT,
-      appendSystemPrompt: [],
+      appendSystemPrompt: options.extraSystemPrompt ? [options.extraSystemPrompt] : [],
       extensionFactories: [
         (pi) => {
           if (typeof pi.registerTool === 'function') pi.registerTool({
@@ -2382,6 +2386,11 @@ export class AgentService {
                 dependsOn: Type.Optional(Type.Array(Type.String(), { description: 'ID dei task che devono essere completati prima' })),
                 inputRefs: Type.Optional(Type.Array(Type.String(), { description: 'Percorsi di note o artefatti da passare allo specialista' })),
                 noteRequired: Type.Optional(Type.Boolean({ description: 'Produci una nota Markdown di handoff per il task successivo' })),
+                subtasks: Type.Optional(Type.Array(Type.Object({
+                  id: Type.Optional(Type.String({ description: 'ID stabile, opzionale' })),
+                  title: Type.String({ description: 'Voce della checklist' }),
+                  status: Type.Optional(Type.Union([Type.Literal('pending'), Type.Literal('in_progress'), Type.Literal('completed')])),
+                }), { description: 'Checklist operativa del task' })),
                 approvalRequired: Type.Optional(Type.Boolean({ description: 'Richiedi approvazione umana prima del completamento' })),
               }),
               execute: async (_toolCallId, params) => {
@@ -2395,6 +2404,7 @@ export class AgentService {
                   ...(params.dependsOn?.length ? { dependsOn: params.dependsOn } : {}),
                   ...(params.inputRefs?.length ? { inputRefs: params.inputRefs } : {}),
                   ...(params.noteRequired === true ? { noteRequired: true } : {}),
+                  ...(params.subtasks?.length ? { subtasks: params.subtasks } : {}),
                   ...(params.approvalRequired === true ? { approvalRequired: true } : {}),
                 });
                 return officeResult(taskSummary(task));
@@ -2436,6 +2446,28 @@ export class AgentService {
                 content: Type.String({ description: 'Sintesi finale con fonti e artefatti' }),
               }),
               execute: async (_toolCallId, params) => officeResult(await requireHost().publishResult(params.projectId, params.title, params.content)),
+            });
+          }
+          if (agentRef.officeTaskId && this.config.officeHost) {
+            const taskId = agentRef.officeTaskId;
+            const host = this.config.officeHost;
+            if (typeof pi.registerTool === 'function') pi.registerTool({
+              name: 'office_update_subtask',
+              label: 'Aggiorna checklist task',
+              description: 'Aggiorna lo stato di una voce della checklist del task Office. Usalo quando inizi o completi un sottotask.',
+              promptSnippet: 'Aggiorna la checklist del task corrente.',
+              promptGuidelines: ['Aggiorna una voce della checklist con office_update_subtask quando la inizi o la completi.', 'Usa solo gli ID subtask elencati nel task.'],
+              parameters: Type.Object({
+                subtaskId: Type.String({ description: 'ID della voce checklist' }),
+                status: Type.Union([Type.Literal('pending'), Type.Literal('in_progress'), Type.Literal('completed')], { description: 'Nuovo stato' }),
+              }),
+              execute: async (_toolCallId, params) => {
+                const task = await host.updateSubtask(taskId, params.subtaskId, params.status);
+                return {
+                  content: [{ type: 'text' as const, text: `Checklist aggiornata: ${params.subtaskId} → ${params.status}` }],
+                  details: { taskId: task.id, subtasks: task.subtasks ?? [] },
+                };
+              },
             });
           }
           pi.on('before_agent_start', async (event) => {

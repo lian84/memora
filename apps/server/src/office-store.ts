@@ -21,6 +21,8 @@ import {
   type OfficeTask,
   type OfficeTaskInput,
   type OfficeTaskStatus,
+  type OfficeSubtask,
+  type OfficeSubtaskStatus,
 } from '@memora/shared';
 
 interface BotsFile {
@@ -248,6 +250,19 @@ function normalizeTaskStatus(value: unknown): OfficeTaskStatus {
   return value as OfficeTaskStatus;
 }
 
+function normalizeSubtasks(value: unknown): OfficeSubtask[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  return value.flatMap((item, index) => {
+    if (!isRecord(item) || typeof item.title !== 'string' || !item.title.trim()) return [];
+    const id = typeof item.id === 'string' && /^[A-Za-z0-9._-]{1,80}$/.test(item.id) ? item.id : `subtask-${index + 1}`;
+    if (seen.has(id)) return [];
+    seen.add(id);
+    const status: OfficeSubtaskStatus = item.status === 'in_progress' || item.status === 'completed' ? item.status : 'pending';
+    return [{ id, title: item.title.trim().slice(0, 240), status }];
+  }).slice(0, 30);
+}
+
 function taskFrom(value: unknown): OfficeTask {
   if (!isRecord(value)) throw new OfficeStoreError('invalid_office_task', 'Task non valido');
   if (
@@ -309,6 +324,7 @@ function taskFrom(value: unknown): OfficeTask {
       ];
     }),
     approvalRequired: value.approvalRequired === true,
+    ...(Array.isArray(value.subtasks) ? { subtasks: normalizeSubtasks(value.subtasks) } : {}),
     ...(typeof value.revisionOf === 'string' && value.revisionOf ? { revisionOf: value.revisionOf } : {}),
     ...(typeof value.revisionFeedback === 'string' && value.revisionFeedback ? { revisionFeedback: value.revisionFeedback } : {}),
     ...(isRecord(value.approval) && (value.approval.status === 'pending' || value.approval.status === 'approved' || value.approval.status === 'rejected')
@@ -558,6 +574,7 @@ export class OfficeStore {
     }
     const dependsOn = Array.isArray(input.dependsOn) ? input.dependsOn.filter(value => typeof value === 'string' && /^[A-Za-z0-9._-]{1,120}$/.test(value)) : [];
     const inputRefs = Array.isArray(input.inputRefs) ? input.inputRefs.filter(value => typeof value === 'string' && value.length <= 500) : [];
+    const subtasks = normalizeSubtasks(input.subtasks);
     const now = this.now();
     const task: OfficeTask = {
       id: `task_${crypto.randomUUID()}`,
@@ -574,6 +591,7 @@ export class OfficeStore {
       attempts: 0,
       maxAttempts: bot.limits.maxAttempts,
       approvalRequired: input.approvalRequired === true || bot.approvalPolicy === 'always',
+      ...(subtasks.length > 0 ? { subtasks } : {}),
       artifacts: [],
       createdAt: now,
       updatedAt: now,
@@ -598,6 +616,22 @@ export class OfficeStore {
     const index = this.tasks.findIndex((item) => item.id === id);
     if (index < 0) throw new OfficeStoreError('office_task_not_found', 'Task non trovato', 404);
     const updated: OfficeTask = { ...this.tasks[index], notePath, updatedAt: this.now() };
+    this.tasks[index] = updated;
+    await this.persistTask(updated);
+    return structuredClone(updated);
+  }
+
+  async updateSubtask(taskId: string, subtaskId: string, status: OfficeSubtaskStatus): Promise<OfficeTask> {
+    if (status !== 'pending' && status !== 'in_progress' && status !== 'completed') throw new OfficeStoreError('invalid_office_task', 'Stato subtask non valido');
+    const index = this.tasks.findIndex((item) => item.id === taskId);
+    if (index < 0) throw new OfficeStoreError('office_task_not_found', 'Task non trovato', 404);
+    const task = this.tasks[index];
+    if (!task.subtasks?.some(item => item.id === subtaskId)) throw new OfficeStoreError('office_subtask_not_found', 'Subtask non trovato', 404);
+    const updated: OfficeTask = {
+      ...task,
+      subtasks: task.subtasks.map(item => item.id === subtaskId ? { ...item, status } : item),
+      updatedAt: this.now(),
+    };
     this.tasks[index] = updated;
     await this.persistTask(updated);
     return structuredClone(updated);

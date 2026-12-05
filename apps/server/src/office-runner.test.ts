@@ -82,7 +82,7 @@ describe('OfficeRunner', () => {
       'medium',
       undefined,
       'ricercatore',
-      { autoTitle: false }
+      expect.objectContaining({ autoTitle: false, taskId: task.id, extraSystemPrompt: expect.stringContaining('MISSIONE DEL BOT') })
     );
     expect(agent.setSessionWebEnabled).toHaveBeenCalledWith('sess_office', true);
   });

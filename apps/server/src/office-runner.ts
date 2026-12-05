@@ -26,7 +26,22 @@ function safeError(error: unknown): string {
   return (error instanceof Error ? error.message : String(error)).slice(0, 4_000);
 }
 
-async function taskPrompt(dataDir: string, bot: OfficeBot, task: OfficeTask): Promise<string> {
+function botSystemPrompt(bot: OfficeBot): string {
+  return `Sei ${bot.name}, ${bot.role === 'manager' ? 'il manager' : 'uno specialista'} dell'ufficio Memora.
+
+MISSIONE DEL BOT
+${bot.mission}
+
+REGOLE DI LAVORO
+- Lavora esclusivamente sul task assegnato e non inventare dati, fonti o artefatti.
+- Usa gli strumenti disponibili solo quando servono e rispetta i permessi del bot.
+- Se manca un'informazione essenziale, dichiarala come blocco invece di indovinare.
+- Consegna un risultato finale utile e verificabile; se produci un documento, crea un artefatto con un nome chiaro.
+- Se il task ha una checklist, aggiorna ogni voce con office_update_subtask quando la inizi e quando la completi.
+- Chiudi con un riepilogo breve, le fonti o i file prodotti e gli eventuali limiti.`;
+}
+
+async function taskPrompt(dataDir: string, task: OfficeTask): Promise<string> {
   const inputs: string[] = [];
   if (task.projectId) {
     for (const ref of task.inputRefs ?? []) {
@@ -38,20 +53,9 @@ async function taskPrompt(dataDir: string, bot: OfficeBot, task: OfficeTask): Pr
       }
     }
   }
-  return `Sei ${bot.name}, ${bot.role === 'manager' ? 'il manager' : 'uno specialista'} dell'ufficio Memora.
-
-MISSIONE DEL BOT
-${bot.mission}
-
-TASK ASSEGNATO
-Obiettivo: ${task.objective}${task.acceptanceCriteria ? `\nCriteri di accettazione:\n${task.acceptanceCriteria}` : ''}${task.revisionFeedback ? `\nFeedback della revisione precedente:\n${task.revisionFeedback}` : ''}${inputs.length > 0 ? `\n\nINPUT DI HANDOFF\n${inputs.join('\n\n')}` : ''}
-
-REGOLE DI LAVORO
-- Lavora esclusivamente su questo task e non inventare dati, fonti o artefatti.
-- Usa gli strumenti disponibili solo quando servono e rispetta i permessi del bot.
-- Se manca un'informazione essenziale, dichiarala come blocco invece di indovinare.
-- Consegna un risultato finale utile e verificabile; se produci un documento, crea un artefatto con un nome chiaro.
-- Chiudi con un riepilogo breve, le fonti o i file prodotti e gli eventuali limiti.`;
+  const checklist = (task.subtasks ?? []).map(item => `- ${item.id}: ${item.title} [${item.status}]`).join('\n');
+  return `TASK ASSEGNATO
+Obiettivo: ${task.objective}${task.acceptanceCriteria ? `\nCriteri di accettazione:\n${task.acceptanceCriteria}` : ''}${task.revisionFeedback ? `\nFeedback della revisione precedente:\n${task.revisionFeedback}` : ''}${checklist ? `\n\nCHECKLIST OPERATIVA\n${checklist}\nAggiorna le voci con office_update_subtask.` : ''}${inputs.length > 0 ? `\n\nINPUT DI HANDOFF\n${inputs.join('\n\n')}` : ''}`;
 }
 
 /** Esecuzione headless di un task dell'ufficio tramite l'AgentService Pi esistente. */
@@ -121,7 +125,7 @@ export class OfficeRunner {
         bot.reasoningLevel,
         task.projectId,
         bot.agentProfileId,
-        { autoTitle: false }
+        { autoTitle: false, taskId: task.id, extraSystemPrompt: botSystemPrompt(bot) }
       );
       sessionId = created.sessionId;
       await this.store.setTaskSession(taskId, sessionId);
@@ -145,7 +149,7 @@ export class OfficeRunner {
       let outcome: 'completed' | 'timeout';
       try {
         const sending = this.agentService
-          .sendMessage(sessionId, await taskPrompt(this.agentService.dataDir, bot, task), () => undefined)
+          .sendMessage(sessionId, await taskPrompt(this.agentService.dataDir, task), () => undefined)
           .then(() => 'completed' as const)
           .catch((error: unknown) => {
             if (timedOut) return 'timeout' as const;

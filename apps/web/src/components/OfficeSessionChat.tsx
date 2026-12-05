@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { ChatAttachment, ProjectRecord } from '@memora/shared';
+import type { ChatAttachment, OfficeTask, ProjectRecord } from '@memora/shared';
 import { Chat, appendOptimisticTurn, updateStreamingPlaceholder, type DisplayChatMessage } from './Chat';
 import { getSessionMessages } from '../lib/api';
 import { useI18n } from '../i18n';
+import { OfficeSubtaskChecklist } from './OfficeSubtaskChecklist';
 
 interface OfficeSessionChatProps {
   sessionId: string | null;
+  task?: OfficeTask | null;
   title: string;
   subtitle?: string;
   projects?: ProjectRecord[];
@@ -21,7 +23,7 @@ interface OfficeSessionChatProps {
   className?: string;
 }
 
-export function OfficeSessionChat({ sessionId, title, subtitle, projects = [], promptPrefix, turnProjectId, composerContext, onClose, onTurnComplete, className, showPanel, showWebToggle, showTelegramShare }: OfficeSessionChatProps) {
+export function OfficeSessionChat({ sessionId, task = null, title, subtitle, projects = [], promptPrefix, turnProjectId, composerContext, onClose, onTurnComplete, className, showPanel, showWebToggle, showTelegramShare }: OfficeSessionChatProps) {
   const { t } = useI18n();
   const [messages, setMessages] = useState<DisplayChatMessage[]>([]);
   const [loading, setLoading] = useState(Boolean(sessionId));
@@ -30,7 +32,9 @@ export function OfficeSessionChat({ sessionId, title, subtitle, projects = [], p
   const load = useCallback(async () => {
     if (!sessionId) { setMessages([]); setLoading(false); return; }
     try {
-      const next = (await getSessionMessages(sessionId)).map((message, index) => ({ ...message, id: `office-${message.timestamp}-${index}` }));
+      const next = (await getSessionMessages(sessionId))
+        .map((message, index) => ({ ...message, id: `office-${message.timestamp}-${index}` }))
+        .filter(message => !(message.role === 'user' && (message.content.includes('TASK ASSEGNATO') || message.content.includes('MISSIONE DEL BOT') || message.content.includes('REGOLE DI LAVORO'))));
       setMessages(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
       setError(null);
     } catch (err) {
@@ -64,6 +68,12 @@ export function OfficeSessionChat({ sessionId, title, subtitle, projects = [], p
         </div>
         {onClose && <button type="button" className="admin-secondary" onClick={onClose}>{t('Chiudi')}</button>}
       </header>
+      {task && (
+        <div className="office-task-context">
+          <strong>{task.objective}</strong>
+          <OfficeSubtaskChecklist subtasks={task.subtasks ?? []} />
+        </div>
+      )}
       {error && <div className="admin-alert is-error" role="alert">{error}</div>}
       {!sessionId || loading ? (
         <div className="office-chat-loading">{t('Caricamento chat…')}</div>

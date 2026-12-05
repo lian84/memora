@@ -48,6 +48,17 @@ describe('OfficeStore', () => {
     expect(reloaded.getBot('scout')).toMatchObject({ modelId: 'gpt-5-mini', status: 'paused' });
   });
 
+  it('creates and updates the operational checklist', async () => {
+    const { store } = await fixture();
+    const task = await store.createTask({ botId: 'scout', objective: 'Ricerca', subtasks: [{ title: 'Cerca fonti' }, { title: 'Verifica date' }] });
+    expect(task.subtasks).toHaveLength(2);
+    const first = task.subtasks![0]!;
+    const started = await store.updateSubtask(task.id, first.id, 'in_progress');
+    expect(started.subtasks?.find(item => item.id === first.id)?.status).toBe('in_progress');
+    const completed = await store.updateSubtask(task.id, first.id, 'completed');
+    expect(completed.subtasks?.filter(item => item.status === 'completed')).toHaveLength(1);
+  });
+
   it('groups tasks by request and enforces dependencies', async () => {
     const { store } = await fixture();
     const research = await store.createTask({ botId: 'scout', objective: 'Ricerca', requestId: 'req-1', projectId: 'alfa' });

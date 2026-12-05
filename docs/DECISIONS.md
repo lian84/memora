@@ -3184,3 +3184,43 @@ turn.
   TurnManager.
 - Result publishing remains a PM tool; copying result artifacts into the result
   chat is future work.
+
+---
+## ADR-087 — Operational checklists and clean specialist task chats
+**Date:** 2026-12-04
+**Status:** accepted
+
+### Context
+
+The PM can give a task a list of required steps. The specialist task prompt was
+sent as a normal user message, so the chat exposed the full mission and internal
+rules. The Kanban also only showed the task title, not the operational checklist.
+
+### Decision
+
+- Add `subtasks: OfficeSubtask[]` to a task (`pending`, `in_progress`,
+  `completed`). PM-created tasks can receive a checklist; IDs are generated when
+  omitted.
+- Register `office_update_subtask` only in specialist sessions that carry an
+  Office task ID. The specialist updates the checklist as it works; the tool
+  writes through the Office host.
+- Move the bot mission and work rules into an appended system prompt for the task
+  session. The visible user message contains only the task objective,
+  acceptance criteria, checklist and handoff inputs.
+- Filter the internal task envelope from the task chat transcript. The task chat
+  header shows the objective and the live checklist; the underlying Chat shows
+  only the human-visible work messages, reasoning and artifacts.
+- Show the checklist in Kanban cards and in the approval inbox with a compact
+  progress count and per-item status.
+- The checklist is operational state, not a new child task graph: child tasks
+  remain the unit of delegation and Kanban columns.
+
+### Consequences
+
+- The user sees what the specialist is doing without reading its persona prompt.
+- Kanban and task chat share the same checklist state.
+- A model that forgets to call the checklist tool leaves items pending; the PM
+  can still inspect the task and its output.
+- Subtask state is persisted in the task JSON and survives restarts.
+- The prompt envelope is still stored in the Pi transcript for audit; it is only
+  hidden from the Office task chat.

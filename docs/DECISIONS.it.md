@@ -3079,3 +3079,45 @@ lungo.
   serializzati da TurnManager.
 - La pubblicazione del risultato resta un tool PM; la copia degli artefatti
   nella chat di risultato è lavoro futuro.
+
+---
+## ADR-087 — Checklist operative e chat task pulita
+**Data:** 2026-12-04
+**Stato:** accepted
+
+### Contesto
+
+Il PM può assegnare a un task un elenco di passaggi richiesti. Il prompt del task
+veniva inviato come normale messaggio utente, quindi la chat mostrava l’intera
+missione e le regole interne. Anche il Kanban mostrava solo il titolo, non la
+checklist operativa.
+
+### Decisione
+
+- Aggiungere `subtasks: OfficeSubtask[]` al task (`pending`, `in_progress`,
+  `completed`). I task creati dal PM possono ricevere una checklist; gli ID
+  vengono generati se omessi.
+- Registrare `office_update_subtask` solo nelle sessioni specialistiche con un
+  Office task ID. Lo specialista aggiorna la checklist mentre lavora; il tool
+  scrive tramite l’Office host.
+- Spostare missione e regole del bot in un system prompt aggiunto alla sessione
+  del task. Il messaggio utente visibile contiene solo obiettivo, criteri,
+  checklist e input di handoff.
+- Filtrare l’envelope interno del task dal transcript della chat. L’header della
+  chat mostra obiettivo e checklist live; la Chat sottostante mostra solo i
+  messaggi di lavoro visibili, reasoning e artefatti.
+- Mostrare la checklist nelle card Kanban e nell’inbox approvazioni con
+  progresso compatto e stato per voce.
+- La checklist è stato operativo, non un nuovo task graph: i task figli restano
+  l’unità di delega e le colonne Kanban.
+
+### Conseguenze
+
+- L’utente vede cosa sta facendo lo specialista senza leggere il prompt della
+  personalità.
+- Kanban e chat del task condividono lo stesso stato della checklist.
+- Un modello che dimentica di chiamare il tool lascia voci pendenti; il PM può
+  comunque ispezionare task e output.
+- Lo stato dei subtask è persistito nel JSON del task e sopravvive ai riavvii.
+- L’envelope del prompt resta nel transcript Pi per audit; viene solo nascosto
+  nella chat Office del task.

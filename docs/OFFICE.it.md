@@ -36,6 +36,8 @@ Implementato:
   ingranaggio impostazioni e chat diretta confinata nell’Ufficio;
 - approvazione con tre esiti: Approva, Rifiuta con revisione, Chiudi;
 - sessioni task e chat dirette filtrate dalla sidebar normale;
+- la chat del task nasconde l’envelope interno/personalità e mostra
+  obiettivo/checklist;
 - gate di approvazione con anteprima artefatti; output tecnico grezzo chiuso;
 - la ricerca web resta una capability dello specialista ed è nascosta dai
   composer del PM e dei task;
@@ -43,6 +45,8 @@ Implementato:
   progresso per richiesta nella vista Task;
 - coda eventi durevole e PM worker seriale: il PM si risveglia in turni brevi
   quando un task completa, fallisce o richiede una decisione;
+- checklist operative dei task visibili in Kanban e nella chat; gli specialisti
+  le aggiornano con `office_update_subtask`;
 - note di handoff in `files/notes/<requestId>/` e deliverable finali promossi in
   `artifacts/<requestId>/` nel progetto;
 - più artefatti differiti per turno vengono accodati invece di sovrascriversi.

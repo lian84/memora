@@ -2454,3 +2454,18 @@ html[data-theme="dark"] .brand-logo-dark { display: block; }
 .office-request-progress { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; }
 .office-request-progress progress { flex: 1; height: 5px; accent-color: var(--accent); }
 .office-request-card small { color: var(--muted); font-size: 9px; }
+.office-subtasks { margin-top: 8px; padding: 8px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-muted); }
+.office-subtasks-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; color: var(--muted); font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.office-subtasks-header strong { color: var(--text-soft); font-size: 10px; }
+.office-subtasks ul { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.office-subtasks li { display: flex; align-items: flex-start; gap: 6px; color: var(--text-soft); font-size: 10px; line-height: 1.4; }
+.office-subtasks li small { margin-left: auto; color: var(--muted); font-size: 8px; white-space: nowrap; }
+.office-subtask-icon { flex: 0 0 13px; width: 13px; color: var(--muted); text-align: center; }
+.office-subtasks li.is-completed { color: var(--muted); text-decoration: line-through; }
+.office-subtasks li.is-completed .office-subtask-icon { color: var(--success); }
+.office-subtasks li.is-in_progress { color: var(--accent-strong); }
+.office-subtasks li.is-in_progress .office-subtask-icon { color: var(--accent); }
+.office-subtasks.is-compact { padding: 6px 7px; }
+.office-subtasks.is-compact li { font-size: 9px; }
+.office-task-context { padding: 11px 16px; border-bottom: 1px solid var(--border); background: var(--surface-muted); }
+.office-task-context > strong { display: block; color: var(--text); font-size: 11px; line-height: 1.45; }

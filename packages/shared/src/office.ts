@@ -85,6 +85,14 @@ export interface OfficeBot {
 
 export type OfficeBotSeed = Omit<OfficeBot, 'createdAt' | 'updatedAt'>;
 
+export type OfficeSubtaskStatus = 'pending' | 'in_progress' | 'completed';
+
+export interface OfficeSubtask {
+  id: string;
+  title: string;
+  status: OfficeSubtaskStatus;
+}
+
 export interface OfficeTaskArtifact {
   id: string;
   name: string;
@@ -120,6 +128,8 @@ export interface OfficeTask {
   output?: string;
   error?: string;
   artifacts: OfficeTaskArtifact[];
+  /** Checklist operativa del task, aggiornata dallo specialista. */
+  subtasks?: OfficeSubtask[];
   /** Il task deve essere approvato prima di essere considerato completato. */
   approvalRequired: boolean;
   approval?: OfficeTaskApproval;
@@ -141,6 +151,7 @@ export interface OfficeTaskInput {
   dependsOn?: string[];
   inputRefs?: string[];
   noteRequired?: boolean;
+  subtasks?: Array<{ id?: string; title: string; status?: OfficeSubtaskStatus }>;
   objective: string;
   acceptanceCriteria?: string | null;
   approvalRequired?: boolean;
@@ -214,6 +225,7 @@ export interface OfficeHost {
   createTask(input: OfficeTaskInput): Promise<OfficeTask>;
   startTask(id: string): Promise<OfficeTask>;
   waitTask(id: string, timeoutMs?: number): Promise<OfficeTask>;
+  updateSubtask(taskId: string, subtaskId: string, status: OfficeSubtaskStatus): Promise<OfficeTask>;
   publishResult(projectId: string, title: string, content: string): Promise<{ sessionId: string }>;
 }
 

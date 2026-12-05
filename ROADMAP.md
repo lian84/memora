@@ -110,6 +110,8 @@
 - [x] Coda per più artefatti differiti
 - [x] Event queue durevole e PM worker event-driven
 - [x] Notifiche di completamento/approvazione via eventi
+- [x] Checklist operative dei task in Kanban e chat, con aggiornamento dello specialista
+- [x] Chat del task senza prompt interno/personalità
 - [x] Approvazione a tre esiti con revisione collegata e chiusura
 - [ ] Ciclo deterministico di verifica e correzione con retry applicati
 - [ ] Inbox e gate delle singole azioni esterne

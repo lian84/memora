@@ -34,6 +34,8 @@ Implemented:
   an Office-confined direct chat;
 - task approval with three outcomes: Approve, Reject with revision, Close;
 - task and direct-chat sessions are filtered from the normal sidebar;
+- task chat hides the internal prompt/personality envelope and shows the
+  objective/checklist instead;
 - task approval gates with artifact previews; raw technical output is collapsed;
 - web search remains a specialist capability and is hidden from the PM/task
   composers;
@@ -41,6 +43,8 @@ Implemented:
   request-level progress in the Task view;
 - a durable event queue and serial PM worker: the PM wakes in short turns when a
   task completes, fails or needs a decision;
+- operational task checklists shown in Kanban and task chat; specialists update
+  them with `office_update_subtask`;
 - handoff notes in `files/notes/<requestId>/` and final deliverables promoted to
   `artifacts/<requestId>/` in the project;
 - multiple deferred artifacts per turn are queued instead of overwritten.

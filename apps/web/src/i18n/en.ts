@@ -1320,4 +1320,8 @@ export const en: Record<string, string> = {
   "{count} in corso": "{count} running",
   "{count} da approvare": "{count} awaiting approval",
   "Apri nel progetto": "Open in project",
+  "Checklist del task": "Task checklist",
+  "Checklist": "Checklist",
+  "Da fare": "To do",
+  "Completato": "Completed",
 };
