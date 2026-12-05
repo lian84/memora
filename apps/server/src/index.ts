@@ -33,6 +33,7 @@ import { registerTailscaleRoutes } from './tailscale-routes.js';
 import { LocalProviderStore } from './local-provider.js';
 import { registerLocalProviderRoutes } from './local-provider-routes.js';
 import { OfficeStore, OfficeStoreError } from './office-store.js';
+import { OfficeDeliveryStore, OfficeDeliveryError } from './office-deliveries.js';
 import { OfficeRunner } from './office-runner.js';
 import { registerOfficeRoutes } from './office-routes.js';
 import { OfficeEventStore } from './office-events.js';
@@ -274,6 +275,8 @@ const officeStore = new OfficeStore({ dataDir, warn: message => app.log.warn(mes
 await officeStore.load();
 const officeEvents = new OfficeEventStore(dataDir);
 await officeEvents.load();
+const officeDeliveries = new OfficeDeliveryStore(dataDir);
+await officeDeliveries.load();
 const officeRunner = new OfficeRunner({
   store: officeStore,
   agentService,
@@ -309,7 +312,20 @@ agentService.setOfficeHost({
   startTask: async id => officeRunner.start(id),
   waitTask: async (id, timeoutMs) => officeRunner.waitForTask(id, timeoutMs),
   updateSubtask: async (taskId, subtaskId, status) => officeStore.updateSubtask(taskId, subtaskId, status),
-  publishResult: async (projectId, title, content) => agentService.createResultSession(projectId, title, content),
+  publishResult: async (projectId, title, content, requestId) => {
+    const project = await projectStore.get(projectId);
+    if (!project) throw new OfficeDeliveryError('project_not_found', 'Progetto non trovato', 404);
+    if (project.status === 'archived') throw new OfficeDeliveryError('project_archived', 'Progetto archiviato', 409);
+    if (!requestId) throw new OfficeDeliveryError('office_delivery_request_required', 'La consegna richiede un requestId', 400);
+    const tasks = officeStore.listTasks().filter(task => task.projectId === projectId && task.requestId === requestId);
+    if (tasks.length === 0) throw new OfficeDeliveryError('office_delivery_no_tasks', 'Nessun task trovato per questa richiesta', 400);
+    if (tasks.some(task => task.status === 'queued' || task.status === 'running' || task.status === 'waiting_approval')) {
+      throw new OfficeDeliveryError('office_delivery_request_open', 'La richiesta ha ancora task aperti o in attesa di approvazione', 409);
+    }
+    const artifacts = tasks.flatMap(task => task.artifacts.flatMap(artifact => artifact.projectPath ? [{ name: artifact.name, projectPath: artifact.projectPath, kind: artifact.kind }] : []));
+    const notePaths = tasks.flatMap(task => task.notePath ? [task.notePath] : []);
+    return officeDeliveries.publish({ projectId, requestId, title, summary: content, artifacts, taskIds: tasks.map(task => task.id), notePaths });
+  },
 });
 
 const telegramStore = new TelegramStore({ dataDir, warn: message => app.log.warn(message) });
@@ -442,7 +458,7 @@ try {
 registerBackupRoutes(app, { backups: backupService, remote: rcloneService });
 registerUpdateRoutes(app, { updates: updateService });
 registerLocalProviderRoutes(app, { store: localProviderStore });
-registerOfficeRoutes(app, { store: officeStore, runner: officeRunner, projects: projectStore, agentService, events: officeEvents });
+registerOfficeRoutes(app, { store: officeStore, runner: officeRunner, projects: projectStore, agentService, events: officeEvents, deliveries: officeDeliveries });
 registerMonitorRoutes(app, { monitor: monitorService });
 registerExportRoutes(app, { exports: dataExportService });
 

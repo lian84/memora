@@ -201,12 +201,35 @@ export interface OfficeRequestSummary {
   failed: number;
 }
 
+export interface OfficeDeliveryArtifact {
+  name: string;
+  /** Percorso relativo nella cartella del progetto. */
+  projectPath: string;
+  kind?: ArtifactKind;
+}
+
+/** Consegna strutturata di una richiesta PM conclusa. */
+export interface OfficeDelivery {
+  id: string;
+  projectId: string;
+  requestId: string;
+  title: string;
+  summary: string;
+  artifacts: OfficeDeliveryArtifact[];
+  taskIds: string[];
+  notePaths: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface OfficeSnapshot {
   bots: OfficeBot[];
   tasks: OfficeTask[];
   requests: OfficeRequestSummary[];
   summary: OfficeSummary;
   pmSessionId?: string;
+  /** Sessioni PM dedicate ai progetti, indicizzate per projectId. */
+  pmProjectSessions: Record<string, string>;
   directSessions: OfficeDirectSession[];
 }
 
@@ -226,7 +249,7 @@ export interface OfficeHost {
   startTask(id: string): Promise<OfficeTask>;
   waitTask(id: string, timeoutMs?: number): Promise<OfficeTask>;
   updateSubtask(taskId: string, subtaskId: string, status: OfficeSubtaskStatus): Promise<OfficeTask>;
-  publishResult(projectId: string, title: string, content: string): Promise<{ sessionId: string }>;
+  publishResult(projectId: string, title: string, content: string, requestId?: string): Promise<OfficeDelivery>;
 }
 
 export const DEFAULT_OFFICE_BOTS: readonly OfficeBotSeed[] = [

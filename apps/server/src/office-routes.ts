@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { AgentServiceError, OFFICE_PM_PROFILE_ID, type OfficeBotPatch, type OfficeTaskInput } from '@memora/shared';
 import type { AgentService } from '@memora/agent';
 import type { OfficeEventStore } from './office-events.js';
+import { OfficeDeliveryError, type OfficeDeliveryStore } from './office-deliveries.js';
 import type { OfficeRunner } from './office-runner.js';
 import { OfficeRunnerError } from './office-runner.js';
 import type { OfficeStore } from './office-store.js';
@@ -14,26 +15,36 @@ export interface OfficeRoutesDeps {
   projects: ProjectStore;
   agentService: AgentService;
   events: OfficeEventStore;
+  deliveries: OfficeDeliveryStore;
 }
 
 function sendOfficeError(reply: FastifyReply, error: unknown): unknown {
-  if (error instanceof OfficeStoreError || error instanceof OfficeRunnerError) {
+  if (error instanceof OfficeStoreError || error instanceof OfficeRunnerError || error instanceof OfficeDeliveryError) {
     return reply.status(error.statusCode).send({ error: error.code, message: error.message });
   }
   return null;
 }
 
 export function registerOfficeRoutes(app: FastifyInstance, deps: OfficeRoutesDeps): void {
-  app.post('/api/office/pm/session', async (_request, reply) => {
+  app.post<{ Body: { projectId?: string | null } | undefined }>('/api/office/pm/session', async (request, reply) => {
     try {
-      const existing = deps.store.getPmSessionId();
+      const projectId = request.body?.projectId === undefined || request.body.projectId === null || request.body.projectId === ''
+        ? undefined
+        : request.body.projectId;
+      if (projectId !== undefined && (typeof projectId !== 'string' || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(projectId))) {
+        return reply.status(400).send({ error: 'invalid_project_id' });
+      }
+      const project = projectId ? await deps.projects.get(projectId) : undefined;
+      if (projectId && !project) return reply.status(404).send({ error: 'project_not_found' });
+      if (project?.status === 'archived') return reply.status(409).send({ error: 'project_archived' });
+      const existing = deps.store.getPmSessionId(projectId);
       if (existing) {
         try {
           const resumed = await deps.agentService.resumeSession(existing);
-          return reply.send({ sessionId: resumed.sessionId });
+          return reply.send({ sessionId: resumed.sessionId, ...(projectId ? { projectId } : {}) });
         } catch (error) {
           if (!(error instanceof AgentServiceError && error.code === 'session_not_found')) throw error;
-          await deps.store.clearPmSessionId();
+          await deps.store.clearPmSessionId(projectId);
         }
       }
       const pm = deps.store.getBot('pm');
@@ -43,13 +54,14 @@ export function registerOfficeRoutes(app: FastifyInstance, deps: OfficeRoutesDep
         pm.modelId,
         pm.provider,
         pm.reasoningLevel,
-        undefined,
+        projectId,
         pm.agentProfileId ?? OFFICE_PM_PROFILE_ID,
-        { autoTitle: false },
+        { autoTitle: false, ...(projectId ? { officeProjectId: projectId } : {}) },
       );
-      await deps.store.setPmSessionId(created.sessionId);
-      await deps.agentService.renameSession(created.sessionId, 'Project Manager').catch(() => undefined);
-      return reply.status(201).send({ sessionId: created.sessionId });
+      await deps.store.setPmSessionId(created.sessionId, projectId);
+      const title = project ? `Project Manager · ${project.name}` : 'Project Manager · Regia';
+      await deps.agentService.renameSession(created.sessionId, title).catch(() => undefined);
+      return reply.status(201).send({ sessionId: created.sessionId, ...(projectId ? { projectId } : {}) });
     } catch (error) {
       if (error instanceof AgentServiceError) {
         return reply.status(400).send({ error: error.code, message: error.message });
@@ -77,6 +89,21 @@ export function registerOfficeRoutes(app: FastifyInstance, deps: OfficeRoutesDep
       app.log.error(error);
       return reply.status(500).send({ error: 'office_direct_chat_failed' });
     }
+  });
+
+  app.get<{ Querystring: { projectId?: string } }>('/api/office/deliveries', async (request, reply) => {
+    const projectId = request.query.projectId;
+    if (projectId !== undefined && (typeof projectId !== 'string' || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(projectId))) {
+      return reply.status(400).send({ error: 'invalid_project_id' });
+    }
+    if (projectId && !(await deps.projects.get(projectId))) return reply.status(404).send({ error: 'project_not_found' });
+    return reply.send({ deliveries: deps.deliveries.list(projectId) });
+  });
+
+  app.get<{ Params: { id: string } }>('/api/office/deliveries/:id', async (request, reply) => {
+    const delivery = deps.deliveries.get(request.params.id);
+    if (!delivery) return reply.status(404).send({ error: 'office_delivery_not_found' });
+    return reply.send({ delivery });
   });
 
   app.get('/api/office', async (_request, reply) => {

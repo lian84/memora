@@ -80,7 +80,7 @@ describe('Personal Assistant runtime isolation', () => {
       startTask: async () => { throw new Error('not used'); },
       waitTask: async () => { throw new Error('not used'); },
       updateSubtask: async () => ({ id: 'task', botId: 'scout', objective: 'x', status: 'running' as const, attempts: 1, maxAttempts: 1, approvalRequired: false, artifacts: [], createdAt: 1, updatedAt: 1 }),
-      publishResult: async () => ({ sessionId: 'result' }),
+      publishResult: async () => ({ id: 'delivery', projectId: 'alpha', requestId: 'req', title: 'x', summary: 'x', artifacts: [], taskIds: [], notePaths: [], createdAt: 1, updatedAt: 1 }),
     };
     config.officeHost = host;
     const service = new AgentService(config);

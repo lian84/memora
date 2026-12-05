@@ -60,6 +60,7 @@ import {
   type LocalProviderStatus,
   type OfficeBot,
   type OfficeBotPatch,
+  type OfficeDelivery,
   type OfficeSnapshot,
   type OfficeTask,
   type OfficeTaskInput,
@@ -1092,10 +1093,17 @@ export async function updateOfficeBot(botId: string, patch: OfficeBotPatch): Pro
   return data.bot;
 }
 
-export async function ensureOfficePmSession(): Promise<string> {
-  const res = await request('/api/office/pm/session', { method: 'POST' });
+export async function ensureOfficePmSession(projectId?: string): Promise<string> {
+  const res = await request('/api/office/pm/session', { method: 'POST', body: JSON.stringify(projectId ? { projectId } : {}) });
   const data = await res.json() as { sessionId: string };
   return data.sessionId;
+}
+
+export async function listOfficeDeliveries(projectId?: string): Promise<OfficeDelivery[]> {
+  const query = projectId ? `?projectId=${encodeURIComponent(projectId)}` : '';
+  const res = await request(`/api/office/deliveries${query}`);
+  const data = await res.json() as { deliveries: OfficeDelivery[] };
+  return data.deliveries;
 }
 
 export async function createOfficeDirectChat(botId: string): Promise<{ sessionId: string; botId: string; title: string; createdAt: number }> {

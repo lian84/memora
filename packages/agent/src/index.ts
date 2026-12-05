@@ -312,6 +312,8 @@ export interface AgentRef {
   projectId?: string;
   /** Task Office associato alla sessione specialistica. */
   officeTaskId?: string;
+  /** Progetto fissato per una sessione PM di progetto. */
+  officeProjectId?: string;
 }
 
 interface ContextRef {
@@ -440,7 +442,7 @@ export class AgentService {
    *
    * Se modelId è fornito, usa quel modello; altrimenti usa il default da configurazione.
    */
-  async createSession(modelId?: string, provider?: ChatProvider, reasoningLevel?: ReasoningLevel, projectId?: string, agentProfileId?: string, options?: { autoTitle?: boolean; taskId?: string; extraSystemPrompt?: string }): Promise<CreateSessionResult> {
+  async createSession(modelId?: string, provider?: ChatProvider, reasoningLevel?: ReasoningLevel, projectId?: string, agentProfileId?: string, options?: { autoTitle?: boolean; taskId?: string; extraSystemPrompt?: string; officeProjectId?: string }): Promise<CreateSessionResult> {
     const profile = agentProfileId ? await this.resolveAgentProfile(agentProfileId) : null;
     const project = await this.loadProject(projectId, false);
     const requestedProvider = provider ?? project?.defaults.provider;
@@ -457,6 +459,7 @@ export class AgentService {
     agentRef.agent = profile;
     agentRef.projectId = projectId;
     agentRef.officeTaskId = options?.taskId;
+    agentRef.officeProjectId = options?.officeProjectId;
     await loader.reload();
 
     const { session, extensionsResult } = await createAgentSession({
@@ -549,6 +552,9 @@ export class AgentService {
     const { loader, sourcesRef, attachmentsRef, contextRef, agentRef } = this.createResourceLoader(sessionMeta.projectId, sessionMeta.context);
     agentRef.agent = sessionMeta.agent ?? null;
     agentRef.projectId = sessionMeta.projectId;
+    // Un PM con progetto è un PM di progetto: il confine va ricostruito anche
+    // dopo un riavvio, non solo alla creazione della sessione.
+    if (sessionMeta.projectId && sessionMeta.agent?.id === OFFICE_PM_PROFILE_ID) agentRef.officeProjectId = sessionMeta.projectId;
     await loader.reload();
 
     const { session, extensionsResult } = await createAgentSession({
@@ -2311,6 +2317,11 @@ export class AgentService {
               if (!officeHost) throw new Error('office_not_configured');
               return officeHost;
             };
+            const pmProjectId = agentRef.officeProjectId;
+            const ensureTaskInScope = (task: OfficeTask): OfficeTask => {
+              if (pmProjectId && task.projectId !== pmProjectId) throw new Error('office_project_scope');
+              return task;
+            };
             if (typeof pi.registerTool === 'function') pi.registerTool({
               name: 'office_list_bots',
               label: 'Elenca bot ufficio',
@@ -2338,7 +2349,10 @@ export class AgentService {
               promptSnippet: 'Elenca i progetti disponibili per scegliere il contesto di un task.',
               promptGuidelines: ['Usa office_list_projects quando il task riguarda un progetto specifico.', 'Non inventare ID o nomi di progetti.'],
               parameters: Type.Object({}),
-              execute: async () => officeResult(await requireHost().listProjects()),
+              execute: async () => {
+                const projects = await requireHost().listProjects();
+                return officeResult(pmProjectId ? projects.filter(project => project.id === pmProjectId) : projects);
+              },
             });
             if (typeof pi.registerTool === 'function') pi.registerTool({
               name: 'office_list_tasks',
@@ -2353,7 +2367,8 @@ export class AgentService {
               execute: async (_toolCallId, params) => {
                 const limit = typeof params.limit === 'number' ? Math.max(1, Math.min(50, Math.floor(params.limit))) : 20;
                 const tasks = await requireHost().listTasks(limit);
-                const filtered = params.botId ? tasks.filter(task => task.botId === params.botId) : tasks;
+                const scoped = pmProjectId ? tasks.filter(task => task.projectId === pmProjectId) : tasks;
+                const filtered = params.botId ? scoped.filter(task => task.botId === params.botId) : scoped;
                 return officeResult(filtered.map(taskSummary));
               },
             });
@@ -2367,7 +2382,7 @@ export class AgentService {
               execute: async (_toolCallId, params) => {
                 const task = await requireHost().getTask(params.taskId);
                 if (!task) throw new Error('office_task_not_found');
-                return officeResult(taskSummary(task));
+                return officeResult(taskSummary(ensureTaskInScope(task)));
               },
             });
             if (typeof pi.registerTool === 'function') pi.registerTool({
@@ -2394,11 +2409,12 @@ export class AgentService {
                 approvalRequired: Type.Optional(Type.Boolean({ description: 'Richiedi approvazione umana prima del completamento' })),
               }),
               execute: async (_toolCallId, params) => {
+                if (pmProjectId && params.projectId && params.projectId !== pmProjectId) throw new Error('office_project_scope');
                 const task = await requireHost().createTask({
                   botId: params.botId,
                   objective: params.objective,
                   ...(params.acceptanceCriteria ? { acceptanceCriteria: params.acceptanceCriteria } : {}),
-                  ...(params.projectId ? { projectId: params.projectId } : {}),
+                  ...(pmProjectId ? { projectId: pmProjectId } : params.projectId ? { projectId: params.projectId } : {}),
                   ...(params.requestId ? { requestId: params.requestId } : {}),
                   ...(params.parentTaskId ? { parentTaskId: params.parentTaskId } : {}),
                   ...(params.dependsOn?.length ? { dependsOn: params.dependsOn } : {}),
@@ -2417,7 +2433,12 @@ export class AgentService {
               promptSnippet: 'Avvia un task dell’ufficio.',
               promptGuidelines: ['Avvia un task solo dopo averlo creato e controllato che non sia già in corso.'],
               parameters: Type.Object({ taskId: Type.String({ description: 'ID del task da avviare' }) }),
-              execute: async (_toolCallId, params) => officeResult(taskSummary(await requireHost().startTask(params.taskId))),
+              execute: async (_toolCallId, params) => {
+                const task = await requireHost().getTask(params.taskId);
+                if (!task) throw new Error('office_task_not_found');
+                ensureTaskInScope(task);
+                return officeResult(taskSummary(await requireHost().startTask(params.taskId)));
+              },
             });
             if (typeof pi.registerTool === 'function') pi.registerTool({
               name: 'office_wait_task',
@@ -2430,22 +2451,31 @@ export class AgentService {
                 timeoutSeconds: Type.Optional(Type.Number({ description: 'Timeout in secondi, 1–600', minimum: 1, maximum: 600 })),
               }),
               execute: async (_toolCallId, params) => {
+                const task = await requireHost().getTask(params.taskId);
+                if (!task) throw new Error('office_task_not_found');
+                ensureTaskInScope(task);
                 const timeoutMs = (typeof params.timeoutSeconds === 'number' ? Math.max(1, Math.min(600, Math.floor(params.timeoutSeconds))) : 120) * 1_000;
                 return officeResult(taskSummary(await requireHost().waitTask(params.taskId, timeoutMs)));
               },
             });
             if (typeof pi.registerTool === 'function') pi.registerTool({
               name: 'office_publish_result',
-              label: 'Pubblica risultato nel progetto',
-              description: 'Pubblica una sola chat di risultato nel progetto selezionato, con la sintesi finale del PM. Usalo solo quando il lavoro per la richiesta è concluso e c’è un progetto.',
-              promptSnippet: 'Pubblica la sintesi finale nella chat di risultato del progetto.',
-              promptGuidelines: ['Usa office_publish_result solo dopo aver verificato il lavoro e quando la richiesta ha un progetto selezionato.', 'Non usarlo senza progetto: in quel caso il risultato resta nella Regia.', 'Includi nella sintesi fonti e nomi degli artefatti.'],
+              label: 'Pubblica consegna nel progetto',
+              description: 'Crea o aggiorna la consegna strutturata della richiesta nel progetto, con la sintesi finale del PM. Sostituisce la vecchia chat di risultato.',
+              promptSnippet: 'Pubblica la consegna finale della richiesta nel progetto.',
+              promptGuidelines: ['Usa office_publish_result solo dopo aver verificato il lavoro e quando tutti i task della richiesta sono conclusi.', 'La consegna è una sola per requestId: se la richiami, aggiorni la stessa consegna.', 'Includi nella sintesi fonti, esito, limiti e nomi degli artefatti.'],
               parameters: Type.Object({
-                projectId: Type.String({ description: 'ID del progetto selezionato' }),
-                title: Type.String({ description: 'Titolo breve della chat di risultato' }),
-                content: Type.String({ description: 'Sintesi finale con fonti e artefatti' }),
+                projectId: Type.Optional(Type.String({ description: 'ID del progetto selezionato; per un PM di progetto è implicito' })),
+                requestId: Type.String({ description: 'ID della richiesta conclusa' }),
+                title: Type.String({ description: 'Titolo breve della consegna' }),
+                content: Type.String({ description: 'Relazione finale con fonti, esito e artefatti' }),
               }),
-              execute: async (_toolCallId, params) => officeResult(await requireHost().publishResult(params.projectId, params.title, params.content)),
+              execute: async (_toolCallId, params) => {
+                const projectId = pmProjectId ?? params.projectId;
+                if (!projectId) throw new Error('office_project_required');
+                if (pmProjectId && params.projectId && params.projectId !== pmProjectId) throw new Error('office_project_scope');
+                return officeResult(await requireHost().publishResult(projectId, params.title, params.content, params.requestId));
+              },
             });
           }
           if (agentRef.officeTaskId && this.config.officeHost) {

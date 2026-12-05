@@ -24,10 +24,12 @@ Implementato:
   è raggiungibile mentre il task è in esecuzione e aggiorna transcript/artefatti
   live;
 - pulsante **Ufficio** nella sidebar e console Office a schede;
-- chat Regia embedded con barra progetti a livello Ufficio; il progetto attivo
-  fornisce memoria, fonti e prompt per singolo turno;
+- Regia globale più una sessione PM dedicata per ogni progetto; le sessioni PM
+  di progetto vivono solo nell’Ufficio, mai nella sidebar del progetto;
+- un PM di progetto ha un `projectId` fissato: non può creare, leggere o
+  pubblicare task di altri progetti; la Regia globale vede il portfolio;
 - tool PM per elencare bot/progetti/task, creare e avviare task, attendere i
-  risultati e pubblicare una chat di risultato per richiesta;
+  risultati e pubblicare una **Consegna** strutturata per richiesta;
 - nessun pannello contesto/MCP e nessun toggle web nella Regia; le proprietà del
   progetto sono in sola lettura nella barra sinistra e si modificano dalle
   impostazioni progetto;
@@ -35,7 +37,7 @@ Implementato:
 - card specialista con stato libero/occupato/approvazione, storico task,
   ingranaggio impostazioni e chat diretta confinata nell’Ufficio;
 - approvazione con tre esiti: Approva, Rifiuta con revisione, Chiudi;
-- sessioni task e chat dirette filtrate dalla sidebar normale;
+- sessioni task, chat dirette e sessioni PM filtrate dalla sidebar normale;
 - la chat del task nasconde l’envelope interno/personalità e mostra
   obiettivo/checklist;
 - gate di approvazione con anteprima artefatti; output tecnico grezzo chiuso;
@@ -49,6 +51,8 @@ Implementato:
   le aggiornano con `office_update_subtask`;
 - note di handoff in `files/notes/<requestId>/` e deliverable finali promossi in
   `artifacts/<requestId>/` nel progetto;
+- sezione **Consegne** del progetto con una consegna strutturata per ogni
+  richiesta PM conclusa: relazione, artefatti, task e link alle note;
 - più artefatti differiti per turno vengono accodati invece di sovrascriversi.
 
 Non ancora implementato:
@@ -57,6 +61,7 @@ Non ancora implementato:
 - inbox delle approvazioni e gate per singole azioni esterne;
 - trigger schedulati/email/webhook;
 - chat Telegram solo-PM;
+- migrazione delle vecchie chat di risultato in Consegne;
 - proposte e assunzione di nuovi bot;
 - applicazione di budget e quote;
 - delega bot-to-bot.
@@ -70,6 +75,7 @@ $MEMORA_DATA_DIR/office/
 ├── bots.json
 ├── state.json
 ├── events.json
+├── deliveries.json
 └── tasks/
     └── task_<uuid>.json
 ```
@@ -82,8 +88,9 @@ projects/<project-id>/
 └── files/notes/<requestId>/<taskId>-<bot>.md
 ```
 
-`bots.json` e i file dei task hanno permessi `0600`. Lo store è file-based;
-SQLite non è la fonte autorevole dell’ufficio.
+`bots.json`, `deliveries.json` e i file dei task hanno permessi `0600`. Lo store
+è file-based; SQLite non è la fonte autorevole dell’ufficio. `state.json` mappa
+la sessione PM globale e la sessione PM di ogni progetto.
 
 Un bot è un’identità runtime, non un sostituto del profilo agente. L’eventuale
 `agentProfileId` aggiunge persona e competenze; la missione fornisce il ruolo
@@ -125,7 +132,9 @@ POST  /api/office/tasks/:id/approve
 POST  /api/office/tasks/:id/reject  (restituisce task + revisione)
 POST  /api/office/tasks/:id/close
 POST  /api/office/bots/:id/chat
-POST  /api/office/pm/session
+POST  /api/office/pm/session  (body: { projectId? }; una sessione per progetto)
+GET   /api/office/deliveries?projectId=<id>
+GET   /api/office/deliveries/:id
 ```
 
 Tutte le route usano il guard di autenticazione esistente. I project ID vengono
@@ -143,11 +152,15 @@ invoca shell o tool di coding; le sessioni specialistiche usano la stessa policy
 isolata delle normali sessioni Memora.
 
 La sessione PM usa il profilo seed `project-manager` e riceve otto tool Office,
-inclusi lista progetti e pubblicazione risultato. Può creare e avviare task,
-attendere un tempo limitato, leggere i risultati e pubblicare una chat di sintesi
-nel progetto selezionato. Senza progetto il risultato resta nella Regia. Il PM
-non ottiene la chat degli specialisti né la possibilità di cambiare la
-configurazione.
+inclusi lista progetti e pubblicazione consegne. La sessione della Regia globale
+non è vincolata a un progetto e gestisce il portfolio. Ogni progetto ha una
+sessione PM dedicata con `projectId` fissato; i tool rifiutano task e consegne di
+altri progetti. Può creare e avviare task, attendere un tempo limitato, leggere i
+risultati e pubblicare una **Consegna** per richiesta con
+`office_publish_result`. La consegna sostituisce la vecchia chat di risultato e
+salva relazione, artefatti, ID dei task e percorsi delle note in
+`deliveries.json`. Il PM non ottiene la chat degli specialisti né la possibilità
+di cambiare la configurazione.
 
 ## Sicurezza e limiti
 
@@ -157,8 +170,8 @@ configurazione.
 - L’approvazione ha tre esiti: approva, rifiuta con revisione collegata e
   chiudi senza revisione. Un futuro gate dovrà approvare la singola azione
   esterna e il payload.
-- Le sessioni task e le chat dirette sono nascoste dalla sidebar normale e
-  restano nell’Ufficio.
+- Le sessioni task, le chat dirette e le sessioni PM sono nascoste dalla
+  sidebar normale e restano nell’Ufficio.
 - Un bot in pausa non può ricevere nuovi task.
 - Un task non può superare il limite di tentativi configurato.
 - I task con `approvalRequired` si fermano in `waiting_approval`; solo l’utente
@@ -173,13 +186,11 @@ configurazione.
 
 1. Request graph deterministico e decisioni per richiesta.
 2. Coalescing eventi e policy notifiche milestone.
-3. Copia degli artefatti nella chat di risultato.
-4. Chat PM Telegram.
-2. Chat PM Telegram e notifiche Office.
-3. Trigger persistenti schedule/email/webhook.
-4. Proposte e assunzione controllata di bot.
-5. Budget, quote e metriche.
-6. Copia degli artefatti nella chat di risultato pubblicata.
-7. Spike opzionale Pi Durable e decisione runtime.
+3. Migrazione delle vecchie chat di risultato in Consegne.
+4. Chat PM Telegram e notifiche Office.
+5. Trigger persistenti schedule/email/webhook.
+6. Proposte e assunzione controllata di bot.
+7. Budget, quote e metriche.
+8. Spike opzionale Pi Durable e decisione runtime.
 
 Vedi [ADR-079](DECISIONS.it.md) per la decisione architetturale.

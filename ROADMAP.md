@@ -104,7 +104,8 @@
 - [x] Sessioni task/chat dirette nascoste dalla sidebar normale
 - [x] Chat Regia embedded, barra progetti e contesto progetto per turno
 - [x] Contesto/MCP e ricerca web rimossi dalla Regia; web solo specialisti
-- [x] Chat di risultato per richiesta di progetto
+- [x] Consegne strutturate per richiesta di progetto, con pagina dedicata
+- [x] PM di progetto in sessione separata, solo nell’Ufficio
 - [x] Task graph con requestId, dipendenze, input di handoff e progresso
 - [x] Note di handoff in `files/notes/` e artefatti finali in `artifacts/`
 - [x] Coda per più artefatti differiti
@@ -115,7 +116,7 @@
 - [x] Approvazione a tre esiti con revisione collegata e chiusura
 - [ ] Ciclo deterministico di verifica e correzione con retry applicati
 - [ ] Inbox e gate delle singole azioni esterne
-- [ ] Copia artefatti nella chat di risultato
+- [ ] Migrazione delle vecchie chat di risultato in Consegne
 - [ ] Chat PM dedicata su Telegram
 - [ ] Trigger persistenti schedule/email/webhook
 - [ ] Proposte e assunzione controllata di nuovi bot

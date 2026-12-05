@@ -367,6 +367,7 @@ export class OfficeStore {
   private bots: OfficeBot[] = [];
   private tasks: OfficeTask[] = [];
   private pmSessionId: string | undefined;
+  private pmProjectSessions = new Map<string, string>();
   private directSessions: OfficeDirectSession[] = [];
 
   constructor(options: OfficeStoreOptions) {
@@ -474,6 +475,13 @@ export class OfficeStore {
       if (isRecord(raw) && typeof raw.pmSessionId === 'string' && raw.pmSessionId) {
         this.pmSessionId = raw.pmSessionId;
       }
+      if (isRecord(raw) && isRecord(raw.pmProjectSessions)) {
+        for (const [projectId, sessionId] of Object.entries(raw.pmProjectSessions)) {
+          if (/^[a-z0-9][a-z0-9-]{0,63}$/.test(projectId) && typeof sessionId === 'string' && sessionId.trim()) {
+            this.pmProjectSessions.set(projectId, sessionId.trim());
+          }
+        }
+      }
       if (isRecord(raw) && Array.isArray(raw.directSessions)) {
         this.directSessions = raw.directSessions.flatMap(value => isRecord(value) && typeof value.sessionId === 'string' && typeof value.botId === 'string' && typeof value.title === 'string'
           ? [{ sessionId: value.sessionId, botId: value.botId, title: value.title, createdAt: typeof value.createdAt === 'number' ? value.createdAt : Date.now() }]
@@ -484,21 +492,32 @@ export class OfficeStore {
     }
   }
 
-  getPmSessionId(): string | undefined {
-    return this.pmSessionId;
+  getPmSessionId(projectId?: string): string | undefined {
+    if (!projectId) return this.pmSessionId;
+    return this.pmProjectSessions.get(projectId);
   }
 
-  async setPmSessionId(sessionId: string): Promise<void> {
+  listPmProjectSessions(): Record<string, string> {
+    return Object.fromEntries(this.pmProjectSessions);
+  }
+
+  async setPmSessionId(sessionId: string, projectId?: string): Promise<void> {
     if (typeof sessionId !== 'string' || !sessionId.trim() || sessionId.length > 200) {
       throw new OfficeStoreError('invalid_office_state', 'Sessione PM non valida');
     }
     const value = sessionId.trim();
-    this.pmSessionId = value;
+    if (projectId) {
+      if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(projectId)) throw new OfficeStoreError('invalid_office_state', 'Progetto PM non valido');
+      this.pmProjectSessions.set(projectId, value);
+    } else {
+      this.pmSessionId = value;
+    }
     await this.persistState();
   }
 
-  async clearPmSessionId(): Promise<void> {
-    this.pmSessionId = undefined;
+  async clearPmSessionId(projectId?: string): Promise<void> {
+    if (projectId) this.pmProjectSessions.delete(projectId);
+    else this.pmSessionId = undefined;
     await this.persistState();
   }
 
@@ -517,7 +536,7 @@ export class OfficeStore {
   }
 
   private async persistState(): Promise<void> {
-    await writeAtomic(this.statePath, `${JSON.stringify({ version: 1, ...(this.pmSessionId ? { pmSessionId: this.pmSessionId } : {}), directSessions: this.directSessions }, null, 2)}\n`);
+    await writeAtomic(this.statePath, `${JSON.stringify({ version: 1, ...(this.pmSessionId ? { pmSessionId: this.pmSessionId } : {}), pmProjectSessions: Object.fromEntries(this.pmProjectSessions), directSessions: this.directSessions }, null, 2)}\n`);
   }
 
   listBots(): OfficeBot[] {
@@ -801,6 +820,7 @@ export class OfficeStore {
       tasks,
       requests: [...requests.values()],
       ...(this.pmSessionId ? { pmSessionId: this.pmSessionId } : {}),
+      pmProjectSessions: this.listPmProjectSessions(),
       directSessions: this.listDirectSessions(),
       summary: {
         totalBots: this.bots.length,

@@ -201,15 +201,16 @@ Ultimo aggiornamento: 2026-12-03.
 - [x] Checklist operative aggiornate dagli specialisti e mostrate in Kanban/chat task.
 - [x] La chat del task specialista nasconde l’envelope interno e la personalità.
 - [x] Console Office a schede: Regia, Kanban Task e Specialisti.
-- [x] Chat Regia con barra progetti a livello Ufficio; il progetto attivo fornisce memoria, fonti e prompt per turno. Creazione task solo PM e una chat di risultato per richiesta di progetto.
+- [x] Regia globale più una sessione PM dedicata per progetto. Le sessioni PM di progetto vivono solo nell’Ufficio; i tool sono vincolati al progetto. Una **Consegna** strutturata per richiesta conclusa sostituisce la chat di risultato.
+- [x] Sezione **Consegne** del progetto (sidebar + pagina dedicata) con relazione, artefatti, ID task e link alle note di handoff.
 - [x] I composer PM/task nascondono contesto/MCP e ricerca web; il web resta una capability dello specialista.
 - [x] Kanban da sinistra a destra con animazione degli stati, assegnatario e metadati artefatti.
 - [x] Card specialista con stato libero/occupato/approvazione, storico task, impostazioni e chat diretta confinata nell’Ufficio.
-- [x] Sessioni task e chat dirette filtrate dalla sidebar chat normale.
+- [x] Sessioni task, chat dirette e sessioni PM filtrate dalla sidebar chat normale.
 - [ ] Ciclo deterministico di accettazione/revisione con limiti di retry applicati.
 - [x] Limite tentativi e approvazione a tre esiti: approva, rifiuta con revisione collegata oppure chiudi.
 - [ ] Inbox delle approvazioni e gate per singole azioni esterne.
-- [ ] Copia degli artefatti nella chat di risultato pubblicata.
+- [ ] Migrazione delle vecchie chat di risultato in Consegne.
 - [ ] Trigger persistenti schedule/email/webhook.
 - [ ] Chat Telegram solo-PM e proposte/assunzione di bot.
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { AutomationJob, ProjectRecord, ProjectSection } from '@memora/shared';
+import type { AutomationJob, OfficeDelivery, ProjectRecord, ProjectSection } from '@memora/shared';
 import type { SessionInfo } from '../lib/api';
 import { AppIcon } from './AppIcon';
 import { RowMenu } from './RowMenu';
@@ -61,6 +61,9 @@ interface SidebarTreeProps {
   onNewChatInProject: (projectId: string) => Promise<unknown> | void;
   automations: AutomationJob[];
   onNewAutomationInProject: (projectId: string) => void;
+  deliveries: OfficeDelivery[];
+  onSelectDelivery: (delivery: OfficeDelivery) => void;
+  onOpenDeliveries: (projectId: string) => void;
   renderSessions: (sessions: SessionInfo[]) => ReactNode;
   renderAutomations: (automations: AutomationJob[]) => ReactNode;
 }
@@ -79,6 +82,9 @@ export function SidebarTree({
   onNewChatInProject,
   automations,
   onNewAutomationInProject,
+  deliveries,
+  onSelectDelivery,
+  onOpenDeliveries,
   renderSessions,
   renderAutomations,
 }: SidebarTreeProps) {
@@ -168,6 +174,13 @@ export function SidebarTree({
     }
   }
 
+  const deliveriesByProject = new Map<string, OfficeDelivery[]>();
+  for (const delivery of deliveries) {
+    const list = deliveriesByProject.get(delivery.projectId) ?? [];
+    list.push(delivery);
+    deliveriesByProject.set(delivery.projectId, list);
+  }
+
   const toggleSection = (id: string) => {
     setOpenSections(current => {
       const next = new Set(current);
@@ -199,6 +212,7 @@ export function SidebarTree({
   const renderProject = (project: ProjectRecord) => {
     const projectSessions = sessionsByProject.get(project.id) ?? [];
     const projectAutomations = automationsByProject.get(project.id) ?? [];
+    const projectDeliveries = deliveriesByProject.get(project.id) ?? [];
     const open = openProjects.has(project.id);
     const active = project.id === selectedProjectId;
     return (
@@ -217,6 +231,7 @@ export function SidebarTree({
             items={[
               { label: t('Nuova chat nel progetto'), icon: <PlusIcon />, onSelect: () => { void onNewChatInProject(project.id); } },
               { label: t('Nuova automazione nel progetto'), icon: <PlusIcon />, onSelect: () => onNewAutomationInProject(project.id) },
+              { label: t('Consegne del progetto'), icon: <span aria-hidden="true">✓</span>, onSelect: () => onOpenDeliveries(project.id) },
               { label: t('Impostazioni progetto'), icon: <SettingsIcon />, onSelect: () => onEditProject(project.id) },
             ]}
           />
@@ -225,13 +240,25 @@ export function SidebarTree({
           <div className="sidebar-project-sessions">
             {projectSessions.length > 0
               ? renderSessions(projectSessions)
-              : projectAutomations.length === 0 && <div className="sidebar-tree-empty">{t('Nessuna chat in questo progetto.')}</div>}
+              : projectAutomations.length === 0 && projectDeliveries.length === 0 && <div className="sidebar-tree-empty">{t('Nessuna chat in questo progetto.')}</div>}
             {projectAutomations.length > 0 && (
               <div className="sidebar-project-automations">
                 <div className="sidebar-tree-subheading">{t('Automazioni')}</div>
                 {renderAutomations(projectAutomations)}
               </div>
             )}
+            <div className="sidebar-project-deliveries">
+              <button type="button" className="sidebar-tree-subheading sidebar-deliveries-heading" onClick={() => onOpenDeliveries(project.id)}>
+                <span>{t('Consegne')}</span><span>{projectDeliveries.length}</span>
+              </button>
+              {projectDeliveries.map(delivery => (
+                <button type="button" key={delivery.id} className="sidebar-delivery-row" onClick={() => onSelectDelivery(delivery)} title={`${delivery.title} · ${delivery.requestId}`}>
+                  <span className="sidebar-delivery-icon" aria-hidden="true">✓</span>
+                  <span className="sidebar-delivery-title">{delivery.title}</span>
+                  <span className="sidebar-delivery-date">{new Date(delivery.updatedAt).toLocaleDateString()}</span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>

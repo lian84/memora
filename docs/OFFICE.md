@@ -23,17 +23,19 @@ Implemented:
 - task state, attempts, output, session ID and artifacts; the task chat is
   reachable while the task is running and polls transcript/artifacts live;
 - **Office** button in the sidebar and a tabbed Office console;
-- embedded Regia chat with an Office-level project rail; the active project
-  supplies per-turn memory, sources and project prompt;
+- global Regia PM plus one project-scoped PM session per project; project PM
+  sessions live only in the Office, never in the project sidebar;
+- a project PM has a fixed `projectId`: it cannot create, read or publish tasks
+  for another project; the global Regia can inspect the portfolio;
 - PM tools to list bots/projects/tasks, create and start specialist tasks, wait
-  for results and publish one project result chat per request;
+  for results and publish one structured **Consegna** per request;
 - no session context/MCP panel and no web toggle in the Regia; project properties
   are read-only in the left rail and edited from project settings;
 - Kanban from left to right with animated status movement;
 - specialist cards with free/busy/approval state, task history, settings gear and
   an Office-confined direct chat;
 - task approval with three outcomes: Approve, Reject with revision, Close;
-- task and direct-chat sessions are filtered from the normal sidebar;
+- task, direct-chat and PM sessions are filtered from the normal sidebar;
 - task chat hides the internal prompt/personality envelope and shows the
   objective/checklist instead;
 - task approval gates with artifact previews; raw technical output is collapsed;
@@ -47,6 +49,8 @@ Implemented:
   them with `office_update_subtask`;
 - handoff notes in `files/notes/<requestId>/` and final deliverables promoted to
   `artifacts/<requestId>/` in the project;
+- a project **Consegne** section with one structured delivery per completed PM
+  request: report, artifacts, task IDs and handoff-note links;
 - multiple deferred artifacts per turn are queued instead of overwritten.
 
 Not yet implemented:
@@ -55,6 +59,7 @@ Not yet implemented:
 - an approval inbox and action-level gates for external side effects;
 - scheduled/email/webhook triggers;
 - PM-only Telegram chat;
+- migration of historical result chats into deliveries;
 - bot proposals/hiring;
 - budget enforcement and run quotas;
 - bot-to-bot delegation.
@@ -68,6 +73,7 @@ $MEMORA_DATA_DIR/office/
 ├── bots.json
 ├── state.json
 ├── events.json
+├── deliveries.json
 └── tasks/
     └── task_<uuid>.json
 ```
@@ -80,8 +86,9 @@ projects/<project-id>/
 └── files/notes/<requestId>/<taskId>-<bot>.md
 ```
 
-`bots.json` and task files are mode `0600`. The store is file-based; SQLite is
-not the source of truth for the office.
+`bots.json`, `deliveries.json` and task files are mode `0600`. The store is
+file-based; SQLite is not the source of truth for the office. `state.json` maps
+the global PM session and each project's PM session.
 
 A bot is a runtime identity, not a replacement for an agent profile. The
 optional `agentProfileId` adds persona and skills; the mission supplies the
@@ -122,7 +129,9 @@ POST  /api/office/tasks/:id/approve
 POST  /api/office/tasks/:id/reject  (returns task + revision)
 POST  /api/office/tasks/:id/close
 POST  /api/office/bots/:id/chat
-POST  /api/office/pm/session
+POST  /api/office/pm/session  (body: { projectId? }; one session per project)
+GET   /api/office/deliveries?projectId=<id>
+GET   /api/office/deliveries/:id
 ```
 
 All routes use the existing authentication guard. Project IDs are validated
@@ -140,11 +149,14 @@ runner never invokes shell or coding tools; specialist sessions use the same
 isolated assistant policy as normal Memora sessions.
 
 The PM session uses the seeded `project-manager` profile and receives eight
-Office tools, including project listing and result publishing. It can create
-and start tasks, wait for a bounded time, read results and publish one summary
-chat into the selected project. Without a selected project the result stays in
-the Regia. The PM does not gain the specialist chat or the ability to change
-configuration.
+Office tools, including project listing and delivery publishing. The global
+Regia session is unscoped and handles the portfolio. Each project gets its own
+PM session with a fixed `projectId`; its tools reject tasks and deliveries from
+other projects. It can create and start tasks, wait for a bounded time, read
+results and publish one **Consegna** per request through
+`office_publish_result`. The delivery replaces the old result chat and stores
+the report, artifacts, task IDs and handoff-note paths in `deliveries.json`.
+The PM does not gain the specialist chat or the ability to change configuration.
 
 ## Security and limits
 
@@ -154,8 +166,8 @@ configuration.
 - Approval has three outcomes: approve, reject with a linked revision, and
   close without a revision. A future gate must approve the exact external action
   and payload.
-- Task and direct-chat sessions are hidden from the normal sidebar and remain in
-  the Office.
+- Task, direct-chat and PM sessions are hidden from the normal sidebar and
+  remain in the Office.
 - A paused bot cannot receive new tasks.
 - A task cannot exceed its configured attempt limit.
 - Tasks with `approvalRequired` stop in `waiting_approval`; only the user can
@@ -168,13 +180,11 @@ configuration.
 
 1. Deterministic request graph and request-level decisions.
 2. Event coalescing and milestone notification policy.
-3. Copy published result artifacts into the result chat.
-4. Telegram PM chat.
-2. Telegram PM chat and Office notifications.
-3. Persistent schedule/email/webhook triggers.
-4. Bot proposals and controlled hiring.
-5. Budgets, quotas and metrics.
-6. Copy published result artifacts into the result chat.
-7. Optional Pi Durable spike and runtime decision.
+3. Migration of historical result chats into Consegne.
+4. Telegram PM chat and Office notifications.
+5. Persistent schedule/email/webhook triggers.
+6. Bot proposals and controlled hiring.
+7. Budgets, quotas and metrics.
+8. Optional Pi Durable spike and runtime decision.
 
 See [ADR-079](DECISIONS.md) for the architecture decision.

@@ -77,14 +77,14 @@ export class OfficeWorker {
     }
   }
 
-  private async ensurePmSession(): Promise<string> {
-    const existing = this.store.getPmSessionId();
+  private async ensurePmSession(projectId?: string): Promise<string> {
+    const existing = this.store.getPmSessionId(projectId);
     if (existing) {
       try {
         await this.agentService.resumeSession(existing);
         return existing;
       } catch {
-        await this.store.clearPmSessionId();
+        await this.store.clearPmSessionId(projectId);
       }
     }
     const pm = this.store.getBot('pm');
@@ -93,11 +93,12 @@ export class OfficeWorker {
       pm.modelId,
       pm.provider,
       pm.reasoningLevel,
-      undefined,
+      projectId,
       pm.agentProfileId ?? OFFICE_PM_PROFILE_ID,
-      { autoTitle: false },
+      { autoTitle: false, ...(projectId ? { officeProjectId: projectId } : {}) },
     );
-    await this.store.setPmSessionId(created.sessionId);
+    await this.store.setPmSessionId(created.sessionId, projectId);
+    await this.agentService.renameSession(created.sessionId, projectId ? 'Project Manager · progetto' : 'Project Manager · Regia').catch(() => undefined);
     return created.sessionId;
   }
 
@@ -129,7 +130,8 @@ ISTRUZIONI DA PROJECT MANAGER
 - Sei il PM dell'ufficio. Leggi il risultato e verifica il lavoro.
 - Se il task appena completato deve alimentare altre consegne, crea task figli con lo stesso requestId, dependsOn e inputRefs alla nota appena prodotta, poi avviali.
 - Se la richiesta ha task ancora in corso, non attendere con office_wait_task: rispondi e lascia che gli eventi successivi ti risveglino.
-- Se tutti i task della richiesta sono completati, verifica il risultato e pubblica una sola chat di risultato nel progetto con office_publish_result.
+- Se tutti i task della richiesta sono completati, verifica il risultato e pubblica una sola Consegna nel progetto con office_publish_result, passando lo stesso requestId della richiesta.
+- La Consegna sostituisce la vecchia chat di risultato: non creare sessioni di risultato separate.
 - Se il task è in attesa di approvazione, chiedi all'utente di scegliere Approva, Rifiuta con motivazione oppure Chiudi.
 - Se il task è fallito, decidi se riprovare, creare una revisione o chiudere; non inventare un esito.
 - Aggiorna l'utente con un messaggio breve e con l'avanzamento milestone (es. 1/5, 3/5, 5/5).
@@ -145,8 +147,8 @@ ISTRUZIONI DA PROJECT MANAGER
         await this.events.complete(claimed.id);
         return;
       }
-      const pmSessionId = await this.ensurePmSession();
-      const turn = this.turns.start(pmSessionId, this.prompt(claimed, task), [], undefined, claimed.projectId);
+      const pmSessionId = await this.ensurePmSession(claimed.projectId);
+      const turn = this.turns.start(pmSessionId, this.prompt(claimed, task));
       const startedAt = Date.now();
       while (!this.stopped) {
         const current = this.turns.getTurn(turn.turnId);

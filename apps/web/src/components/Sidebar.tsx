@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { SessionInfo, TurnStatus } from '../lib/api';
 import type { AutomationJob } from '@memora/shared';
-import type { ProjectRecord, ProjectSection } from '@memora/shared';
+import type { OfficeDelivery, ProjectRecord, ProjectSection } from '@memora/shared';
 import { SidebarTree } from './SidebarTree';
 import { RowMenu } from './RowMenu';
 import { SessionActionIcon } from './SessionActionIcon';
@@ -68,6 +68,9 @@ interface SidebarProps {
   officeActive?: boolean;
   onNewAutomationInProject?: (projectId: string) => void;
   onSelectAutomation?: (job: AutomationJob) => void;
+  deliveries?: OfficeDelivery[];
+  onSelectDelivery?: (delivery: OfficeDelivery) => void;
+  onOpenDeliveries?: (projectId: string) => void;
   onOpenSecondBrain?: () => void;
   secondBrainActive?: boolean;
   onLogout?: () => void;
@@ -109,6 +112,9 @@ export function Sidebar({
   officeActive = false,
   onNewAutomationInProject,
   onSelectAutomation,
+  deliveries = [],
+  onSelectDelivery,
+  onOpenDeliveries,
   onOpenSecondBrain,
   secondBrainActive = false,
   onLogout,
@@ -342,6 +348,9 @@ export function Sidebar({
             onNewChatInProject={projectId => onCreateInProject?.(projectId)}
             automations={automations}
             onNewAutomationInProject={projectId => onNewAutomationInProject?.(projectId)}
+            deliveries={deliveries}
+            onSelectDelivery={delivery => onSelectDelivery?.(delivery)}
+            onOpenDeliveries={projectId => onOpenDeliveries?.(projectId)}
             renderSessions={renderSessionRows}
             renderAutomations={renderAutomationRows}
           />

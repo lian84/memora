@@ -223,15 +223,16 @@ Last updated: 2026-12-03.
 - [x] Operational task checklists updated by specialists and shown in Kanban/task chat.
 - [x] Specialist task chat hides the internal prompt and personality envelope.
 - [x] Tabbed Office console: Regia, Task Kanban and Specialists.
-- [x] Regia chat with an Office-level project rail; the active project supplies per-turn memory, sources and prompt. PM-only task creation and one result chat per project request.
+- [x] Global Regia plus one project-scoped PM session per project. Project PM sessions live only in the Office; their tools are fixed to the project. One structured **Consegna** per completed request replaces the result chat.
+- [x] Project **Consegne** section (sidebar + dedicated page) with report, artifacts, task IDs and handoff-note links.
 - [x] PM/task composers hide session context/MCP controls and web search; web remains a specialist capability.
 - [x] Left-to-right Kanban with animated status movement, assignee and artifact metadata.
 - [x] Specialist cards with free/busy/approval state, task history, settings and Office-confined direct chat.
-- [x] Task and direct-chat sessions filtered from the normal chat sidebar.
+- [x] Task, direct-chat and PM sessions filtered from the normal chat sidebar.
 - [ ] Deterministic acceptance/revision loop with enforced retry limits.
 - [x] Task attempt limits and three-way approval: approve, reject with a linked revision, or close.
 - [ ] Approval inbox and action-level gates for external side effects.
-- [ ] Copy result artifacts into the published project result chat.
+- [ ] Migrate historical result chats into Consegne.
 - [ ] Persistent schedule/email/webhook triggers.
 - [ ] PM-only Telegram chat and bot proposals/hiring.
 

@@ -2469,3 +2469,48 @@ html[data-theme="dark"] .brand-logo-dark { display: block; }
 .office-subtasks.is-compact li { font-size: 9px; }
 .office-task-context { padding: 11px 16px; border-bottom: 1px solid var(--border); background: var(--surface-muted); }
 .office-task-context > strong { display: block; color: var(--text); font-size: 11px; line-height: 1.45; }
+/* Consegne */
+.sidebar-delivery-row { display: flex; align-items: center; gap: 7px; width: 100%; padding: 5px 10px 5px 30px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 10px; text-align: left; cursor: pointer; }
+.sidebar-delivery-row:hover, .sidebar-delivery-row:focus-visible { background: var(--surface-muted); color: var(--text); }
+.sidebar-delivery-icon { flex: 0 0 14px; width: 14px; height: 14px; border-radius: 50%; background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); font-size: 9px; line-height: 14px; text-align: center; }
+.sidebar-delivery-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-delivery-date { margin-left: auto; color: var(--muted); font-size: 8px; white-space: nowrap; }
+.deliveries-page { display: flex; flex-direction: column; gap: 16px; width: 100%; height: 100%; min-height: 0; padding: 22px 26px; overflow: auto; }
+.deliveries-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.deliveries-header h2 { margin: 3px 0 4px; font-size: 22px; }
+.deliveries-header p { margin: 0; color: var(--muted); font-size: 12px; }
+.deliveries-layout { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 18px; min-height: 0; flex: 1; }
+.deliveries-list { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding-right: 6px; overflow: auto; }
+.delivery-list-item { display: flex; align-items: flex-start; gap: 9px; width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; cursor: pointer; }
+.delivery-list-item:hover, .delivery-list-item.is-active { border-color: var(--accent); background: var(--surface-muted); }
+.delivery-list-icon { display: grid; place-items: center; flex: 0 0 27px; width: 27px; height: 27px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.delivery-list-item > span:last-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.delivery-list-item strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.delivery-list-item small { color: var(--muted); font-size: 9px; }
+.deliveries-detail { min-width: 0; }
+.delivery-card { display: flex; flex-direction: column; gap: 18px; max-width: 900px; padding: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.delivery-card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.delivery-card h3 { margin: 4px 0 4px; font-size: 19px; line-height: 1.3; }
+.delivery-card h4 { margin: 0 0 8px; color: var(--muted); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
+.delivery-card small { color: var(--muted); font-size: 10px; }
+.delivery-status { flex: 0 0 auto; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); font-size: 9px; font-weight: 700; }
+.delivery-summary-text p { margin: 0 0 8px; }
+.delivery-summary-text p:last-child { margin-bottom: 0; }
+.delivery-summary-text { max-width: 78ch; color: var(--text-soft); font-size: 13px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.delivery-artifacts .office-artifacts { flex-direction: column; align-items: stretch; }
+.delivery-artifact { justify-content: space-between; }
+.delivery-artifact small { margin-left: auto; color: var(--muted); font-size: 8px; }
+.delivery-notes .office-artifacts, .delivery-tasks .delivery-task-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.delivery-task-list code { padding: 3px 6px; border-radius: 5px; background: var(--surface-muted); color: var(--muted); font-size: 9px; }
+.deliveries-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 280px; color: var(--muted); text-align: center; }
+.deliveries-empty h3 { margin: 0; color: var(--text); font-size: 15px; }
+.deliveries-empty p { max-width: 360px; margin: 0; font-size: 12px; line-height: 1.5; }
+@media (max-width: 760px) {
+  .deliveries-page { padding: 16px; }
+  .deliveries-layout { grid-template-columns: 1fr; }
+  .deliveries-list { max-height: 220px; }
+  .delivery-card { padding: 15px; }
+}
+.sidebar-deliveries-heading { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 4px 10px 3px 30px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; text-align: left; cursor: pointer; }
+.sidebar-deliveries-heading:hover { color: var(--text); }
+.sidebar-deliveries-heading > span:last-child { color: var(--muted); font-weight: 600; }

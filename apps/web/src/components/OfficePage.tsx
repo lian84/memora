@@ -237,7 +237,6 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
       const [next, nextProjects] = await Promise.all([getOffice(), listProjects()]);
       setSnapshot(next);
       setProjects(nextProjects.filter(project => project.status !== 'archived'));
-      if (next.pmSessionId) setPmSessionId(next.pmSessionId);
       setError(null);
     } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
     finally { if (!quiet) setLoading(false); }
@@ -247,9 +246,13 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
   useEffect(() => { const timer = window.setInterval(() => { void load(true); }, 2_000); return () => window.clearInterval(timer); }, [load]);
   useEffect(() => {
     let cancelled = false;
-    void ensureOfficePmSession().then(id => { if (!cancelled) { setPmSessionId(id); setPmLoading(false); } }).catch(err => { if (!cancelled) { setError(err instanceof Error ? err.message : String(err)); setPmLoading(false); } });
+    setPmLoading(true);
+    setPmSessionId(null);
+    void ensureOfficePmSession(pmProjectId || undefined)
+      .then(id => { if (!cancelled) { setPmSessionId(id); setPmLoading(false); } })
+      .catch(err => { if (!cancelled) { setError(err instanceof Error ? err.message : String(err)); setPmLoading(false); } });
     return () => { cancelled = true; };
-  }, []);
+  }, [pmProjectId]);
 
   const pmProject = projects.find(project => project.id === pmProjectId) ?? null;
   const selectProject = (projectId: string) => {
@@ -259,14 +262,22 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
       else localStorage.removeItem('memora-office-project');
     }
   };
+  useEffect(() => {
+    if (loading || !pmProjectId) return;
+    if (!projects.some(project => project.id === pmProjectId)) {
+      setPmProjectId('');
+      localStorage.removeItem('memora-office-project');
+    }
+  }, [loading, pmProjectId, projects]);
 
   const selectedSettingsBot = snapshot?.bots.find(bot => bot.id === settingsBotId) ?? null;
   const selectedDetailBot = snapshot?.bots.find(bot => bot.id === detailBotId) ?? null;
   const specialists = snapshot?.bots.filter(bot => bot.role === 'specialist') ?? [];
-  const pendingApprovals = snapshot?.tasks.filter(task => task.status === 'waiting_approval') ?? [];
-  const requests = snapshot?.requests ?? [];
+  const projectTasks = (snapshot?.tasks ?? []).filter(task => !pmProjectId || task.projectId === pmProjectId);
+  const pendingApprovals = projectTasks.filter(task => task.status === 'waiting_approval');
+  const requests = (snapshot?.requests ?? []).filter(request => !pmProjectId || request.projectId === pmProjectId);
 
-  const activeTaskFor = (botId: string) => snapshot?.tasks.find(task => task.botId === botId && (task.status === 'running' || task.status === 'queued' || task.status === 'waiting_approval'));
+  const activeTaskFor = (botId: string) => projectTasks.find(task => task.botId === botId && (task.status === 'running' || task.status === 'queued' || task.status === 'waiting_approval'));
   const activeChatTask = chatTask ? snapshot?.tasks.find(task => task.id === chatTask.id) ?? chatTask : null;
   const botName = useMemo(() => new Map((snapshot?.bots ?? []).map(bot => [bot.id, bot.name])), [snapshot]);
   const projectName = useMemo(() => new Map(projects.map(project => [project.id, project.name])), [projects]);
@@ -345,7 +356,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
         <div className="office-regia-layout">
           <aside className="office-project-rail" aria-label={t('Progetti')}>
             <div className="office-section-heading"><h3>{t('Progetti')}</h3><span>{projects.length}</span></div>
-            <button type="button" className={`office-project-option${pmProjectId ? '' : ' is-active'}`} onClick={() => selectProject('')}><span className="office-project-option-icon">○</span><span><strong>{t('Nessun progetto')}</strong><small>{t('Il risultato resta nella Regia')}</small></span></button>
+            <button type="button" className={`office-project-option${pmProjectId ? '' : ' is-active'}`} onClick={() => selectProject('')}><span className="office-project-option-icon">○</span><span><strong>{t('Nessun progetto')}</strong><small>{t('La Regia globale coordina il portfolio')}</small></span></button>
             {projects.map(project => (
               <button type="button" key={project.id} className={`office-project-option${pmProjectId === project.id ? ' is-active' : ''}`} onClick={() => selectProject(project.id)}>
                 <span className="office-project-option-icon"><AppIcon name={project.icon ?? 'folder'} size={14} /></span>
@@ -364,18 +375,19 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
                 {onOpenProjectSettings && <button type="button" className="office-project-settings-link" onClick={() => onOpenProjectSettings(pmProject.id)}>{t('Impostazioni progetto')} →</button>}
               </div>
             ) : (
-              <div className="office-project-properties is-empty"><strong>{t('Nessun progetto selezionato')}</strong><p>{t('Il PM lavora senza contesto di progetto e il risultato resta nella Regia.')}</p></div>
+              <div className="office-project-properties is-empty"><strong>{t('Nessun progetto selezionato')}</strong><p>{t('La Regia globale lavora sul portfolio; seleziona un progetto per il suo PM e le sue Consegne.')}</p></div>
             )}
           </aside>
           <div className="office-regia-main">
             {pmLoading ? <div className="office-chat-loading">{t('Preparo la Regia…')}</div> : (
               <OfficeSessionChat
                 sessionId={pmSessionId}
-                title="Project Manager"
-                subtitle={t('Parla con il PM: organizza il lavoro, delega e ti riporta i risultati.')}
+                title={pmProject ? `Project Manager · ${pmProject.name}` : 'Project Manager · Regia'}
+                subtitle={pmProject ? t('PM del progetto: organizza il lavoro e pubblica una consegna quando la richiesta è conclusa.') : t('Regia globale: coordina i progetti e risponde alle richieste trasversali.')}
                 projects={projects}
-                turnProjectId={pmProjectId || undefined}
-                promptPrefix={pmProject ? `Contesto operativo: progetto "${pmProject.name}" (id: ${pmProject.id}). Usa questo progetto per i task e i risultati, salvo diversa indicazione dell'utente. Per richieste con più consegne usa lo stesso requestId, noteRequired sul task di ricerca e inputRefs/dependsOn sui task successivi. Non usare office_wait_task nel flusso normale: avvia i task e lascia che il worker eventi ti risvegli. Quando tutti i task sono completi, chiama office_publish_result una sola volta con la sintesi finale e i nomi degli artefatti.` : undefined}
+                promptPrefix={pmProject
+                  ? `Contesto fissato: progetto "${pmProject.name}" (id: ${pmProject.id}). Sei il PM di questo progetto e non puoi cambiare progetto in questa chat. Crea task solo con projectId ${pmProject.id}. Per richieste con più consegne usa lo stesso requestId, noteRequired sul task di ricerca e inputRefs/dependsOn sui task successivi. Non usare office_wait_task nel flusso normale: avvia i task e lascia che il worker eventi ti risvegli. Quando tutti i task della richiesta sono completi, chiama office_publish_result con requestId, una relazione breve e i nomi degli artefatti: la consegna comparirà nella sezione Consegne del progetto.`
+                  : `Sei la Regia globale. Coordini il portfolio e rispondi alle richieste trasversali. Per lavorare su un progetto, chiedi all'utente di selezionarlo dalla barra a sinistra: in questa chat non cambiare progetto per singoli task. Quando una richiesta di progetto è conclusa, la consegna viene pubblicata dal PM di progetto nella sezione Consegne.`}
                 className="office-pm-chat"
                 showPanel={false}
                 showWebToggle={false}
@@ -417,7 +429,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
         )}
         <section className="office-kanban" aria-label={t('Bacheca dei task')}>
           {KANBAN_COLUMNS.map(column => {
-            const tasks = (snapshot?.tasks ?? []).filter(task => column.statuses.includes(task.status));
+            const tasks = projectTasks.filter(task => column.statuses.includes(task.status));
             return (
               <div className="office-kanban-column" key={column.id}>
                 <div className="office-kanban-heading"><h3>{t(column.label)}</h3><span>{tasks.length}</span></div>
@@ -453,13 +465,13 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
               )}
               <h3>{t('Task recenti')}</h3>
               <div className="office-specialist-tasks">
-                {(snapshot?.tasks ?? []).filter(task => task.botId === selectedDetailBot.id).map(task => (
+                {projectTasks.filter(task => task.botId === selectedDetailBot.id).map(task => (
                   <article className="office-specialist-task" key={task.id}>
                     <div><span className={`office-task-status ${taskTone(task.status)}`}>{t(TASK_LABELS[task.status])}</span><h4>{task.objective}</h4><small>{task.projectId ? projectName.get(task.projectId) ?? task.projectId : t('Nessun progetto')} · {task.attempts}/{task.maxAttempts}</small><OfficeSubtaskChecklist subtasks={task.subtasks ?? []} compact /></div>
                     {task.sessionId && <button type="button" className="admin-secondary" onClick={() => openTaskChat(task)}>{t('Apri chat')}</button>}
                   </article>
                 ))}
-                {(snapshot?.tasks ?? []).every(task => task.botId !== selectedDetailBot.id) && <p className="office-empty">{t('Nessun task per questo specialista.')}</p>}
+                {projectTasks.every(task => task.botId !== selectedDetailBot.id) && <p className="office-empty">{t('Nessun task per questo specialista.')}</p>}
               </div>
             </div>
           ) : (

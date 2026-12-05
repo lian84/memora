@@ -6,6 +6,14 @@ All notable changes to Memora are documented here.
 
 ### Added
 
+- Project-scoped PM sessions: the global Regia remains available, while each
+  project gets its own PM thread that lives only in the Office and is fixed to
+  the project. PM tools reject tasks and deliveries outside that scope.
+- Structured **Consegne** replace project result chats. When the PM closes a
+  request, `office_publish_result` writes one delivery per request with a short
+  report, artifacts, task IDs and handoff-note links. Deliveries appear under the
+  project sidebar and in a dedicated page; the global deliveries catalog is kept
+  in `office/deliveries.json`.
 - First Office slice: persistent bot roster, per-bot model/reasoning/tool/limit
   settings, manual tasks with project scope and acceptance criteria, Pi
   Coding Agent execution, task sessions with reasoning/artifacts, and an

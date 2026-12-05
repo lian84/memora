@@ -3121,3 +3121,55 @@ checklist operativa.
 - Lo stato dei subtask è persistito nel JSON del task e sopravvive ai riavvii.
 - L’envelope del prompt resta nel transcript Pi per audit; viene solo nascosto
   nella chat Office del task.
+
+---
+## ADR-088 — Sessioni PM per progetto e consegne strutturate
+**Data:** 2026-12-04
+**Stato:** accepted
+**Supera:** la parte di ADR-084 sul contesto progetto per turno
+
+### Contesto
+
+La sessione PM globale riceveva il progetto attivo solo come override del
+singolo turno. La sessione non aveva un progetto, quindi compariva in “Senza
+progetto” e poteva conservare il contesto del progetto precedente. Un selettore
+progetto dentro un’unica lunga conversazione rendeva ambiguo il confine di task,
+approvazioni ed eventi.
+
+Inoltre il PM pubblicava i risultati come normali chat: difficili da distinguere
+dalle conversazioni e inadatte a trasportare una relazione strutturata, l’elenco
+degli artefatti e i riferimenti ai task.
+
+### Decisione
+
+- Mantenere una **Regia globale** senza progetto per le domande di portfolio.
+- Creare **una sessione PM per progetto**, con il progetto fissato alla creazione.
+  La chat del PM di progetto è visibile solo nell’Ufficio, mai nella sidebar
+  normale del progetto.
+- Salvare la mappa in `office/state.json` (`pmProjectSessions`). Al resume,
+  ricostruire lo scope dal profilo PM e dal `projectId` persistito.
+- Applicare lo scope nei tool del PM, non solo nel prompt: list/get/create/start/
+  wait/publish filtrano o rifiutano tutto ciò che è fuori dal progetto.
+- Instradare i risvegli del worker eventi alla sessione PM del progetto. Un task
+  con progetto non risveglia mai il PM globale.
+- Sostituire le chat di risultato con `OfficeDelivery`: una consegna per richiesta
+  di progetto, aggiornata per `(projectId, requestId)`. Contiene la relazione del
+  PM, i riferimenti agli artefatti, gli ID dei task e i percorsi delle note di
+  handoff in `office/deliveries.json`.
+- Mostrare le consegne in una sezione della sidebar del progetto e in una pagina
+  dedicata. Gli artefatti restano nel progetto e vengono collegati, non copiati.
+- La consegna viene creata automaticamente quando il PM pubblica il risultato
+  finale; non c’è un passaggio di conferma separato.
+
+### Conseguenze
+
+- La chat PM sotto un progetto è vincolata e non compare più in “Senza progetto”;
+  la Regia globale resta un thread separato.
+- Un PM di progetto può rispondere a domande di portfolio solo spiegando che è
+  vincolato al suo progetto; la Regia globale gestisce il lavoro trasversale.
+- Le vecchie chat di risultato non vengono cancellate automaticamente. Restano
+  leggibili fino a una futura migrazione che le convertirà o archivierà.
+- Le consegne sono un catalogo, non una chat: il follow-up continua con il PM di
+  progetto.
+- Il worker eventi può creare una sessione PM di progetto prima che l’utente apra
+  il progetto; l’Ufficio la riusa tramite la mappa persistita.

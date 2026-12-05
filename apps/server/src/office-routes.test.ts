@@ -31,7 +31,7 @@ describe('office routes', () => {
     } as unknown as ProjectStore;
     const agentService = { resumeSession: vi.fn(), createSession: vi.fn(), renameSession: vi.fn(async () => ({ sessionId: 'pm_session', name: 'Project Manager' })) } as unknown as AgentService;
     const app = fastify();
-    registerOfficeRoutes(app, { store, runner, projects, agentService, events: { enqueue: vi.fn(async () => ({})), complete: vi.fn(), fail: vi.fn() } as unknown as OfficeEventStore });
+    registerOfficeRoutes(app, { store, runner, projects, agentService, deliveries: { list: vi.fn(() => []), get: vi.fn() } as never, events: { enqueue: vi.fn(async () => ({})), complete: vi.fn(), fail: vi.fn() } as unknown as OfficeEventStore });
     try {
       const snapshot = await app.inject({ method: 'GET', url: '/api/office' });
       expect(snapshot.statusCode).toBe(200);
@@ -71,7 +71,7 @@ describe('office routes', () => {
     const projects = { get: vi.fn(async () => null) } as unknown as ProjectStore;
     const agentService = { resumeSession: vi.fn(), createSession: vi.fn(), renameSession: vi.fn() } as unknown as AgentService;
     const app = fastify();
-    registerOfficeRoutes(app, { store, runner, projects, agentService, events: { enqueue: vi.fn(async () => ({})), complete: vi.fn(), fail: vi.fn() } as unknown as OfficeEventStore });
+    registerOfficeRoutes(app, { store, runner, projects, agentService, deliveries: { list: vi.fn(() => []), get: vi.fn() } as never, events: { enqueue: vi.fn(async () => ({})), complete: vi.fn(), fail: vi.fn() } as unknown as OfficeEventStore });
     try {
       const task = await store.createTask({ botId: 'sentinel', objective: 'Backup check' });
       await store.startTask(task.id);
@@ -100,7 +100,7 @@ describe('office routes', () => {
       resumeSession: vi.fn(async () => ({ sessionId: 'pm_session', modelId: 'model' })),
     } as unknown as AgentService;
     const app = fastify();
-    registerOfficeRoutes(app, { store, runner, projects, agentService, events: { enqueue: vi.fn(async () => ({})), complete: vi.fn(), fail: vi.fn() } as unknown as OfficeEventStore });
+    registerOfficeRoutes(app, { store, runner, projects, agentService, deliveries: { list: vi.fn(() => []), get: vi.fn() } as never, events: { enqueue: vi.fn(async () => ({})), complete: vi.fn(), fail: vi.fn() } as unknown as OfficeEventStore });
     try {
       const created = await app.inject({ method: 'POST', url: '/api/office/pm/session' });
       expect(created.statusCode).toBe(201);
@@ -110,6 +110,35 @@ describe('office routes', () => {
       expect(again.statusCode).toBe(200);
       expect(agentService.resumeSession).toHaveBeenCalledWith('pm_session');
       expect(agentService.createSession).toHaveBeenCalledTimes(1);
+    } finally { await app.close(); }
+  });
+
+  it('creates one PM session per project and returns project deliveries', async () => {
+    const { store } = await fixture();
+    const runner = { start: vi.fn() } as unknown as OfficeRunner;
+    const projects = { get: vi.fn(async (id: string) => id === 'alpha' ? { id: 'alpha', name: 'Alfa', status: 'active' } : null) } as unknown as ProjectStore;
+    const agentService = {
+      createSession: vi.fn(async () => ({ sessionId: 'pm_alpha', modelId: 'model', provider: 'openrouter', reasoningLevel: 'medium' })),
+      renameSession: vi.fn(async () => ({ sessionId: 'pm_alpha', name: 'Project Manager · Alfa' })),
+      resumeSession: vi.fn(async () => ({ sessionId: 'pm_alpha', modelId: 'model' })),
+    } as unknown as AgentService;
+    const delivery = { id: 'delivery_1', projectId: 'alpha', requestId: 'req-1', title: 'Report', summary: 'Fatto', artifacts: [], taskIds: [], notePaths: [], createdAt: 1, updatedAt: 1 };
+    const deliveries = { list: vi.fn(() => [delivery]), get: vi.fn(() => delivery) } as never;
+    const app = fastify();
+    registerOfficeRoutes(app, { store, runner, projects, agentService, deliveries, events: { enqueue: vi.fn(async () => ({})), complete: vi.fn(), fail: vi.fn() } as unknown as OfficeEventStore });
+    try {
+      const created = await app.inject({ method: 'POST', url: '/api/office/pm/session', payload: { projectId: 'alpha' } });
+      expect(created.statusCode).toBe(201);
+      expect(created.json()).toMatchObject({ sessionId: 'pm_alpha', projectId: 'alpha' });
+      expect(agentService.createSession).toHaveBeenCalledWith(undefined, undefined, 'high', 'alpha', 'project-manager', { autoTitle: false, officeProjectId: 'alpha' });
+      expect(store.getPmSessionId('alpha')).toBe('pm_alpha');
+      expect(store.getPmSessionId()).toBeUndefined();
+      const again = await app.inject({ method: 'POST', url: '/api/office/pm/session', payload: { projectId: 'alpha' } });
+      expect(again.statusCode).toBe(200);
+      expect(agentService.resumeSession).toHaveBeenCalledWith('pm_alpha');
+      const listed = await app.inject({ method: 'GET', url: '/api/office/deliveries?projectId=alpha' });
+      expect(listed.statusCode).toBe(200);
+      expect(listed.json().deliveries).toEqual([delivery]);
     } finally { await app.close(); }
   });
 });

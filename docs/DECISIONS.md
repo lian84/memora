@@ -3224,3 +3224,54 @@ rules. The Kanban also only showed the task title, not the operational checklist
 - Subtask state is persisted in the task JSON and survives restarts.
 - The prompt envelope is still stored in the Pi transcript for audit; it is only
   hidden from the Office task chat.
+
+---
+## ADR-088 — Project-scoped PM sessions and structured deliveries
+**Date:** 2026-12-04
+**Status:** accepted
+**Supersedes:** the per-turn project context part of ADR-084
+
+### Context
+
+The global PM session received the active project only as a per-turn override.
+The session itself had no project, so it appeared under "Senza progetto" and
+could retain context from a previous project. A project selector inside one long
+PM conversation made the boundary ambiguous for tasks, approvals and events.
+
+The PM also published project results as normal chats. Those chats were hard to
+distinguish from conversations and could not carry a structured report,
+artifact list and task references.
+
+### Decision
+
+- Keep a **global Regia PM** session without a project for portfolio questions.
+- Create **one PM session per project**, with the project fixed at session
+  creation. The project PM thread is visible only in the Office, never in the
+  normal project sidebar.
+- Store the mapping in `office/state.json` (`pmProjectSessions`). On resume,
+  reconstruct the project scope from the PM profile and persisted `projectId`.
+- Enforce the scope in the PM tools, not only in the prompt: list/get/create/
+  start/wait/publish reject or filter everything outside the project.
+- Route event-worker wake-ups to the project PM session. A task with a project
+  never wakes the global PM.
+- Replace result chats with `OfficeDelivery`: one delivery per project request,
+  upserted by `(projectId, requestId)`. It stores the PM report, artifact
+  references, task IDs and handoff-note paths in `office/deliveries.json`.
+- Show deliveries in a project sidebar section and a dedicated page. Artifacts
+  remain in the project and are linked, not copied.
+- A delivery is created automatically when the PM publishes the final result;
+  there is no separate confirmation step.
+
+### Consequences
+
+- The PM chat under a project is scoped and no longer appears in "Senza
+  progetto"; the global Regia remains a separate thread.
+- A project PM can still answer portfolio questions received from the user only
+  by explaining that it is scoped to its project; the global Regia handles
+  cross-project work.
+- Historical result chats are not deleted automatically. They remain readable
+  until a future migration converts or archives them.
+- Deliveries are a catalog, not a chat: follow-up discussion continues with the
+  project PM.
+- The event worker may create a project PM session before the user opens the
+  project; the Office reuses it through the persisted map.

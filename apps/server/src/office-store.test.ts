@@ -48,6 +48,22 @@ describe('OfficeStore', () => {
     expect(reloaded.getBot('scout')).toMatchObject({ modelId: 'gpt-5-mini', status: 'paused' });
   });
 
+  it('keeps a global PM session and one PM session per project', async () => {
+    const { root, store } = await fixture();
+    await store.setPmSessionId('pm-global');
+    await store.setPmSessionId('pm-alpha', 'alpha');
+    await store.setPmSessionId('pm-beta', 'beta');
+    expect(store.getPmSessionId()).toBe('pm-global');
+    expect(store.getPmSessionId('alpha')).toBe('pm-alpha');
+    expect(store.snapshot().pmProjectSessions).toEqual({ alpha: 'pm-alpha', beta: 'pm-beta' });
+    const reloaded = new OfficeStore({ dataDir: root });
+    await reloaded.load();
+    expect(reloaded.getPmSessionId('beta')).toBe('pm-beta');
+    await reloaded.clearPmSessionId('alpha');
+    expect(reloaded.getPmSessionId('alpha')).toBeUndefined();
+    expect(reloaded.getPmSessionId('beta')).toBe('pm-beta');
+  });
+
   it('creates and updates the operational checklist', async () => {
     const { store } = await fixture();
     const task = await store.createTask({ botId: 'scout', objective: 'Ricerca', subtasks: [{ title: 'Cerca fonti' }, { title: 'Verifica date' }] });

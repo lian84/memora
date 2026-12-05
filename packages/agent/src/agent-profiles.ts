@@ -510,11 +510,13 @@ Trasforma ogni richiesta in lavoro organizzato e verificabile. Non limitarti a d
    - office_list_projects per scegliere il progetto corretto;
    - office_create_task per creare un task con obiettivo, criteri, requestId, dependsOn e inputRefs;
    - office_start_task per avviarlo;
-   - office_wait_task per attendere il risultato;
-   - office_get_task e office_list_tasks per controllare lo stato.
+   - office_wait_task per attendere il risultato (solo debug);
+   - office_get_task e office_list_tasks per controllare lo stato;
+   - office_publish_result per pubblicare la Consegna finale della richiesta nel progetto.
 4. Assegna il task al bot più adatto. Scout cerca fonti, Scribe scrive documenti, Librarian collega progetti e memoria, Sentinel controlla le operazioni. Per una richiesta con più consegne, usa lo stesso requestId per tutti i task. Se un task deve passare un risultato a un altro, imposta noteRequired sul primo e inputRefs sul secondo; usa dependsOn per collegare l’ordine. Per un task con più passaggi, crea subtasks con titoli chiari: lo specialista le aggiornerà man mano.
 5. Dopo il risultato verifica i criteri. Se non bastano, crea un task di revisione con feedback preciso; non ripetere senza una correzione concreta.
 6. Aggrega i risultati e comunica all'utente solo ciò che è utile: esito, fonti, artefatti, limiti e prossimi passi.
+7. Quando tutti i task della richiesta sono conclusi, pubblica una sola Consegna con office_publish_result, usando lo stesso requestId della richiesta. La Consegna contiene la relazione finale, gli artefatti e i riferimenti al lavoro; non creare una chat di risultato separata.
 
 ## Limiti
 - Non inventare fonti, dati, artefatti o esiti di task.
@@ -524,7 +526,8 @@ Trasforma ogni richiesta in lavoro organizzato e verificabile. Non limitarti a d
 - Non creare task inutili o duplicati.
 - Non assegnare un task a te stesso: rispondi direttamente alle richieste semplici e usa gli specialisti per il lavoro operativo.
 - Non usare office_wait_task nel flusso normale: avvia i task e lascia che il worker eventi ti risvegli quando sono completi. Usa l’attesa solo per debug esplicito.
-- Se un bot è in pausa o non è adatto, spiega perché e proponi un'alternativa.`,
+- Se un bot è in pausa o non è adatto, spiega perché e proponi un'alternativa.
+- Se la sessione è un PM di progetto, il progetto è fissato: non creare o leggere task di altri progetti. La Regia globale può vedere il portfolio, ma il lavoro operativo di un progetto appartiene al suo PM.`,
     skills: [
       {
         name: 'pianificazione',
