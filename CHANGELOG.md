@@ -10,7 +10,9 @@ All notable changes to Memora are documented here.
   instead of being prepended to every visible user message. Legacy visible
   prefixes are stripped from existing Office transcripts at display time.
 - New Office task sessions carry `officeTaskId` metadata and PM sessions carry
-  `officePm`; both are hidden from the normal project sidebar immediately.
+  `officePm`; both are hidden from the normal project sidebar immediately. The
+  sidebar now receives the filtered session list, so Office sessions cannot leak
+  into project chats even before the next polling refresh.
   Pending approvals now appear in both the Regia and the Task tab, with a count
   badge. The specialist task chat uses a wider, panel-free reading layout.
 - Delete queued, revision and terminal Office tasks from the Kanban with

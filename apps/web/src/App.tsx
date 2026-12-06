@@ -793,7 +793,7 @@ export default function App() {
         onClick={() => setSidebarOpen(false)}
       />
       <Sidebar
-        sessions={sessions}
+        sessions={visibleSessions}
         onSelect={handleSelectSession}
         onCreate={handleNewSession}
         onRename={rename}
