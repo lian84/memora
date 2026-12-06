@@ -100,6 +100,7 @@ $MEMORA_DATA_DIR/office/
 ├── events.json
 ├── deliveries.json
 ├── requests.json
+├── questions.json
 └── tasks/
     └── task_<uuid>.json
 ```
@@ -157,6 +158,7 @@ POST  /api/office/tasks/:id/approve
 POST  /api/office/tasks/:id/reject  (returns task + revision)
 POST  /api/office/tasks/:id/close
 POST  /api/office/tasks/:id/archive  (body: { archived: boolean })
+POST  /api/office/questions/:id/answer  (body: { answer })
 DELETE /api/office/tasks/:id  (queued, revision or terminal only)
 POST  /api/office/bots/:id/chat
 POST  /api/office/pm/session  (body: { projectId? }; one session per project)

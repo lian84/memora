@@ -71,6 +71,9 @@ interface ChatProps {
   showTelegramShare?: boolean;
   /** Chat di sola lettura: nasconde il composer. */
   readOnly?: boolean;
+  /** Scelte rapide mostrate sopra il composer. */
+  quickReplies?: Array<{ id: string; label: string }>;
+  onQuickReply?: (id: string, label: string) => void;
 }
 
 function getMemorySources(payload: unknown): MemorySource[] {
@@ -81,7 +84,7 @@ function getMemorySources(payload: unknown): MemorySource[] {
     return typeof value.relativePath === 'string' && typeof value.category === 'string' && (typeof value.heading === 'string' || value.heading === null) && typeof value.startLine === 'number' && typeof value.endLine === 'number';
   });
 }
-export function Chat({ sessionId, messages, onStartTurn, onStreamingUpdate, onTurnComplete, onSessionTitle, turnStatus = null, queuedTurn = null, onTruncateFromMessage, project = null, projects = [], onSessionUnavailable, agentProfiles = [], agent = null, onAgentChange, allowAgentPicker = false, onRefreshMessages, composerContext, promptPrefix, turnProjectId, showPanel = true, showWebToggle = true, showTelegramShare = true, readOnly = false }: ChatProps) {
+export function Chat({ sessionId, messages, onStartTurn, onStreamingUpdate, onTurnComplete, onSessionTitle, turnStatus = null, queuedTurn = null, onTruncateFromMessage, project = null, projects = [], onSessionUnavailable, agentProfiles = [], agent = null, onAgentChange, allowAgentPicker = false, onRefreshMessages, composerContext, promptPrefix, turnProjectId, showPanel = true, showWebToggle = true, showTelegramShare = true, readOnly = false, quickReplies = [], onQuickReply }: ChatProps) {
   const { t } = useI18n();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeAssistantIdRef = useRef<string | null>(null);
@@ -789,6 +792,14 @@ function messageTitle(content: string, html: string | null, t: (source: string) 
         />
       )}
       {!readOnly && composerContext && <div className="composer-context">{composerContext}</div>}
+      {!readOnly && quickReplies.length > 0 && (
+        <div className="quick-replies" role="group" aria-label={t('Scegli una risposta')}>
+          <span>{t('Scegli una risposta')}</span>
+          {quickReplies.map(option => (
+            <button type="button" key={option.id} onClick={() => { onQuickReply?.(option.id, option.label); void handleSend(option.label); }}>{option.label}</button>
+          ))}
+        </div>
+      )}
       {!readOnly && <Composer
         onSend={handleSend}
         onQueue={isStreaming ? handleQueue : undefined}

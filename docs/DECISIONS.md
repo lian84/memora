@@ -3551,3 +3551,38 @@ layouts. Completed requests remained in the “work in progress” strip.
 - The task view no longer repeats the same objective twice.
 - Completed work disappears from the “in lavorazione” strip and remains in
   Consegne/history.
+
+---
+## ADR-096 — Release completed task runtimes and structured PM questions
+**Date:** 2026-12-04
+**Status:** accepted
+
+### Context
+
+Every Office task kept its full Pi runtime in memory after completion. Over a long
+session this accumulated several gigabytes and made the process GC-heavy and
+slow. The PM also asked clarification questions as free text, so the user had to
+type preferences instead of choosing from explicit alternatives.
+
+### Decision
+
+- Dispose the Pi runtime of a task when it reaches a terminal state. The JSONL
+  transcript, project artifacts and task metadata remain available; the task chat
+  is read-only and reads the persisted transcript.
+- Keep only the PM, control and direct-chat runtimes alive as needed.
+- Add `OfficeQuestion`: the PM can call `office_ask_user` with 2–6 options and an
+  optional custom answer. Pending questions appear in the PM chat as selectable
+  buttons; selecting one records the answer and sends it as the user turn.
+- Persist pending questions in `office/questions.json`; expose the answer API and
+  include pending questions in the Office snapshot.
+- Require a global-memory search before asking; if a matching preference exists,
+  the PM applies it instead of asking.
+
+### Consequences
+
+- Terminal task sessions no longer consume process memory; restarting the task
+  chat does not recreate an agent runtime.
+- The VM should stop growing linearly with the number of completed tasks.
+- PM clarifications are faster and less error-prone than free-text preferences.
+- The PM can still ask an open question when `allowCustom` is used.
+- Task artifacts and transcripts remain intact after runtime disposal.

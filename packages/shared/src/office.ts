@@ -269,6 +269,22 @@ export interface OfficeDelivery {
   updatedAt: number;
 }
 
+export type OfficeQuestionStatus = 'pending' | 'answered';
+
+/** Domanda di chiarimento del PM con risposte selezionabili. */
+export interface OfficeQuestion {
+  id: string;
+  sessionId: string;
+  projectId?: string;
+  question: string;
+  options: string[];
+  allowCustom: boolean;
+  status: OfficeQuestionStatus;
+  answer?: string;
+  createdAt: number;
+  answeredAt?: number;
+}
+
 export interface OfficeSnapshot {
   bots: OfficeBot[];
   tasks: OfficeTask[];
@@ -279,6 +295,8 @@ export interface OfficeSnapshot {
   pmProjectSessions: Record<string, string>;
   /** Sessioni PM di orchestrazione, nascoste e separate dalla chat utente. */
   pmControlSessions: Record<string, string>;
+  /** Domande PM in attesa di una scelta dell'utente. */
+  questions: OfficeQuestion[];
   directSessions: OfficeDirectSession[];
 }
 
@@ -296,6 +314,7 @@ export interface OfficeHost {
   getTask(id: string): Promise<OfficeTask | undefined>;
   getRequestBrief(requestId: string): Promise<OfficeRequestBrief | undefined>;
   saveRequestBrief(input: OfficeRequestBriefInput): Promise<OfficeRequestBrief>;
+  askUser(input: { sessionId: string; projectId?: string; question: string; options: string[]; allowCustom?: boolean }): Promise<OfficeQuestion>;
   createTask(input: OfficeTaskInput): Promise<OfficeTask>;
   startTask(id: string): Promise<OfficeTask>;
   waitTask(id: string, timeoutMs?: number): Promise<OfficeTask>;

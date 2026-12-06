@@ -2447,6 +2447,29 @@ export class AgentService {
               },
             });
             if (typeof pi.registerTool === 'function') pi.registerTool({
+              name: 'office_ask_user',
+              label: 'Chiedi una preferenza',
+              description: 'Invia all’utente una domanda di chiarimento con opzioni selezionabili. Usala solo dopo aver controllato la memoria globale e solo quando una preferenza mancante cambia il risultato.',
+              promptSnippet: 'Chiedi una preferenza con opzioni selezionabili prima di creare i task.',
+              promptGuidelines: ['Usa office_ask_user per chiarimenti a scelta multipla; non crearne uno se la preferenza è già in memoria globale.', 'Dopo la domanda non creare task: aspetta la risposta dell’utente.', 'Offri 2–6 opzioni concrete e concise.'],
+              parameters: Type.Object({
+                question: Type.String({ description: 'Domanda breve e concreta' }),
+                options: Type.Array(Type.String({ description: 'Opzione selezionabile' }), { minItems: 2, maxItems: 6 }),
+                allowCustom: Type.Optional(Type.Boolean({ description: 'Consenti anche una risposta libera' })),
+              }),
+              execute: async (_toolCallId, params) => {
+                if (!agentRef.sessionId) throw new Error('office_session_not_ready');
+                const question = await requireHost().askUser({
+                  sessionId: agentRef.sessionId,
+                  ...(pmProjectId ? { projectId: pmProjectId } : {}),
+                  question: params.question,
+                  options: params.options,
+                  allowCustom: params.allowCustom === true,
+                });
+                return officeResult(question);
+              },
+            });
+            if (typeof pi.registerTool === 'function') pi.registerTool({
               name: 'office_save_request_brief',
               label: 'Definisci brief richiesta',
               description: 'Crea o aggiorna il brief condiviso di una richiesta: obiettivo, pubblico, formato, stile, layout, template e criteri. Tutti i task con lo stesso requestId lo ricevono.',

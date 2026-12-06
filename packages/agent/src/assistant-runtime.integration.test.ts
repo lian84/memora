@@ -78,6 +78,7 @@ describe('Personal Assistant runtime isolation', () => {
       getTask: async () => undefined,
       getRequestBrief: async () => undefined,
       saveRequestBrief: async () => ({ requestId: 'req', title: 'x', objective: 'x', createdAt: 1, updatedAt: 1 }),
+      askUser: async () => ({ id: 'q', sessionId: 's', question: 'x', options: ['a', 'b'], allowCustom: false, status: 'pending' as const, createdAt: 1 }),
       createTask: async () => { throw new Error('not used'); },
       startTask: async () => { throw new Error('not used'); },
       waitTask: async () => { throw new Error('not used'); },

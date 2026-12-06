@@ -1355,4 +1355,5 @@ export const fr: Record<string, string> = {
   "Nessuna richiesta in attesa di approvazione.": "Aucune demande en attente d\u2019approbation.",
   "Lavoro dello specialista \u00b7 sola lettura": "Travail du sp\u00e9cialiste \u00b7 lecture seule",
   "Chat in sola lettura. Per richieste e modifiche usa il Project Manager.": "Chat en lecture seule. Utilisez le Project Manager pour les demandes et les modifications.",
+  "Scegli una risposta": "Choisissez une r\u00e9ponse",
 };

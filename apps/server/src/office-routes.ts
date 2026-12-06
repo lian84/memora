@@ -106,6 +106,18 @@ export function registerOfficeRoutes(app: FastifyInstance, deps: OfficeRoutesDep
     return reply.send({ delivery });
   });
 
+  app.post<{ Params: { id: string }; Body: { answer?: string } | undefined }>('/api/office/questions/:id/answer', async (request, reply) => {
+    try {
+      if (!request.body?.answer) return reply.status(400).send({ error: 'invalid_office_question_answer' });
+      return reply.send({ question: await deps.store.answerQuestion(request.params.id, request.body.answer) });
+    } catch (error) {
+      const handled = sendOfficeError(reply, error);
+      if (handled !== null) return handled;
+      app.log.error(error);
+      return reply.status(500).send({ error: 'office_question_answer_failed' });
+    }
+  });
+
   app.get('/api/office', async (_request, reply) => {
     return reply.send(deps.store.snapshot());
   });

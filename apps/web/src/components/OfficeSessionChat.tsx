@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { ChatAttachment, OfficeTask, ProjectRecord } from '@memora/shared';
+import type { ChatAttachment, OfficeQuestion, OfficeTask, ProjectRecord } from '@memora/shared';
 import { Chat, appendOptimisticTurn, updateStreamingPlaceholder, type DisplayChatMessage } from './Chat';
 import { getSessionMessages } from '../lib/api';
 import { useI18n } from '../i18n';
@@ -17,6 +17,8 @@ interface OfficeSessionChatProps {
   showWebToggle?: boolean;
   showTelegramShare?: boolean;
   readOnly?: boolean;
+  question?: OfficeQuestion | null;
+  onAnswerQuestion?: (question: OfficeQuestion, answer: string) => void;
   composerContext?: ReactNode;
   onClose?: () => void;
   onTurnComplete?: () => void;
@@ -48,7 +50,7 @@ function hideLegacyWorkerTurns<T extends { role: 'user' | 'assistant'; content: 
   return visible;
 }
 
-export function OfficeSessionChat({ sessionId, task = null, title, subtitle, projects = [], turnProjectId, composerContext, onClose, onTurnComplete, className, showPanel, showWebToggle, showTelegramShare, readOnly = false }: OfficeSessionChatProps) {
+export function OfficeSessionChat({ sessionId, task = null, title, subtitle, projects = [], turnProjectId, composerContext, onClose, onTurnComplete, className, showPanel, showWebToggle, showTelegramShare, readOnly = false, question = null, onAnswerQuestion }: OfficeSessionChatProps) {
   const { t } = useI18n();
   const [messages, setMessages] = useState<DisplayChatMessage[]>([]);
   const [loading, setLoading] = useState(Boolean(sessionId));
@@ -102,6 +104,7 @@ export function OfficeSessionChat({ sessionId, task = null, title, subtitle, pro
         </div>
       )}
       {readOnly && <div className="office-readonly-note">{t('Chat in sola lettura. Per richieste e modifiche usa il Project Manager.')}</div>}
+      {question && <div className="office-question-prompt"><strong>{question.question}</strong></div>}
       {error && <div className="admin-alert is-error" role="alert">{error}</div>}
       {!sessionId || loading ? (
         <div className="office-chat-loading">{t('Caricamento chat…')}</div>
@@ -122,6 +125,8 @@ export function OfficeSessionChat({ sessionId, task = null, title, subtitle, pro
           turnProjectId={turnProjectId}
           showPanel={showPanel ?? false}
           readOnly={readOnly}
+          quickReplies={question?.options.map((label, index) => ({ id: `${question.id}:${index}`, label })) ?? []}
+          onQuickReply={(_id, label) => { if (question) onAnswerQuestion?.(question, label); }}
           showWebToggle={showWebToggle}
           showTelegramShare={showTelegramShare}
           composerContext={composerContext}

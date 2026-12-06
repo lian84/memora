@@ -225,6 +225,8 @@ Last updated: 2026-12-03.
 - [x] Specialist task/direct chats are read-only; the PM is the only conversational interface.
 - [x] Scribe produces Markdown/content; Impaginatore produces PDF/DOCX/PPTX.
 - [x] The request strip shows only active requests.
+- [x] Completed task runtimes are disposed to keep process memory bounded.
+- [x] PM clarification questions support 2–6 selectable options.
 - [x] Tabbed Office console: Regia, Task Kanban and Specialists.
 - [x] Global Regia plus one project-scoped PM session per project. Project PM sessions live only in the Office; their tools are fixed to the project. One structured **Consegna** per completed request replaces the result chat.
 - [x] Project **Consegne** section (sidebar + dedicated page) with report, artifacts, task IDs and handoff-note links.

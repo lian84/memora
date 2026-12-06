@@ -39,6 +39,7 @@ function fakeAgent(overrides: Partial<AgentService> = {}) {
     setSessionMcp: vi.fn(async () => undefined),
     sendMessage: vi.fn(async () => undefined),
     abort: vi.fn(async () => undefined),
+    dispose: vi.fn(),
     getSessionMessages: vi.fn(async () => [
       { role: 'assistant', content: 'Risultato del bot', reasoning: 'Ho ragionato.' },
     ]),
@@ -85,6 +86,7 @@ describe('OfficeRunner', () => {
       expect.objectContaining({ autoTitle: false, taskId: task.id, extraSystemPrompt: expect.stringContaining('MISSIONE DEL BOT') })
     );
     expect(agent.setSessionWebEnabled).toHaveBeenCalledWith('sess_office', true);
+    expect(agent.dispose).toHaveBeenCalledWith('sess_office');
   });
 
   it('injects the shared request brief into every task prompt', async () => {

@@ -2556,3 +2556,8 @@ html[data-theme="dark"] .brand-logo-dark { display: block; }
 .office-summary-alert strong { font-size: 12px; }
 .office-summary-alert:hover { background: color-mix(in srgb, var(--danger) 16%, transparent); }
 .office-readonly-note { padding: 7px 16px; border-bottom: 1px solid var(--border); background: var(--surface-muted); color: var(--muted); font-size: 10px; line-height: 1.4; }
+.quick-replies { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 14px 0; }
+.quick-replies > span { width: 100%; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.quick-replies button { padding: 7px 10px; border: 1px solid var(--accent-border); border-radius: 999px; background: var(--surface); color: var(--accent-strong); font: inherit; font-size: 11px; cursor: pointer; }
+.quick-replies button:hover { background: var(--accent-soft); }
+.office-question-prompt { padding: 11px 16px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); color: var(--text); font-size: 12px; line-height: 1.5; }

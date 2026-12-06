@@ -20,6 +20,7 @@ import {
   type OfficeDocumentTheme,
   type OfficeRequestBrief,
   type OfficeRequestBriefInput,
+  type OfficeQuestion,
   type OfficeSnapshot,
   type OfficeTask,
   type OfficeTaskInput,
@@ -444,6 +445,7 @@ export class OfficeStore {
   readonly tasksDir: string;
   readonly statePath: string;
   readonly requestsPath: string;
+  readonly questionsPath: string;
   private readonly warn: (message: string) => void;
   private readonly now: () => number;
   private bots: OfficeBot[] = [];
@@ -453,6 +455,7 @@ export class OfficeStore {
   private pmControlSessionId: string | undefined;
   private pmControlProjectSessions = new Map<string, string>();
   private requests: OfficeRequestBrief[] = [];
+  private questions: OfficeQuestion[] = [];
   private directSessions: OfficeDirectSession[] = [];
 
   constructor(options: OfficeStoreOptions) {
@@ -461,6 +464,7 @@ export class OfficeStore {
     this.tasksDir = path.join(this.rootDir, 'tasks');
     this.statePath = path.join(this.rootDir, 'state.json');
     this.requestsPath = path.join(this.rootDir, 'requests.json');
+    this.questionsPath = path.join(this.rootDir, 'questions.json');
     this.warn = options.warn ?? (() => undefined);
     this.now = options.now ?? Date.now;
   }
@@ -471,6 +475,7 @@ export class OfficeStore {
     this.bots = await this.loadBots();
     this.tasks = await this.loadTasks();
     await this.loadRequests();
+    await this.loadQuestions();
     await this.loadState();
   }
 
@@ -635,6 +640,75 @@ export class OfficeStore {
     this.requests = this.requests.slice(-500);
     await this.persistRequests();
     return structuredClone(brief);
+  }
+
+  private async loadQuestions(): Promise<void> {
+    try {
+      const raw = JSON.parse(await fs.readFile(this.questionsPath, 'utf8')) as unknown;
+      if (!isRecord(raw) || raw.version !== 1 || !Array.isArray(raw.questions)) return;
+      this.questions = raw.questions.flatMap(value => {
+        if (!isRecord(value) || typeof value.id !== 'string' || typeof value.sessionId !== 'string' || typeof value.question !== 'string') return [];
+        const options = Array.isArray(value.options) ? value.options.filter((item): item is string => typeof item === 'string').slice(0, 8) : [];
+        return [{
+          id: value.id,
+          sessionId: value.sessionId,
+          ...(typeof value.projectId === 'string' && value.projectId ? { projectId: value.projectId } : {}),
+          question: value.question,
+          options,
+          allowCustom: value.allowCustom === true,
+          status: value.status === 'answered' ? 'answered' as const : 'pending' as const,
+          ...(typeof value.answer === 'string' ? { answer: value.answer } : {}),
+          createdAt: typeof value.createdAt === 'number' ? value.createdAt : Date.now(),
+          ...(typeof value.answeredAt === 'number' ? { answeredAt: value.answeredAt } : {}),
+        }];
+      }).slice(-100);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') this.warn('office questions file ignored: invalid or unreadable format');
+    }
+    await fs.mkdir(this.rootDir, { recursive: true, mode: 0o700 });
+    await this.persistQuestions();
+  }
+
+  private async persistQuestions(): Promise<void> {
+    await writeAtomic(this.questionsPath, `${JSON.stringify({ version: 1, questions: this.questions }, null, 2)}\n`);
+  }
+
+  async askUser(input: { sessionId: string; projectId?: string; question: string; options: string[]; allowCustom?: boolean }): Promise<OfficeQuestion> {
+    if (!input || typeof input.sessionId !== 'string' || !input.sessionId.trim()) throw new OfficeStoreError('invalid_office_question', 'Sessione domanda non valida');
+    const options = Array.isArray(input.options) ? [...new Set(input.options.map(value => typeof value === 'string' ? value.trim().slice(0, 160) : '').filter(Boolean))].slice(0, 6) : [];
+    if (options.length < 2) throw new OfficeStoreError('invalid_office_question', 'Servono almeno due opzioni');
+    const question = text(input.question, 'Domanda', 1_000);
+    const projectId = input.projectId ? optionalId(input.projectId, 'Progetto') : undefined;
+    const item: OfficeQuestion = {
+      id: `question_${crypto.randomUUID()}`,
+      sessionId: input.sessionId.trim().slice(0, 200),
+      ...(projectId ? { projectId } : {}),
+      question,
+      options,
+      allowCustom: input.allowCustom === true,
+      status: 'pending',
+      createdAt: this.now(),
+    };
+    this.questions.push(item);
+    this.questions = this.questions.slice(-100);
+    await this.persistQuestions();
+    return structuredClone(item);
+  }
+
+  listPendingQuestions(sessionId?: string): OfficeQuestion[] {
+    return this.questions.filter(item => item.status === 'pending' && (!sessionId || item.sessionId === sessionId)).map(item => structuredClone(item));
+  }
+
+  async answerQuestion(id: string, answer: string): Promise<OfficeQuestion> {
+    const index = this.questions.findIndex(item => item.id === id);
+    if (index < 0) throw new OfficeStoreError('office_question_not_found', 'Domanda non trovata', 404);
+    const item = this.questions[index];
+    if (item.status !== 'pending') throw new OfficeStoreError('office_question_answered', 'Domanda già risposta', 409);
+    const value = text(answer, 'Risposta', 500);
+    const updated: OfficeQuestion = { ...item, status: 'answered', answer: value, answeredAt: this.now() };
+    this.questions[index] = updated;
+    await this.persistQuestions();
+    return structuredClone(updated);
   }
 
   private async loadState(): Promise<void> {
@@ -1054,6 +1128,7 @@ export class OfficeStore {
       ...(this.pmSessionId ? { pmSessionId: this.pmSessionId } : {}),
       pmProjectSessions: this.listPmProjectSessions(),
       pmControlSessions: this.listPmControlSessions(),
+      questions: this.listPendingQuestions(),
       directSessions: this.listDirectSessions(),
       summary: {
         totalBots: this.bots.length,

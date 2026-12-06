@@ -112,6 +112,18 @@ describe('OfficeStore', () => {
     await expect(reloaded.setTaskArchived(queued.id, true)).rejects.toThrow('conclusi');
   });
 
+  it('stores pending PM questions and answers', async () => {
+    const { root, store } = await fixture();
+    const question = await store.askUser({ sessionId: 'pm-alpha', projectId: 'alpha', question: 'Che stile?', options: ['Classico', 'Moderno'], allowCustom: true });
+    expect(store.snapshot().questions).toEqual([expect.objectContaining({ id: question.id, status: 'pending', options: ['Classico', 'Moderno'] })]);
+    const answered = await store.answerQuestion(question.id, 'Classico');
+    expect(answered).toMatchObject({ status: 'answered', answer: 'Classico' });
+    expect(store.snapshot().questions).toHaveLength(0);
+    const reloaded = new OfficeStore({ dataDir: root });
+    await reloaded.load();
+    expect(reloaded.snapshot().questions).toHaveLength(0);
+  });
+
   it('keeps a global PM session and one PM session per project', async () => {
     const { root, store } = await fixture();
     await store.setPmSessionId('pm-global');

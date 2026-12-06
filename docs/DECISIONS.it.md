@@ -3462,3 +3462,38 @@ diversi. Le richieste completate restavano nella striscia “in lavorazione”.
 - La vista del task non ripete più due volte lo stesso obiettivo.
 - Il lavoro concluso sparisce dalla striscia “in lavorazione” e resta in
   Consegne/storico.
+
+---
+## ADR-096 — Rilascio dei runtime task e domande PM strutturate
+**Data:** 2026-12-04
+**Stato:** accepted
+
+### Contesto
+
+Ogni task Office manteneva in memoria l’intero runtime Pi anche dopo la
+conclusione. Dopo molte sessioni si accumulavano diversi gigabyte, con garbage
+collection pesante e rallentamenti. Inoltre il PM chiedeva chiarimenti in testo
+libero, costringendo l’utente a digitare le preferenze invece di sceglierle.
+
+### Decisione
+
+- Rilasciare il runtime Pi di un task quando raggiunge uno stato terminale. Il
+  transcript JSONL, gli artefatti del progetto e i metadati restano disponibili;
+  la chat del task è in sola lettura e legge il transcript persistito.
+- Mantenere vivi solo i runtime PM, di controllo e delle chat dirette necessari.
+- Aggiungere `OfficeQuestion`: il PM può chiamare `office_ask_user` con 2–6 opzioni
+  e una risposta libera opzionale. Le domande pendenti compaiono nella chat PM
+  come pulsanti; la selezione registra la risposta e la invia come turno utente.
+- Persistire le domande pendenti in `office/questions.json`; esporre l’API di
+  risposta e includere le domande pendenti nello snapshot Office.
+- Richiedere la ricerca nella memoria globale prima di chiedere; se esiste una
+  preferenza corrispondente, il PM la applica senza domandare.
+
+### Conseguenze
+
+- Le sessioni task terminali non consumano più memoria del processo; riaprire la
+  chat non ricrea un runtime agente.
+- La VM non dovrebbe più crescere linearmente con il numero di task completati.
+- I chiarimenti del PM sono più rapidi e meno ambigui del testo libero.
+- Il PM può comunque fare una domanda aperta con `allowCustom`.
+- Artefatti e transcript restano intatti dopo il rilascio del runtime.

@@ -6,6 +6,11 @@ All notable changes to Memora are documented here.
 
 ### Added
 
+- Task runtime disposal: completed/terminal task sessions release their Pi
+  runtime while keeping transcripts, artifacts and task metadata. This prevents
+  memory growth proportional to the number of completed tasks.
+- PM clarification questions with 2–6 selectable options through
+  `office_ask_user`; answers are persisted and sent as the user's turn.
 - Specialist task and direct chats are now read-only; the PM remains the only
   conversational interface. Task chats no longer repeat the objective or show a
   composer. The request strip only shows active requests.

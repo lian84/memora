@@ -1133,6 +1133,11 @@ export async function rejectOfficeTask(taskId: string, note?: string): Promise<{
   return res.json() as Promise<{ task: OfficeTask; revision: OfficeTask }>;
 }
 
+export async function answerOfficeQuestion(questionId: string, answer: string): Promise<void> {
+  const res = await request(`/api/office/questions/${encodeURIComponent(questionId)}/answer`, { method: 'POST', body: JSON.stringify({ answer }) });
+  await res.json();
+}
+
 export async function archiveOfficeTask(taskId: string, archived = true): Promise<OfficeTask> {
   const res = await request(`/api/office/tasks/${encodeURIComponent(taskId)}/archive`, { method: 'POST', body: JSON.stringify({ archived }) });
   const data = await res.json() as { task: OfficeTask };

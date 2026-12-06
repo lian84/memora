@@ -302,6 +302,7 @@ agentService.setOfficeHost({
   listTasks: async (limit = 20) => officeStore.listTasks().slice(0, Math.max(1, Math.min(50, limit))),
   getTask: async id => officeStore.getTask(id),
   getRequestBrief: async requestId => officeStore.getRequestBrief(requestId),
+  askUser: async input => officeStore.askUser(input),
   saveRequestBrief: async input => {
     if (input.projectId) {
       const project = await projectStore.get(input.projectId);

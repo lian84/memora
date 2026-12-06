@@ -211,6 +211,11 @@ export class OfficeRunner {
         })
         .catch(() => undefined);
       this.log('office_task_failed', { taskId, botId: bot.id, error: safeError(error) });
+    } finally {
+      // Il transcript resta nel JSONL e gli artefatti sono già persistiti.
+      // Rilasciare il runtime evita di accumulare una sessione Pi completa per
+      // ogni task concluso nella memoria del processo.
+      if (sessionId) this.agentService.dispose(sessionId);
     }
   }
 

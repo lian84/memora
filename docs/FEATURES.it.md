@@ -203,6 +203,8 @@ Ultimo aggiornamento: 2026-12-03.
 - [x] Le chat task/dirette degli specialisti sono in sola lettura; il PM è l’unica interfaccia conversazionale.
 - [x] Scribe produce Markdown/contenuti; Impaginatore produce PDF/DOCX/PPTX.
 - [x] La striscia richieste mostra solo quelle attive.
+- [x] I runtime dei task conclusi vengono rilasciati per limitare la memoria.
+- [x] Le domande di chiarimento del PM supportano 2–6 opzioni selezionabili.
 - [x] Console Office a schede: Regia, Kanban Task e Specialisti.
 - [x] Regia globale più una sessione PM dedicata per progetto. Le sessioni PM di progetto vivono solo nell’Ufficio; i tool sono vincolati al progetto. Una **Consegna** strutturata per richiesta conclusa sostituisce la chat di risultato.
 - [x] Sezione **Consegne** del progetto (sidebar + pagina dedicata) con relazione, artefatti, ID task e link alle note di handoff.

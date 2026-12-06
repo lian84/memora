@@ -25,6 +25,7 @@ import {
   artifactPreviewUrl,
   projectFileUrl,
   artifactUrl,
+  answerOfficeQuestion,
   archiveOfficeTask,
   closeOfficeTask,
   deleteOfficeTask,
@@ -336,6 +337,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
     completedTasks: activeProjectTasks.filter(task => task.status === 'completed').length,
   } : null;
 
+  const activeQuestion = snapshot?.questions?.find(question => question.sessionId === pmSessionId) ?? null;
   const activeTaskFor = (botId: string) => activeProjectTasks.find(task => task.botId === botId && (task.status === 'running' || task.status === 'queued' || task.status === 'waiting_approval'));
   const activeChatTask = chatTask ? snapshot?.tasks.find(task => task.id === chatTask.id) ?? chatTask : null;
   const botName = useMemo(() => new Map((snapshot?.bots ?? []).map(bot => [bot.id, bot.name])), [snapshot]);
@@ -477,6 +479,8 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
                 showPanel={false}
                 showWebToggle={false}
                 showTelegramShare={false}
+                question={activeQuestion}
+                onAnswerQuestion={(question, answer) => { void answerOfficeQuestion(question.id, answer).then(() => load(true)).catch(err => setError(err instanceof Error ? err.message : String(err))); }}
                 onTurnComplete={() => onSessionsChanged?.()}
               />
             )}
