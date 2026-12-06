@@ -78,13 +78,13 @@ export class OfficeWorker {
   }
 
   private async ensurePmSession(projectId?: string): Promise<string> {
-    const existing = this.store.getPmSessionId(projectId);
+    const existing = this.store.getPmControlSessionId(projectId);
     if (existing) {
       try {
         await this.agentService.resumeSession(existing);
         return existing;
       } catch {
-        await this.store.clearPmSessionId(projectId);
+        await this.store.clearPmControlSessionId(projectId);
       }
     }
     const pm = this.store.getBot('pm');
@@ -97,8 +97,8 @@ export class OfficeWorker {
       pm.agentProfileId ?? OFFICE_PM_PROFILE_ID,
       { autoTitle: false, officePm: true, ...(projectId ? { officeProjectId: projectId } : {}) },
     );
-    await this.store.setPmSessionId(created.sessionId, projectId);
-    await this.agentService.renameSession(created.sessionId, projectId ? 'Project Manager · progetto' : 'Project Manager · Regia').catch(() => undefined);
+    await this.store.setPmControlSessionId(created.sessionId, projectId);
+    await this.agentService.renameSession(created.sessionId, projectId ? 'PM Control · progetto' : 'PM Control · Regia').catch(() => undefined);
     return created.sessionId;
   }
 
@@ -127,14 +127,14 @@ RISULTATO DEL TASK
 ${safe(task.output ?? task.error ?? '')}
 
 ISTRUZIONI DA PROJECT MANAGER
+- Sei in un turno interno di orchestrazione. Non scrivere messaggi all'utente e non produrre riepiloghi: usa i tool, aggiorna lo stato e termina.
 - Sei il PM dell'ufficio. Leggi il risultato e verifica il lavoro.
 - Se il task appena completato deve alimentare altre consegne, crea task figli con lo stesso requestId, dependsOn e inputRefs alla nota appena prodotta, poi avviali.
-- Se la richiesta ha task ancora in corso, non attendere con office_wait_task: rispondi e lascia che gli eventi successivi ti risveglino.
+- Se la richiesta ha task ancora in corso, non attendere con office_wait_task: termina il turno e lascia che gli eventi successivi ti risveglino.
 - Se tutti i task della richiesta sono completati, verifica il risultato e pubblica una sola Consegna nel progetto con office_publish_result, passando lo stesso requestId della richiesta.
 - La Consegna sostituisce la vecchia chat di risultato: non creare sessioni di risultato separate.
-- Se il task è in attesa di approvazione, chiedi all'utente di scegliere Approva, Rifiuta con motivazione oppure Chiudi.
+- Se il task è in attesa di approvazione, non inviare messaggi: la scheda Task mostra già la decisione all'utente.
 - Se il task è fallito, decidi se riprovare, creare una revisione o chiudere; non inventare un esito.
-- Aggiorna l'utente con un messaggio breve e con l'avanzamento milestone (es. 1/5, 3/5, 5/5).
 - Non creare task duplicati e non superare i limiti della richiesta.`;
   }
 

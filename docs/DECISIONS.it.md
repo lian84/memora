@@ -3253,3 +3253,50 @@ solo nella Regia anche quando si lavorava nella scheda Task.
   alla Regia.
 - Il transcript conserva comunque il system prompt nascosto per audit; la chat
   Office non lo mostra.
+
+---
+## ADR-091 — Brief condiviso e orchestrazione PM silenziosa
+**Data:** 2026-12-04
+**Stato:** accepted
+
+### Contesto
+
+I task specialistici paralleli ricevevano solo l’obiettivo, quindi ognuno
+inventava stile e impaginazione. I PDF prodotti da task diversi sembravano
+estranei anche quando appartenevano alla stessa richiesta.
+
+Il worker eventi usava inoltre la sessione PM visibile all’utente. Ogni
+completamento produceva un messaggio dell’assistente, riempiendo la chat PM di
+dettagli interni.
+
+### Decisione
+
+- Aggiungere `OfficeRequestBrief`: un contratto condiviso per `requestId` con
+  titolo, obiettivo, pubblico, formato, stile, layout, template e criteri.
+- Il PM lo salva con `office_save_request_brief` prima del fan-out. Ogni task con
+  lo stesso `requestId` riceve automaticamente lo stesso brief.
+- Includere il template condiviso negli input dei task, così i task paralleli
+  riusano lo stesso file. Il brief vieta esplicitamente varianti grafiche.
+- Mantenere i task di contenuto in parallelo. Se serve un template, è un breve
+  passo condiviso di preparazione; i contenuti restano paralleli.
+- Eseguire il worker eventi in una **sessione PM di controllo separata e
+  nascosta** per progetto (e una per la Regia). Ha lo stesso profilo e gli stessi
+  tool, ma non compare mai nella chat.
+- Marcare sessioni PM e di controllo con `officePm`; marcare i task con
+  `officeTaskId`. Entrambe vengono filtrate subito dalla sidebar del progetto.
+- Il prompt del worker è interno: nessun messaggio utente, nessun riepilogo di
+  milestone. Esegue tool, pubblica la Consegna finale o lascia la decisione
+  all’inbox delle approvazioni.
+- Il PM visibile risponde in modo sintetico: niente ID task, narrazione del
+  processo o stati intermedi, salvo richiesta esplicita.
+
+### Conseguenze
+
+- I task fratelli condividono stile e template restando paralleli.
+- La chat PM contiene richieste e risposte concise, non il log eventi.
+- La sessione di controllo è verificabile in Pi ma non visibile nell’Ufficio.
+- Un modello che ignora il brief può ancora produrre risultati incoerenti; i
+  criteri e il template condiviso sono il livello di enforcement.
+- `requests.json` e la mappa delle sessioni di controllo sopravvivono ai riavvii.
+- Un renderer PDF deterministico resta la garanzia futura più forte per un
+  output identico.

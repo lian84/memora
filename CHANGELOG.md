@@ -6,6 +6,12 @@ All notable changes to Memora are documented here.
 
 ### Added
 
+- Shared `OfficeRequestBrief` per request: the PM defines format, style, layout,
+  template and common acceptance criteria before fan-out; every task with the
+  same `requestId` receives the same brief and template.
+- Hidden PM control sessions: event-worker orchestration now runs in a separate
+  PM session, so task events no longer fill the user-facing PM chat. The visible
+  PM is instructed to answer concisely and not narrate internal steps.
 - Project PM scope instructions are injected into the transient system prompt
   instead of being prepended to every visible user message. Legacy visible
   prefixes are stripped from existing Office transcripts at display time.

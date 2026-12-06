@@ -201,6 +201,35 @@ export interface OfficeRequestSummary {
   failed: number;
 }
 
+/** Contratto condiviso di una richiesta: stile, formato e template per tutti i task. */
+export interface OfficeRequestBrief {
+  requestId: string;
+  projectId?: string;
+  title: string;
+  objective: string;
+  audience?: string;
+  format?: string;
+  style?: string;
+  layout?: string;
+  templatePath?: string;
+  acceptanceCriteria?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface OfficeRequestBriefInput {
+  requestId: string;
+  projectId?: string | null;
+  title: string;
+  objective: string;
+  audience?: string | null;
+  format?: string | null;
+  style?: string | null;
+  layout?: string | null;
+  templatePath?: string | null;
+  acceptanceCriteria?: string | null;
+}
+
 export interface OfficeDeliveryArtifact {
   name: string;
   /** Percorso relativo nella cartella del progetto. */
@@ -230,6 +259,8 @@ export interface OfficeSnapshot {
   pmSessionId?: string;
   /** Sessioni PM dedicate ai progetti, indicizzate per projectId. */
   pmProjectSessions: Record<string, string>;
+  /** Sessioni PM di orchestrazione, nascoste e separate dalla chat utente. */
+  pmControlSessions: Record<string, string>;
   directSessions: OfficeDirectSession[];
 }
 
@@ -245,6 +276,8 @@ export interface OfficeHost {
   listProjects(): Promise<OfficeProjectSummary[]>;
   listTasks(limit?: number): Promise<OfficeTask[]>;
   getTask(id: string): Promise<OfficeTask | undefined>;
+  getRequestBrief(requestId: string): Promise<OfficeRequestBrief | undefined>;
+  saveRequestBrief(input: OfficeRequestBriefInput): Promise<OfficeRequestBrief>;
   createTask(input: OfficeTaskInput): Promise<OfficeTask>;
   startTask(id: string): Promise<OfficeTask>;
   waitTask(id: string, timeoutMs?: number): Promise<OfficeTask>;

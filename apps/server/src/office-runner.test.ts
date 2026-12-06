@@ -87,6 +87,35 @@ describe('OfficeRunner', () => {
     expect(agent.setSessionWebEnabled).toHaveBeenCalledWith('sess_office', true);
   });
 
+  it('injects the shared request brief into every task prompt', async () => {
+    const { store } = await fixture();
+    const agent = fakeAgent();
+    const runner = new OfficeRunner({ store, agentService: agent });
+    await store.saveRequestBrief({
+      requestId: 'req-1',
+      title: 'Due PDF coerenti',
+      objective: 'Due canzoni',
+      format: 'PDF A4',
+      style: 'Font Inter, blu #1e3a8a',
+      layout: 'Copertina e footer comuni',
+      templatePath: 'files/templates/canzoni.html',
+      acceptanceCriteria: 'Stesso template',
+    });
+    const task = await store.createTask({ botId: 'scout', requestId: 'req-1', objective: 'Cerca fonti' });
+    await runner.start(task.id);
+    await waitForTask(store, task.id);
+    expect(agent.sendMessage).toHaveBeenCalledWith(
+      'sess_office',
+      expect.stringContaining('BRIEF CONDIVISO DELLA RICHIESTA'),
+      expect.any(Function),
+    );
+    expect(agent.sendMessage).toHaveBeenCalledWith(
+      'sess_office',
+      expect.stringContaining('Template: files/templates/canzoni.html'),
+      expect.any(Function),
+    );
+  });
+
   it('moves a successful task to waiting_approval when the bot requires approval', async () => {
     const { store } = await fixture();
     const agent = fakeAgent();

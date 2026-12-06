@@ -216,6 +216,7 @@ export default function App() {
           ...snapshot.tasks.flatMap(task => task.sessionId ? [task.sessionId] : []),
           ...(snapshot.pmSessionId ? [snapshot.pmSessionId] : []),
           ...Object.values(snapshot.pmProjectSessions ?? {}),
+          ...Object.values(snapshot.pmControlSessions ?? {}),
           ...(snapshot.directSessions ?? []).map(session => session.sessionId),
         ]));
       } catch {

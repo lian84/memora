@@ -17,6 +17,8 @@ import {
   REASONING_LEVELS,
   type OfficeBot,
   type OfficeBotPatch,
+  type OfficeRequestBrief,
+  type OfficeRequestBriefInput,
   type OfficeSnapshot,
   type OfficeTask,
   type OfficeTaskInput,
@@ -28,6 +30,11 @@ import {
 interface BotsFile {
   version: 1;
   bots: OfficeBot[];
+}
+
+interface RequestsFile {
+  version: 1;
+  requests: OfficeRequestBrief[];
 }
 
 export class OfficeStoreError extends Error {
@@ -83,6 +90,38 @@ function integer(value: unknown, field: string, min: number, max: number): numbe
     throw new OfficeStoreError('invalid_office_bot', `${field} non valido`);
   }
   return value;
+}
+
+function safeTemplatePath(value: unknown): string {
+  if (typeof value !== 'string') throw new OfficeStoreError('invalid_office_request', 'Template non valido');
+  const normalized = value.replaceAll('\\', '/').trim();
+  if (!normalized || normalized.length > 500 || normalized.startsWith('/') || normalized.split('/').some(segment => segment === '' || segment === '.' || segment === '..')) {
+    throw new OfficeStoreError('invalid_office_request', 'Template non valido');
+  }
+  return normalized;
+}
+
+function normalizeRequestBrief(value: unknown): OfficeRequestBrief {
+  if (!isRecord(value)) throw new OfficeStoreError('invalid_office_request', 'Brief non valido');
+  const requestId = optionalId(value.requestId, 'Richiesta');
+  if (!requestId) throw new OfficeStoreError('invalid_office_request', 'requestId obbligatorio');
+  const projectId = optionalId(value.projectId, 'Progetto');
+  const title = text(value.title, 'Titolo', 160);
+  const objective = text(value.objective, 'Obiettivo', OFFICE_LIMITS.objectiveMax);
+  return {
+    requestId,
+    ...(projectId ? { projectId } : {}),
+    title,
+    objective,
+    ...(optionalText(value.audience, 'Pubblico', 500) ? { audience: optionalText(value.audience, 'Pubblico', 500) } : {}),
+    ...(optionalText(value.format, 'Formato', 500) ? { format: optionalText(value.format, 'Formato', 500) } : {}),
+    ...(optionalText(value.style, 'Stile', 2_000) ? { style: optionalText(value.style, 'Stile', 2_000) } : {}),
+    ...(optionalText(value.layout, 'Layout', 2_000) ? { layout: optionalText(value.layout, 'Layout', 2_000) } : {}),
+    ...(value.templatePath ? { templatePath: safeTemplatePath(value.templatePath) } : {}),
+    ...(optionalText(value.acceptanceCriteria, 'Criteri di accettazione', OFFICE_LIMITS.acceptanceCriteriaMax) ? { acceptanceCriteria: optionalText(value.acceptanceCriteria, 'Criteri di accettazione', OFFICE_LIMITS.acceptanceCriteriaMax) } : {}),
+    createdAt: typeof value.createdAt === 'number' ? value.createdAt : Date.now(),
+    updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : Date.now(),
+  };
 }
 
 function normalizeLimit(
@@ -362,12 +401,16 @@ export class OfficeStore {
   readonly botsPath: string;
   readonly tasksDir: string;
   readonly statePath: string;
+  readonly requestsPath: string;
   private readonly warn: (message: string) => void;
   private readonly now: () => number;
   private bots: OfficeBot[] = [];
   private tasks: OfficeTask[] = [];
   private pmSessionId: string | undefined;
   private pmProjectSessions = new Map<string, string>();
+  private pmControlSessionId: string | undefined;
+  private pmControlProjectSessions = new Map<string, string>();
+  private requests: OfficeRequestBrief[] = [];
   private directSessions: OfficeDirectSession[] = [];
 
   constructor(options: OfficeStoreOptions) {
@@ -375,6 +418,7 @@ export class OfficeStore {
     this.botsPath = path.join(this.rootDir, 'bots.json');
     this.tasksDir = path.join(this.rootDir, 'tasks');
     this.statePath = path.join(this.rootDir, 'state.json');
+    this.requestsPath = path.join(this.rootDir, 'requests.json');
     this.warn = options.warn ?? (() => undefined);
     this.now = options.now ?? Date.now;
   }
@@ -384,6 +428,7 @@ export class OfficeStore {
     await fs.mkdir(this.tasksDir, { recursive: true, mode: 0o700 });
     this.bots = await this.loadBots();
     this.tasks = await this.loadTasks();
+    await this.loadRequests();
     await this.loadState();
   }
 
@@ -469,6 +514,78 @@ export class OfficeStore {
     );
   }
 
+  private async loadRequests(): Promise<void> {
+    try {
+      const raw = JSON.parse(await fs.readFile(this.requestsPath, 'utf8')) as unknown;
+      if (!isRecord(raw) || raw.version !== 1 || !Array.isArray(raw.requests)) return;
+      this.requests = raw.requests.flatMap(value => {
+        try {
+          return [normalizeRequestBrief(value)];
+        } catch {
+          this.warn('office request brief ignored: invalid entry');
+          return [];
+        }
+      }).slice(-500);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') this.warn('office requests file ignored: invalid or unreadable format');
+    }
+    await fs.mkdir(this.rootDir, { recursive: true, mode: 0o700 });
+    await this.persistRequests();
+  }
+
+  private async persistRequests(): Promise<void> {
+    await writeAtomic(this.requestsPath, `${JSON.stringify({ version: 1, requests: this.requests } satisfies RequestsFile, null, 2)}\n`);
+  }
+
+  getRequestBrief(requestId: string): OfficeRequestBrief | undefined {
+    const request = this.requests.find(item => item.requestId === requestId);
+    return request ? structuredClone(request) : undefined;
+  }
+
+  async saveRequestBrief(input: OfficeRequestBriefInput): Promise<OfficeRequestBrief> {
+    if (!isRecord(input)) throw new OfficeStoreError('invalid_office_request', 'Brief non valido');
+    const requestId = optionalId(input.requestId, 'Richiesta');
+    if (!requestId) throw new OfficeStoreError('invalid_office_request', 'requestId obbligatorio');
+    const projectId = input.projectId === undefined || input.projectId === null || input.projectId === ''
+      ? undefined
+      : optionalId(input.projectId, 'Progetto');
+    const title = text(input.title, 'Titolo', 160);
+    const objective = text(input.objective, 'Obiettivo', OFFICE_LIMITS.objectiveMax);
+    const audience = optionalText(input.audience, 'Pubblico', 500);
+    const format = optionalText(input.format, 'Formato', 500);
+    const style = optionalText(input.style, 'Stile', 2_000);
+    const layout = optionalText(input.layout, 'Layout', 2_000);
+    const acceptanceCriteria = optionalText(input.acceptanceCriteria, 'Criteri di accettazione', OFFICE_LIMITS.acceptanceCriteriaMax);
+    const templatePath = input.templatePath === undefined || input.templatePath === null || input.templatePath === ''
+      ? undefined
+      : safeTemplatePath(input.templatePath);
+    const existingIndex = this.requests.findIndex(item => item.requestId === requestId);
+    const existing = existingIndex >= 0 ? this.requests[existingIndex] : undefined;
+    if (existing?.projectId && projectId && existing.projectId !== projectId) {
+      throw new OfficeStoreError('office_request_project_mismatch', 'La richiesta appartiene a un altro progetto', 409);
+    }
+    const now = this.now();
+    const brief: OfficeRequestBrief = {
+      requestId,
+      ...(projectId ?? existing?.projectId ? { projectId: projectId ?? existing?.projectId } : {}),
+      title,
+      objective,
+      ...(audience ? { audience } : {}),
+      ...(format ? { format } : {}),
+      ...(style ? { style } : {}),
+      ...(layout ? { layout } : {}),
+      ...(templatePath ? { templatePath } : {}),
+      ...(acceptanceCriteria ? { acceptanceCriteria } : {}),
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    };
+    if (existingIndex >= 0) this.requests[existingIndex] = brief;
+    else this.requests.push(brief);
+    this.requests = this.requests.slice(-500);
+    await this.persistRequests();
+    return structuredClone(brief);
+  }
+
   private async loadState(): Promise<void> {
     try {
       const raw = JSON.parse(await fs.readFile(this.statePath, 'utf8')) as unknown;
@@ -479,6 +596,14 @@ export class OfficeStore {
         for (const [projectId, sessionId] of Object.entries(raw.pmProjectSessions)) {
           if (/^[a-z0-9][a-z0-9-]{0,63}$/.test(projectId) && typeof sessionId === 'string' && sessionId.trim()) {
             this.pmProjectSessions.set(projectId, sessionId.trim());
+          }
+        }
+      }
+      if (isRecord(raw) && typeof raw.pmControlSessionId === 'string' && raw.pmControlSessionId) this.pmControlSessionId = raw.pmControlSessionId;
+      if (isRecord(raw) && isRecord(raw.pmControlSessions)) {
+        for (const [projectId, sessionId] of Object.entries(raw.pmControlSessions)) {
+          if (/^[a-z0-9][a-z0-9-]{0,63}$/.test(projectId) && typeof sessionId === 'string' && sessionId.trim()) {
+            this.pmControlProjectSessions.set(projectId, sessionId.trim());
           }
         }
       }
@@ -521,6 +646,35 @@ export class OfficeStore {
     await this.persistState();
   }
 
+  getPmControlSessionId(projectId?: string): string | undefined {
+    if (!projectId) return this.pmControlSessionId;
+    return this.pmControlProjectSessions.get(projectId);
+  }
+
+  listPmControlSessions(): Record<string, string> {
+    const sessions = Object.fromEntries(this.pmControlProjectSessions);
+    if (this.pmControlSessionId) sessions.global = this.pmControlSessionId;
+    return sessions;
+  }
+
+  async setPmControlSessionId(sessionId: string, projectId?: string): Promise<void> {
+    if (typeof sessionId !== 'string' || !sessionId.trim() || sessionId.length > 200) throw new OfficeStoreError('invalid_office_state', 'Sessione PM control non valida');
+    const value = sessionId.trim();
+    if (projectId) {
+      if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(projectId)) throw new OfficeStoreError('invalid_office_state', 'Progetto PM control non valido');
+      this.pmControlProjectSessions.set(projectId, value);
+    } else {
+      this.pmControlSessionId = value;
+    }
+    await this.persistState();
+  }
+
+  async clearPmControlSessionId(projectId?: string): Promise<void> {
+    if (projectId) this.pmControlProjectSessions.delete(projectId);
+    else this.pmControlSessionId = undefined;
+    await this.persistState();
+  }
+
   listDirectSessions(botId?: string): OfficeDirectSession[] {
     return this.directSessions.filter(session => !botId || session.botId === botId).map(session => structuredClone(session));
   }
@@ -536,7 +690,7 @@ export class OfficeStore {
   }
 
   private async persistState(): Promise<void> {
-    await writeAtomic(this.statePath, `${JSON.stringify({ version: 1, ...(this.pmSessionId ? { pmSessionId: this.pmSessionId } : {}), pmProjectSessions: Object.fromEntries(this.pmProjectSessions), directSessions: this.directSessions }, null, 2)}\n`);
+    await writeAtomic(this.statePath, `${JSON.stringify({ version: 1, ...(this.pmSessionId ? { pmSessionId: this.pmSessionId } : {}), pmProjectSessions: Object.fromEntries(this.pmProjectSessions), ...(this.pmControlSessionId ? { pmControlSessionId: this.pmControlSessionId } : {}), pmControlSessions: Object.fromEntries(this.pmControlProjectSessions), directSessions: this.directSessions }, null, 2)}\n`);
   }
 
   listBots(): OfficeBot[] {
@@ -836,6 +990,7 @@ export class OfficeStore {
       requests: [...requests.values()],
       ...(this.pmSessionId ? { pmSessionId: this.pmSessionId } : {}),
       pmProjectSessions: this.listPmProjectSessions(),
+      pmControlSessions: this.listPmControlSessions(),
       directSessions: this.listDirectSessions(),
       summary: {
         totalBots: this.bots.length,

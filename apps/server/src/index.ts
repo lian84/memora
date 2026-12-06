@@ -301,6 +301,15 @@ agentService.setOfficeHost({
   listProjects: async () => (await projectStore.list()).map(project => ({ id: project.id, name: project.name, status: project.status })),
   listTasks: async (limit = 20) => officeStore.listTasks().slice(0, Math.max(1, Math.min(50, limit))),
   getTask: async id => officeStore.getTask(id),
+  getRequestBrief: async requestId => officeStore.getRequestBrief(requestId),
+  saveRequestBrief: async input => {
+    if (input.projectId) {
+      const project = await projectStore.get(input.projectId);
+      if (!project) throw new OfficeStoreError('project_not_found', 'Progetto non trovato', 404);
+      if (project.status === 'archived') throw new OfficeStoreError('project_archived', 'Progetto archiviato', 409);
+    }
+    return officeStore.saveRequestBrief(input);
+  },
   createTask: async input => {
     if (input.projectId) {
       const project = await projectStore.get(input.projectId);

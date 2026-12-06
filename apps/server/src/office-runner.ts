@@ -1,5 +1,5 @@
 import type { AgentService } from '@memora/agent';
-import type { OfficeBot, OfficeTask, OfficeTaskArtifact } from '@memora/shared';
+import type { OfficeBot, OfficeRequestBrief, OfficeTask, OfficeTaskArtifact } from '@memora/shared';
 import { importProjectArtifact, readProjectFile, saveProjectNote } from './project-files.js';
 import type { OfficeStore } from './office-store.js';
 
@@ -41,10 +41,12 @@ REGOLE DI LAVORO
 - Chiudi con un riepilogo breve, le fonti o i file prodotti e gli eventuali limiti.`;
 }
 
-async function taskPrompt(dataDir: string, task: OfficeTask): Promise<string> {
+async function taskPrompt(dataDir: string, task: OfficeTask, brief?: OfficeRequestBrief): Promise<string> {
   const inputs: string[] = [];
   if (task.projectId) {
-    for (const ref of task.inputRefs ?? []) {
+    const refs = [...(task.inputRefs ?? [])];
+    if (brief?.templatePath && !refs.includes(brief.templatePath)) refs.push(brief.templatePath);
+    for (const ref of refs) {
       try {
         const file = await readProjectFile(dataDir, task.projectId, ref);
         inputs.push(`--- ${ref} ---\n${file.buffer.toString('utf8').slice(0, 30_000)}`);
@@ -54,8 +56,9 @@ async function taskPrompt(dataDir: string, task: OfficeTask): Promise<string> {
     }
   }
   const checklist = (task.subtasks ?? []).map(item => `- ${item.id}: ${item.title} [${item.status}]`).join('\n');
+  const sharedBrief = brief ? `\n\nBRIEF CONDIVISO DELLA RICHIESTA\nTitolo: ${brief.title}\nObiettivo: ${brief.objective}${brief.audience ? `\nPubblico: ${brief.audience}` : ''}${brief.format ? `\nFormato: ${brief.format}` : ''}${brief.style ? `\nStile: ${brief.style}` : ''}${brief.layout ? `\nLayout: ${brief.layout}` : ''}${brief.templatePath ? `\nTemplate: ${brief.templatePath}` : ''}${brief.acceptanceCriteria ? `\nCriteri comuni: ${brief.acceptanceCriteria}` : ''}\nREGOLA: tutti i task di questa richiesta devono rispettare lo stesso brief, lo stesso template e lo stesso stile. Non creare varianti grafiche autonome.` : '';
   return `TASK ASSEGNATO
-Obiettivo: ${task.objective}${task.acceptanceCriteria ? `\nCriteri di accettazione:\n${task.acceptanceCriteria}` : ''}${task.revisionFeedback ? `\nFeedback della revisione precedente:\n${task.revisionFeedback}` : ''}${checklist ? `\n\nCHECKLIST OPERATIVA\n${checklist}\nAggiorna le voci con office_update_subtask.` : ''}${inputs.length > 0 ? `\n\nINPUT DI HANDOFF\n${inputs.join('\n\n')}` : ''}`;
+Obiettivo: ${task.objective}${task.acceptanceCriteria ? `\nCriteri di accettazione:\n${task.acceptanceCriteria}` : ''}${task.revisionFeedback ? `\nFeedback della revisione precedente:\n${task.revisionFeedback}` : ''}${checklist ? `\n\nCHECKLIST OPERATIVA\n${checklist}\nAggiorna le voci con office_update_subtask.` : ''}${sharedBrief}${inputs.length > 0 ? `\n\nINPUT DI HANDOFF\n${inputs.join('\n\n')}` : ''}`;
 }
 
 /** Esecuzione headless di un task dell'ufficio tramite l'AgentService Pi esistente. */
@@ -148,8 +151,9 @@ export class OfficeRunner {
       });
       let outcome: 'completed' | 'timeout';
       try {
+        const brief = task.requestId ? this.store.getRequestBrief(task.requestId) : undefined;
         const sending = this.agentService
-          .sendMessage(sessionId, await taskPrompt(this.agentService.dataDir, task), () => undefined)
+          .sendMessage(sessionId, await taskPrompt(this.agentService.dataDir, task, brief), () => undefined)
           .then(() => 'completed' as const)
           .catch((error: unknown) => {
             if (timedOut) return 'timeout' as const;

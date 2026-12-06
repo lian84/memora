@@ -18,6 +18,8 @@ async function fixture() {
   await store.load();
   await store.setPmSessionId('pm-session');
   await store.setPmSessionId('pm-alpha', 'alpha');
+  await store.setPmControlSessionId('pm-control');
+  await store.setPmControlSessionId('pm-control-alpha', 'alpha');
   const events = new OfficeEventStore(root);
   await events.load();
   return { store, events };
@@ -39,7 +41,7 @@ describe('OfficeWorker', () => {
     worker.start();
     try {
       await vi.waitFor(() => expect(turns.start).toHaveBeenCalled());
-      expect(turns.start).toHaveBeenCalledWith('pm-alpha', expect.stringContaining('Evento Office'));
+      expect(turns.start).toHaveBeenCalledWith('pm-control-alpha', expect.stringContaining('Evento Office'));
       await vi.waitFor(() => expect(events.countPending()).toBe(0));
     } finally { worker.stop(); }
   });

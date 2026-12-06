@@ -3353,3 +3353,51 @@ the user was working in the Task tab.
   the Regia.
 - The transcript still contains the hidden system prompt for audit; only its
   rendering in the Office chat is excluded.
+
+---
+## ADR-091 — Shared request brief and silent PM orchestration
+**Date:** 2026-12-04
+**Status:** accepted
+
+### Context
+
+Parallel specialist tasks were receiving only the objective, so each one invented
+its own document style and layout. PDFs produced by different tasks looked
+unrelated even when they belonged to the same request.
+
+The event worker also used the user-facing PM session. Every task completion
+produced a visible assistant message, filling the PM chat with internal
+orchestration details.
+
+### Decision
+
+- Add `OfficeRequestBrief`: one shared contract per `requestId` with title,
+  objective, audience, format, style, layout, template path and acceptance
+  criteria.
+- Let the PM save it with `office_save_request_brief` before fan-out. Every task
+  with that `requestId` receives the same brief automatically.
+- Include the shared template in the task inputs so parallel tasks can reuse the
+  exact same file. The brief explicitly forbids per-task graphic variants.
+- Keep content tasks parallel. If a template must be produced, it is a short
+  shared preparation step; the content tasks can then run in parallel.
+- Run the event worker in a **separate hidden PM control session** per project
+  (and one for the Regia). This session has the same PM profile and tools but is
+  never shown in the chat UI.
+- Mark control and user PM sessions with `officePm`; mark task sessions with
+  `officeTaskId`. Both are filtered from the project sidebar immediately.
+- The worker prompt is internal: no user messages, no milestone summaries. It
+  only executes tools, publishes the final Consegna, or leaves a decision to the
+  Task approval inbox.
+- The user-facing PM must answer concisely: no task IDs, process narration or
+  intermediate status unless the user asks.
+
+### Consequences
+
+- Sibling tasks share style and template while remaining parallel.
+- The PM chat contains user requests and concise PM answers, not the event log.
+- The control session is auditable in Pi but not visible in the Office.
+- A model that ignores the brief can still produce inconsistent output; the
+  acceptance criteria and shared template are the enforcement layer.
+- `requests.json` and the control-session map survive restarts.
+- A deterministic PDF renderer remains the strongest future guarantee for
+  pixel-identical output.

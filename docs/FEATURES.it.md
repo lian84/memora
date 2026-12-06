@@ -208,6 +208,8 @@ Ultimo aggiornamento: 2026-12-03.
 - [x] Card specialista con stato libero/occupato/approvazione, storico task, impostazioni e chat diretta confinata nell’Ufficio.
 - [x] Sessioni task, chat dirette e sessioni PM filtrate dalla sidebar chat normale; le nuove sessioni task hanno `officeTaskId` per il nascondimento immediato.
 - [x] Scope del PM di progetto iniettato come system prompt transitorio, mai come prefisso visibile del messaggio utente.
+- [x] Brief condiviso con formato/stile/layout/template, iniettato in tutti i task della richiesta.
+- [x] Sessione PM di controllo nascosta per l’orchestrazione eventi; i turni del worker non compaiono nella chat PM.
 - [x] Inbox delle approvazioni in Regia e Task con badge numerico.
 - [x] Layout dedicato della chat task, senza pannello laterale e con header compatto obiettivo/checklist.
 - [ ] Ciclo deterministico di accettazione/revisione con limiti di retry applicati.

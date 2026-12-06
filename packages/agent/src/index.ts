@@ -2376,6 +2376,42 @@ export class AgentService {
               },
             });
             if (typeof pi.registerTool === 'function') pi.registerTool({
+              name: 'office_save_request_brief',
+              label: 'Definisci brief richiesta',
+              description: 'Crea o aggiorna il brief condiviso di una richiesta: obiettivo, pubblico, formato, stile, layout, template e criteri. Tutti i task con lo stesso requestId lo ricevono.',
+              promptSnippet: 'Definisci il contratto condiviso prima di creare task paralleli.',
+              promptGuidelines: ['Usa office_save_request_brief prima di creare task per una richiesta con più consegne.', 'Specifica formato, stile, layout e template in modo concreto e verificabile.', 'Tutti i task della richiesta devono usare lo stesso brief e lo stesso template.'],
+              parameters: Type.Object({
+                requestId: Type.String({ description: 'ID della richiesta, per esempio req_...' }),
+                title: Type.String({ description: 'Titolo breve della richiesta' }),
+                objective: Type.String({ description: 'Obiettivo e risultato atteso' }),
+                projectId: Type.Optional(Type.String({ description: 'ID del progetto; per un PM di progetto è implicito' })),
+                audience: Type.Optional(Type.String({ description: 'Pubblico destinatario' })),
+                format: Type.Optional(Type.String({ description: 'Formato delle consegne, per esempio PDF A4' })),
+                style: Type.Optional(Type.String({ description: 'Tono, font, colori e stile grafico' })),
+                layout: Type.Optional(Type.String({ description: 'Copertina, margini, intestazione, piè di pagina e impaginazione' })),
+                templatePath: Type.Optional(Type.String({ description: 'Percorso del template condiviso nel progetto, se esiste' })),
+                acceptanceCriteria: Type.Optional(Type.String({ description: 'Criteri di accettazione comuni' })),
+              }),
+              execute: async (_toolCallId, params) => {
+                const projectId = pmProjectId ?? params.projectId;
+                if (pmProjectId && params.projectId && params.projectId !== pmProjectId) throw new Error('office_project_scope');
+                const brief = await requireHost().saveRequestBrief({
+                  requestId: params.requestId,
+                  ...(projectId ? { projectId } : {}),
+                  title: params.title,
+                  objective: params.objective,
+                  ...(params.audience ? { audience: params.audience } : {}),
+                  ...(params.format ? { format: params.format } : {}),
+                  ...(params.style ? { style: params.style } : {}),
+                  ...(params.layout ? { layout: params.layout } : {}),
+                  ...(params.templatePath ? { templatePath: params.templatePath } : {}),
+                  ...(params.acceptanceCriteria ? { acceptanceCriteria: params.acceptanceCriteria } : {}),
+                });
+                return officeResult(brief);
+              },
+            });
+            if (typeof pi.registerTool === 'function') pi.registerTool({
               name: 'office_list_tasks',
               label: 'Elenca task ufficio',
               description: 'Elenca i task recenti dell’ufficio, con stato, bot assegnato e ultimo output disponibile.',

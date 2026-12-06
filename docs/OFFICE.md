@@ -27,8 +27,13 @@ Implemented:
   sessions live only in the Office, never in the project sidebar;
 - a project PM has a fixed `projectId`: it cannot create, read or publish tasks
   for another project; the global Regia can inspect the portfolio;
-- PM tools to list bots/projects/tasks, create and start specialist tasks, wait
-  for results and publish one structured **Consegna** per request;
+- PM tools to list bots/projects/tasks, define a shared request brief, create
+  and start specialist tasks, wait for results and publish one structured
+  **Consegna** per request;
+- one `OfficeRequestBrief` per request with style, layout, template and common
+  acceptance criteria; every task with the same `requestId` receives it;
+- a separate hidden PM control session for event orchestration, so worker turns
+  never appear in the user PM chat;
 - no session context/MCP panel and no web toggle in the Regia; project properties
   are read-only in the left rail and edited from project settings;
 - Kanban from left to right with animated status movement;
@@ -82,6 +87,7 @@ $MEMORA_DATA_DIR/office/
 ├── state.json
 ├── events.json
 ├── deliveries.json
+├── requests.json
 └── tasks/
     └── task_<uuid>.json
 ```
@@ -94,9 +100,10 @@ projects/<project-id>/
 └── files/notes/<requestId>/<taskId>-<bot>.md
 ```
 
-`bots.json`, `deliveries.json` and task files are mode `0600`. The store is
-file-based; SQLite is not the source of truth for the office. `state.json` maps
-the global PM session and each project's PM session.
+`bots.json`, `deliveries.json`, `requests.json` and task files are mode `0600`.
+The store is file-based; SQLite is not the source of truth for the office.
+`state.json` maps the visible PM, the hidden control session and each project's
+threads.
 
 A bot is a runtime identity, not a replacement for an agent profile. The
 optional `agentProfileId` adds persona and skills; the mission supplies the
@@ -157,8 +164,8 @@ The prompt includes the bot mission, objective and acceptance criteria. The
 runner never invokes shell or coding tools; specialist sessions use the same
 isolated assistant policy as normal Memora sessions.
 
-The PM session uses the seeded `project-manager` profile and receives eight
-Office tools, including project listing and delivery publishing. The global
+The PM session uses the seeded `project-manager` profile and receives the Office
+tools, including project listing, shared request brief and delivery publishing. The global
 Regia session is unscoped and handles the portfolio. Each project gets its own
 PM session with a fixed `projectId`; its tools reject tasks and deliveries from
 other projects. It can create and start tasks, wait for a bounded time, read
@@ -166,6 +173,8 @@ results and publish one **Consegna** per request through
 `office_publish_result`. The delivery replaces the old result chat and stores
 the report, artifacts, task IDs and handoff-note paths in `deliveries.json`.
 The PM does not gain the specialist chat or the ability to change configuration.
+The event worker uses a separate control session with the same profile; its
+turns are hidden from the chat.
 
 ## Security and limits
 

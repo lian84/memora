@@ -28,8 +28,13 @@ Implementato:
   di progetto vivono solo nell’Ufficio, mai nella sidebar del progetto;
 - un PM di progetto ha un `projectId` fissato: non può creare, leggere o
   pubblicare task di altri progetti; la Regia globale vede il portfolio;
-- tool PM per elencare bot/progetti/task, creare e avviare task, attendere i
-  risultati e pubblicare una **Consegna** strutturata per richiesta;
+- tool PM per elencare bot/progetti/task, definire un brief condiviso, creare e
+  avviare task, attendere i risultati e pubblicare una **Consegna** strutturata
+  per richiesta;
+- un `OfficeRequestBrief` per richiesta con stile, layout, template e criteri
+  comuni; ogni task con lo stesso `requestId` lo riceve;
+- una sessione PM di controllo separata e nascosta per l’orchestrazione eventi,
+  così i turni del worker non compaiono nella chat PM utente;
 - nessun pannello contesto/MCP e nessun toggle web nella Regia; le proprietà del
   progetto sono in sola lettura nella barra sinistra e si modificano dalle
   impostazioni progetto;
@@ -85,6 +90,7 @@ $MEMORA_DATA_DIR/office/
 ├── state.json
 ├── events.json
 ├── deliveries.json
+├── requests.json
 └── tasks/
     └── task_<uuid>.json
 ```
@@ -97,9 +103,10 @@ projects/<project-id>/
 └── files/notes/<requestId>/<taskId>-<bot>.md
 ```
 
-`bots.json`, `deliveries.json` e i file dei task hanno permessi `0600`. Lo store
-è file-based; SQLite non è la fonte autorevole dell’ufficio. `state.json` mappa
-la sessione PM globale e la sessione PM di ogni progetto.
+`bots.json`, `deliveries.json`, `requests.json` e i file dei task hanno permessi
+`0600`. Lo store è file-based; SQLite non è la fonte autorevole dell’ufficio.
+`state.json` mappa la sessione PM visibile, quella di controllo nascosta e i
+thread di ogni progetto.
 
 Un bot è un’identità runtime, non un sostituto del profilo agente. L’eventuale
 `agentProfileId` aggiunge persona e competenze; la missione fornisce il ruolo
@@ -161,8 +168,8 @@ Il prompt include missione, obiettivo e criteri di accettazione. Il runner non
 invoca shell o tool di coding; le sessioni specialistiche usano la stessa policy
 isolata delle normali sessioni Memora.
 
-La sessione PM usa il profilo seed `project-manager` e riceve otto tool Office,
-inclusi lista progetti e pubblicazione consegne. La sessione della Regia globale
+La sessione PM usa il profilo seed `project-manager` e riceve i tool Office,
+inclusi lista progetti, brief condiviso e pubblicazione consegne. La sessione della Regia globale
 non è vincolata a un progetto e gestisce il portfolio. Ogni progetto ha una
 sessione PM dedicata con `projectId` fissato; i tool rifiutano task e consegne di
 altri progetti. Può creare e avviare task, attendere un tempo limitato, leggere i
@@ -170,7 +177,8 @@ risultati e pubblicare una **Consegna** per richiesta con
 `office_publish_result`. La consegna sostituisce la vecchia chat di risultato e
 salva relazione, artefatti, ID dei task e percorsi delle note in
 `deliveries.json`. Il PM non ottiene la chat degli specialisti né la possibilità
-di cambiare la configurazione.
+di cambiare la configurazione. Il worker eventi usa una sessione di controllo
+separata con lo stesso profilo; i suoi turni sono nascosti dalla chat.
 
 ## Sicurezza e limiti
 

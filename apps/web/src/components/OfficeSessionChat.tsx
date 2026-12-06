@@ -29,6 +29,24 @@ function stripLegacyOfficePrefix(content: string): string {
   return content;
 }
 
+function hideLegacyWorkerTurns<T extends { role: 'user' | 'assistant'; content: string }>(messages: T[]): T[] {
+  const visible: T[] = [];
+  let skipNextAssistant = false;
+  for (const message of messages) {
+    if (message.role === 'user' && message.content.startsWith('Evento Office:')) {
+      skipNextAssistant = true;
+      continue;
+    }
+    if (skipNextAssistant && message.role === 'assistant') {
+      skipNextAssistant = false;
+      continue;
+    }
+    skipNextAssistant = false;
+    visible.push(message);
+  }
+  return visible;
+}
+
 export function OfficeSessionChat({ sessionId, task = null, title, subtitle, projects = [], turnProjectId, composerContext, onClose, onTurnComplete, className, showPanel, showWebToggle, showTelegramShare }: OfficeSessionChatProps) {
   const { t } = useI18n();
   const [messages, setMessages] = useState<DisplayChatMessage[]>([]);
@@ -38,9 +56,10 @@ export function OfficeSessionChat({ sessionId, task = null, title, subtitle, pro
   const load = useCallback(async () => {
     if (!sessionId) { setMessages([]); setLoading(false); return; }
     try {
-      const next = (await getSessionMessages(sessionId))
+      const mapped = (await getSessionMessages(sessionId))
         .map((message, index) => ({ ...message, content: message.role === 'user' ? stripLegacyOfficePrefix(message.content) : message.content, id: `office-${message.timestamp}-${index}` }))
         .filter(message => !(message.role === 'user' && (message.content.includes('TASK ASSEGNATO') || message.content.includes('MISSIONE DEL BOT') || message.content.includes('REGOLE DI LAVORO'))));
+      const next = hideLegacyWorkerTurns(mapped);
       setMessages(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
       setError(null);
     } catch (err) {

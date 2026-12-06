@@ -48,6 +48,34 @@ describe('OfficeStore', () => {
     expect(reloaded.getBot('scout')).toMatchObject({ modelId: 'gpt-5-mini', status: 'paused' });
   });
 
+  it('persists a shared request brief and control sessions', async () => {
+    const { root, store } = await fixture();
+    const brief = await store.saveRequestBrief({
+      requestId: 'req-1',
+      projectId: 'alpha',
+      title: 'Due PDF',
+      objective: 'Due canzoni',
+      audience: 'Pubblico italiano',
+      format: 'PDF A4',
+      style: 'Stesso font e palette',
+      layout: 'Copertina, header, footer',
+      templatePath: 'files/templates/canzoni.html',
+      acceptanceCriteria: 'Stesso template per entrambi',
+    });
+    expect(brief.templatePath).toBe('files/templates/canzoni.html');
+    expect(store.getRequestBrief('req-1')).toMatchObject({ projectId: 'alpha', format: 'PDF A4' });
+    const updated = await store.saveRequestBrief({ requestId: 'req-1', title: 'Due PDF', objective: 'Due canzoni aggiornate', style: 'Nuovo stile' });
+    expect(updated.createdAt).toBe(brief.createdAt);
+    expect(updated.projectId).toBe('alpha');
+    await expect(store.saveRequestBrief({ requestId: 'req-1', projectId: 'beta', title: 'x', objective: 'x' })).rejects.toThrow('altro progetto');
+    const reloaded = new OfficeStore({ dataDir: root });
+    await reloaded.load();
+    expect(reloaded.getRequestBrief('req-1')).toMatchObject({ objective: 'Due canzoni aggiornate', style: 'Nuovo stile' });
+    await store.setPmControlSessionId('control-global');
+    await store.setPmControlSessionId('control-alpha', 'alpha');
+    expect(store.snapshot().pmControlSessions).toEqual({ global: 'control-global', alpha: 'control-alpha' });
+  });
+
   it('deletes queued and terminal tasks but protects active work', async () => {
     const { root, store } = await fixture();
     const queued = await store.createTask({ botId: 'scout', objective: 'Da rimuovere' });
