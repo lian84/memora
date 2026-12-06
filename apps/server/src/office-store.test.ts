@@ -61,9 +61,11 @@ describe('OfficeStore', () => {
       style: 'Stesso font e palette',
       layout: 'Copertina, header, footer',
       templatePath: 'files/templates/canzoni.html',
+      documentSpec: { fontFamily: 'Inter', headingColor: '#1e3a8a', pageMargins: { top: 60, left: 48 } },
       acceptanceCriteria: 'Stesso template per entrambi',
     });
     expect(brief.templatePath).toBe('files/templates/canzoni.html');
+    expect(brief.documentSpec).toMatchObject({ fontFamily: 'Inter', headingColor: '#1e3a8a', pageMargins: { top: 60, left: 48 } });
     expect(store.getRequestBrief('req-1')).toMatchObject({ projectId: 'alpha', format: 'PDF A4' });
     const updated = await store.saveRequestBrief({ requestId: 'req-1', title: 'Due PDF', objective: 'Due canzoni aggiornate', style: 'Nuovo stile' });
     expect(updated.createdAt).toBe(brief.createdAt);

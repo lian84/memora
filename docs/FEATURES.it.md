@@ -209,7 +209,8 @@ Ultimo aggiornamento: 2026-12-03.
 - [x] Sessioni task, chat dirette e sessioni PM filtrate dalla sidebar chat normale; le nuove sessioni task hanno `officeTaskId` per il nascondimento immediato.
 - [x] Scope del PM di progetto iniettato come system prompt transitorio, mai come prefisso visibile del messaggio utente.
 - [x] Brief condiviso con formato/stile/layout/template, iniettato in tutti i task della richiesta.
-- [x] Specialista impaginazione converte Markdown in PDF/DOCX/PPTX; un task può creare più artefatti con template condiviso.
+- [x] Specialista impaginazione converte Markdown in PDF/DOCX/PPTX; un task può creare più artefatti con template e tema condivisi.
+- [x] Tema strutturato `documentSpec` applicato automaticamente ai renderer PDF, DOCX e PPTX.
 - [x] Il PM controlla le preferenze nella memoria globale prima di chiedere chiarimenti.
 - [x] Sessione PM di controllo nascosta per l’orchestrazione eventi; i turni del worker non compaiono nella chat PM.
 - [x] Inbox delle approvazioni in Regia e Task con badge numerico.

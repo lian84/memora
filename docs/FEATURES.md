@@ -231,7 +231,8 @@ Last updated: 2026-12-03.
 - [x] Task, direct-chat and PM sessions filtered from the normal chat sidebar; new task sessions are marked with `officeTaskId` for immediate hiding.
 - [x] PM project scope injected as a transient system prompt, never as a visible user-message prefix.
 - [x] Shared request brief with format/style/layout/template, injected into all tasks of a request.
-- [x] Layout specialist converts Markdown to PDF/DOCX/PPTX; one task can create multiple artifacts with a shared template.
+- [x] Layout specialist converts Markdown to PDF/DOCX/PPTX; one task can create multiple artifacts with a shared template and structured theme.
+- [x] Structured `documentSpec` theme applied automatically to PDF, DOCX and PPTX renderers.
 - [x] PM checks global memory preferences before asking the user for clarification.
 - [x] Hidden PM control session for event orchestration; worker turns never appear in the PM chat.
 - [x] Approval inbox in Regia and Task with a count badge.

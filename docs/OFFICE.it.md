@@ -34,8 +34,9 @@ Implementato:
 - tool PM per elencare bot/progetti/task, definire un brief condiviso, creare e
   avviare task, attendere i risultati e pubblicare una **Consegna** strutturata
   per richiesta;
-- un `OfficeRequestBrief` per richiesta con stile, layout, template e criteri
-  comuni; ogni task con lo stesso `requestId` lo riceve;
+- un `OfficeRequestBrief` per richiesta con stile, layout, template, tema
+  documentale strutturato e criteri comuni; ogni task con lo stesso `requestId`
+  lo riceve;
 - una sessione PM di controllo separata e nascosta per l’orchestrazione eventi,
   così i turni del worker non compaiono nella chat PM utente;
 - nessun pannello contesto/MCP e nessun toggle web nella Regia; le proprietà del
@@ -67,8 +68,9 @@ Implementato:
 - note di handoff in `files/notes/<requestId>/` e deliverable finali promossi in
   `artifacts/<requestId>/` nel progetto;
 - il bot Impaginatore converte Markdown in PDF, DOCX o PPTX con il template
-  condiviso della richiesta; un task può creare più artefatti con
-  `layout_document`;
+  condiviso e il `documentSpec`; un task può creare più artefatti con
+  `layout_document`, e il renderer applica la stessa tipografia, gli stessi colori
+  e margini;
 - sezione **Consegne** del progetto con una consegna strutturata per ogni
   richiesta PM conclusa: relazione, artefatti, task e link alle note;
 - più artefatti differiti per turno vengono accodati invece di sovrascriversi;

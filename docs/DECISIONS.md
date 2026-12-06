@@ -3443,3 +3443,39 @@ memory.
   entry exists, the PM asks.
 - The layout tool still relies on the model following the brief; a deterministic
   document renderer remains the strongest future guarantee.
+
+---
+## ADR-093 — Unified document theme renderer
+**Date:** 2026-12-04
+**Status:** accepted
+
+### Context
+
+The layout brief described style in prose, but PDF, DOCX and PPTX each had their
+own default fonts, colors and margins. The same task could therefore produce
+visually different files even when using the same brief.
+
+### Decision
+
+- Add a structured `OfficeDocumentTheme` to each request brief: font families,
+  body size, heading/text/accent colors, page margins, header and footer.
+- Apply the theme in the existing renderers:
+  - PDF: PDFKit Markdown renderer and themed HTML-to-PDF CSS;
+  - DOCX: document default run font, size, color and page margins;
+  - PPTX: title/body/table/slide-number colors, fonts and preview CSS.
+- The `layout_document` tool reads the task's `requestId`, loads the shared brief
+  and applies its `documentSpec` automatically. The model does not need to repeat
+  the theme for every artifact.
+- Keep the existing template path and brief text as additional instructions; the
+  structured theme is the deterministic part.
+- Preserve backward compatibility: without a theme, renderers keep their
+  existing defaults.
+
+### Consequences
+
+- All artifacts of a request share the same base typography, colors and margins.
+- A single layout task can create several files with one theme and one template.
+- The renderer is deterministic for the theme, but text layout still depends on
+  each format's renderer; pixel-identical cross-format output is not claimed.
+- Brand fonts not installed on the server fall back to the closest built-in PDF
+  font, while DOCX/PPTX retain the requested family name.

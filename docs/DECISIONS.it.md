@@ -3346,3 +3346,41 @@ nella memoria globale.
 - Il tool di impaginazione dipende comunque dal fatto che il modello segua il
   brief; un renderer documentale deterministico resta la garanzia futura più
   forte.
+
+---
+## ADR-093 — Renderer unico con tema documentale
+**Data:** 2026-12-04
+**Stato:** accepted
+
+### Contesto
+
+Il brief di layout descriveva lo stile a parole, ma PDF, DOCX e PPTX avevano font,
+colori e margini predefiniti diversi. Lo stesso task poteva quindi produrre file
+visivamente diversi anche con lo stesso brief.
+
+### Decisione
+
+- Aggiungere un `OfficeDocumentTheme` strutturato al brief: famiglie font,
+  dimensione corpo, colori di titoli/testo/accento, margini, header e footer.
+- Applicare il tema nei renderer esistenti:
+  - PDF: renderer Markdown PDFKit e CSS del percorso HTML-to-PDF;
+  - DOCX: font, dimensione, colore e margini di pagina predefiniti;
+  - PPTX: colori e font di titoli, corpo, tabelle e numero slide, più CSS preview.
+- Il tool `layout_document` legge il `requestId` del task, carica il brief
+  condiviso e applica automaticamente il suo `documentSpec`. Il modello non deve
+  ripetere il tema per ogni artefatto.
+- Mantenere template path e testo del brief come istruzioni aggiuntive; il tema
+  strutturato è la parte deterministica.
+- Conservare la compatibilità: senza tema i renderer mantengono i default
+  esistenti.
+
+### Conseguenze
+
+- Tutti gli artefatti di una richiesta condividono tipografia, colori e margini di
+  base.
+- Un singolo task di impaginazione può creare più file con un tema e un template.
+- Il renderer è deterministico per il tema, ma il layout del testo dipende ancora
+  dal renderer del singolo formato; non si promette un output pixel-identico tra
+  formati diversi.
+- I font di brand non installati sul server ricadono sul font PDF integrato più
+  vicino, mentre DOCX/PPTX conservano il nome della famiglia richiesta.

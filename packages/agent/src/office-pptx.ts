@@ -1,3 +1,4 @@
+import type { OfficeDocumentTheme } from '@memora/shared';
 import { JSDOM } from 'jsdom';
 import PptxGenJS from 'pptxgenjs';
 
@@ -9,6 +10,7 @@ const MAX_TABLE_ROWS = 12;
 export interface PptxRenderInput {
   markdown: string;
   title?: string;
+  theme?: OfficeDocumentTheme;
 }
 
 export interface PptxRenderResult {
@@ -66,7 +68,7 @@ function collectSections(document: Document): Element[] {
     .slice(0, MAX_SLIDES);
 }
 
-function buildPreviewHtml(sections: string[], styles: string[]): string {
+function buildPreviewHtml(sections: string[], styles: string[], theme: OfficeDocumentTheme = {}): string {
   const safeStyles = styles.join('\n').replace(/<\/style/gi, '<\\/style');
   return `<!doctype html>
 <html>
@@ -75,11 +77,11 @@ function buildPreviewHtml(sections: string[], styles: string[]): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:24px;background:#e5e7eb;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{margin:0;padding:24px;background:#e5e7eb;color:${theme.textColor ?? '#111827'};font-family:${theme.fontFamily ?? '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif'}}
 .pi-deck{display:flex;flex-direction:column;align-items:center;gap:24px}
 .pi-deck .slide{width:1280px;height:720px;flex:0 0 auto;padding:64px;overflow:hidden;background:#fff;box-shadow:0 10px 30px rgba(15,23,42,.18);position:relative}
-.pi-deck .slide h1{margin:0 0 20px;font-size:48px;line-height:1.1}
-.pi-deck .slide h2{margin:0 0 18px;font-size:34px;line-height:1.2}
+.pi-deck .slide h1{margin:0 0 20px;font-size:48px;line-height:1.1;color:${theme.headingColor ?? '#111827'};font-family:${theme.headingFontFamily ?? theme.fontFamily ?? 'inherit'}}
+.pi-deck .slide h2{margin:0 0 18px;font-size:34px;line-height:1.2;color:${theme.headingColor ?? '#111827'};font-family:${theme.headingFontFamily ?? theme.fontFamily ?? 'inherit'}}
 .pi-deck .slide p,.pi-deck .slide li{font-size:22px;line-height:1.45}
 .pi-deck .slide ul{padding-left:28px}
 .pi-deck .slide table{border-collapse:collapse;width:100%;margin-top:12px}
@@ -145,11 +147,16 @@ function fallbackSlides(markdown: string): SlideContent[] {
   return slides.slice(0, MAX_SLIDES).length > 0 ? slides.slice(0, MAX_SLIDES) : [{ title: 'Presentazione', paragraphs: ['Contenuto non disponibile.'], bullets: [], table: [], images: [] }];
 }
 
-function addSlideContent(pptx: PptxGenJS, content: SlideContent, slideNumber: number): void {
+function addSlideContent(pptx: PptxGenJS, content: SlideContent, slideNumber: number, theme: OfficeDocumentTheme = {}): void {
+  const headingColor = (theme.headingColor ?? '#111827').replace('#', '');
+  const textColor = (theme.textColor ?? '#334155').replace('#', '');
+  const accentColor = (theme.accentColor ?? '#CBD5E1').replace('#', '');
+  const bodyFont = theme.fontFamily;
+  const headingFont = theme.headingFontFamily ?? theme.fontFamily;
   const slide = pptx.addSlide();
   slide.addText(content.title, {
     x: 0.7, y: 0.4, w: 11.9, h: 0.9,
-    fontSize: 30, bold: true, color: '111827', fit: 'shrink',
+    fontSize: 30, bold: true, color: headingColor, fontFace: headingFont, fit: 'shrink',
   });
   const hasTable = content.table.length > 0;
   const hasImages = content.images.length > 0;
@@ -157,7 +164,7 @@ function addSlideContent(pptx: PptxGenJS, content: SlideContent, slideNumber: nu
   if (body.length > 0) {
     slide.addText(body.slice(0, MAX_BULLETS).map((text, index) => ({
       text,
-      options: { bullet: content.bullets.length > 0, breakLine: index < Math.min(body.length, MAX_BULLETS) - 1, fontSize: 18, color: '334155' },
+      options: { bullet: content.bullets.length > 0, breakLine: index < Math.min(body.length, MAX_BULLETS) - 1, fontSize: 18, color: textColor, fontFace: bodyFont },
     })), {
       x: 0.8, y: 1.55, w: hasTable || hasImages ? 5.8 : 11.8, h: 4.8, valign: 'top', fit: 'shrink',
     });
@@ -165,21 +172,21 @@ function addSlideContent(pptx: PptxGenJS, content: SlideContent, slideNumber: nu
   if (hasTable) {
     slide.addTable(content.table.map((row, rowIndex) => row.map(cell => ({
       text: cell,
-      options: { fontSize: 12, bold: rowIndex === 0, color: '1F2937' },
+      options: { fontSize: 12, bold: rowIndex === 0, color: rowIndex === 0 ? headingColor : textColor },
     }))), {
       x: body.length > 0 ? 6.9 : 0.8,
       y: 1.55,
       w: body.length > 0 ? 5.6 : 11.8,
       h: 4.7,
-      fontFace: 'Arial',
-      border: { type: 'solid', pt: 1, color: 'CBD5E1' },
+      fontFace: bodyFont,
+      border: { type: 'solid', pt: 1, color: accentColor },
       valign: 'top',
     });
   }
   if (hasImages && !hasTable) {
     slide.addImage({ data: content.images[0]!, x: 7.3, y: 1.55, w: 5.2, h: 4.8, sizing: { type: 'contain', w: 5.2, h: 4.8 } });
   }
-  slide.addText(String(slideNumber), { x: 12.3, y: 7.05, w: 0.5, h: 0.25, fontSize: 10, color: '64748B', align: 'right' });
+  slide.addText(String(slideNumber), { x: 12.3, y: 7.05, w: 0.5, h: 0.25, fontSize: 10, color: theme.textColor?.replace('#', '') ?? '64748B', fontFace: bodyFont, align: 'right' });
 }
 
 /** Crea una preview HTML e un PPTX a partire dal deck HTML finale o da Markdown. */
@@ -209,12 +216,14 @@ export async function renderPptxFromMarkdown(input: PptxRenderInput): Promise<Pp
     });
   }
 
+  const theme = input.theme ?? {};
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_WIDE';
+  pptx.theme = { headFontFace: theme.headingFontFamily ?? theme.fontFamily, bodyFontFace: theme.fontFamily };
   pptx.author = 'Memora';
   pptx.title = input.title?.trim() || contents[0]?.title || 'Presentazione';
-  contents.forEach((content, index) => addSlideContent(pptx, content, index + 1));
+  contents.forEach((content, index) => addSlideContent(pptx, content, index + 1, theme));
   const output = await pptx.write({ outputType: 'nodebuffer' });
   const buffer = Buffer.isBuffer(output) ? output : Buffer.from(output as Uint8Array);
-  return { buffer, previewHtml: buildPreviewHtml(sections, styles), slides: contents.length };
+  return { buffer, previewHtml: buildPreviewHtml(sections, styles, theme), slides: contents.length };
 }

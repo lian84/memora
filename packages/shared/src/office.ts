@@ -201,6 +201,19 @@ export interface OfficeRequestSummary {
   failed: number;
 }
 
+/** Tema strutturato usato dal renderer unico PDF/DOCX/PPTX. */
+export interface OfficeDocumentTheme {
+  fontFamily?: string;
+  headingFontFamily?: string;
+  bodySize?: number;
+  headingColor?: string;
+  textColor?: string;
+  accentColor?: string;
+  pageMargins?: { top?: number; right?: number; bottom?: number; left?: number };
+  header?: string;
+  footer?: string;
+}
+
 /** Contratto condiviso di una richiesta: stile, formato e template per tutti i task. */
 export interface OfficeRequestBrief {
   requestId: string;
@@ -212,6 +225,7 @@ export interface OfficeRequestBrief {
   style?: string;
   layout?: string;
   templatePath?: string;
+  documentSpec?: OfficeDocumentTheme;
   acceptanceCriteria?: string;
   createdAt: number;
   updatedAt: number;
@@ -227,6 +241,7 @@ export interface OfficeRequestBriefInput {
   style?: string | null;
   layout?: string | null;
   templatePath?: string | null;
+  documentSpec?: OfficeDocumentTheme | null;
   acceptanceCriteria?: string | null;
 }
 

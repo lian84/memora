@@ -6,6 +6,7 @@ import chromium from '@sparticuz/chromium';
 import puppeteer from 'puppeteer-core';
 import inlineCss from 'inline-css';
 import { JSDOM } from 'jsdom';
+import type { OfficeDocumentTheme } from '@memora/shared';
 import { memoraEnv } from './env.js';
 import htmlToPdfmake from 'html-to-pdfmake';
 import pdfMake from 'pdfmake';
@@ -14,6 +15,7 @@ export interface PdfRenderInput {
   title: string;
   markdown: string;
   author?: string;
+  theme?: OfficeDocumentTheme;
 }
 
 export interface PdfRenderResult {
@@ -27,6 +29,7 @@ export interface HtmlPdfRenderInput {
   author?: string;
   /** Data dir usata per trovare le librerie browser locali. */
   dataDir?: string;
+  theme?: OfficeDocumentTheme;
 }
 
 const MAX_MARKDOWN_CHARS = 30_000;
@@ -65,15 +68,40 @@ function isSeparatorRow(line: string): boolean {
   return /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(line);
 }
 
+function pdfFont(name: string | undefined, bold = false): string {
+  const value = (name ?? '').toLowerCase();
+  if (value.includes('times') || value.includes('serif')) return bold ? 'Times-Bold' : 'Times-Roman';
+  if (value.includes('courier') || value.includes('mono')) return bold ? 'Courier-Bold' : 'Courier';
+  return bold ? 'Helvetica-Bold' : 'Helvetica';
+}
+
+function pdfColor(value: string | undefined, fallback: string): string {
+  return value && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+}
+
 export async function renderMarkdownPdf(input: PdfRenderInput): Promise<PdfRenderResult> {
   const title = (cleanInline(input.title).trim() || 'Documento').slice(0, 200);
   const markdown = input.markdown.replace(/\r\n/g, '\n').trim();
   if (!markdown) throw new Error('empty_markdown');
   if (markdown.length > MAX_MARKDOWN_CHARS) throw new Error('markdown_too_large');
 
+  const theme = input.theme ?? {};
+  const margins = {
+    top: theme.pageMargins?.top ?? 54,
+    right: theme.pageMargins?.right ?? 52,
+    bottom: theme.pageMargins?.bottom ?? 52,
+    left: theme.pageMargins?.left ?? 52,
+  };
+  const textColor = pdfColor(theme.textColor, '#263449');
+  const headingColor = pdfColor(theme.headingColor, '#111827');
+  const accentColor = pdfColor(theme.accentColor, '#c9dcf8');
+  const bodySize = theme.bodySize ?? 10.5;
+  const bodyFont = pdfFont(theme.fontFamily);
+  const headingFont = pdfFont(theme.headingFontFamily ?? theme.fontFamily, true);
+  const contentWidth = 595.28 - margins.left - margins.right;
   const doc = new PDFDocument({
     size: 'A4',
-    margins: { top: 54, right: 52, bottom: 52, left: 52 },
+    margins,
     bufferPages: true,
     info: { Title: title, Author: input.author ?? 'Memora', Creator: 'Memora' },
   });
@@ -84,9 +112,9 @@ export async function renderMarkdownPdf(input: PdfRenderInput): Promise<PdfRende
     doc.on('error', reject);
   });
 
-  doc.font('Helvetica-Bold').fontSize(21).fillColor('#111827').text(title, { lineGap: 2 });
+  doc.font(headingFont).fontSize(21).fillColor(headingColor).text(title, { lineGap: 2 });
   doc.moveDown(0.6);
-  doc.strokeColor('#c9dcf8').lineWidth(1).moveTo(52, doc.y).lineTo(543, doc.y).stroke();
+  doc.strokeColor(accentColor).lineWidth(1).moveTo(margins.left, doc.y).lineTo(595.28 - margins.right, doc.y).stroke();
   doc.moveDown(0.9);
 
   const lines = markdown.split('\n');
@@ -95,7 +123,7 @@ export async function renderMarkdownPdf(input: PdfRenderInput): Promise<PdfRende
 
   const flushCode = () => {
     if (codeLines.length === 0) return;
-    doc.font('Courier').fontSize(8.5).fillColor('#263449');
+    doc.font(pdfFont('Courier')).fontSize(Math.max(7, bodySize - 2)).fillColor(textColor);
     doc.text(codeLines.join('\n'), { lineGap: 1, indent: 8 });
     doc.moveDown(0.55);
     codeLines.length = 0;
@@ -115,9 +143,9 @@ export async function renderMarkdownPdf(input: PdfRenderInput): Promise<PdfRende
       index++;
       const rows: string[][] = [];
       while (index + 1 < lines.length && isTableRow(lines[index + 1]!)) rows.push(tableCells(lines[++index]!));
-      doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#263449');
+      doc.font(headingFont).fontSize(Math.max(7, bodySize - 2)).fillColor(headingColor);
       doc.text(tableHeader.join('   ·   '), { indent: 0, lineGap: 2 });
-      doc.font('Helvetica').fontSize(8.5).fillColor('#334155');
+      doc.font(bodyFont).fontSize(Math.max(7, bodySize - 2)).fillColor(textColor);
       for (const row of rows) doc.text(row.join('   ·   '), { indent: 0, lineGap: 2 });
       doc.moveDown(0.55);
       continue;
@@ -129,36 +157,36 @@ export async function renderMarkdownPdf(input: PdfRenderInput): Promise<PdfRende
     if (heading) {
       const level = heading[1]!.length;
       const size = level === 1 ? 16 : level === 2 ? 13 : level === 3 ? 11.5 : 10.5;
-      doc.font('Helvetica-Bold').fontSize(size).fillColor('#111827').text(cleanInline(heading[2]!), { lineGap: 2 });
+      doc.font(headingFont).fontSize(size + (bodySize - 10.5)).fillColor(headingColor).text(cleanInline(heading[2]!), { lineGap: 2 });
       doc.moveDown(0.35);
       continue;
     }
 
     const bullet = raw.match(/^\s*[-*+]\s+(.+)$/);
     if (bullet) {
-      doc.font('Helvetica').fontSize(10.5).fillColor('#263449').text(`•  ${cleanInline(bullet[1]!)}`, { indent: 12, lineGap: 3 });
+      doc.font(bodyFont).fontSize(bodySize).fillColor(textColor).text(`•  ${cleanInline(bullet[1]!)}`, { indent: 12, lineGap: 3 });
       continue;
     }
 
     const ordered = raw.match(/^\s*(\d+)[.)]\s+(.+)$/);
     if (ordered) {
-      doc.font('Helvetica').fontSize(10.5).fillColor('#263449').text(`${ordered[1]}.  ${cleanInline(ordered[2]!)}`, { indent: 12, lineGap: 3 });
+      doc.font(bodyFont).fontSize(bodySize).fillColor(textColor).text(`${ordered[1]}.  ${cleanInline(ordered[2]!)}`, { indent: 12, lineGap: 3 });
       continue;
     }
 
     if (/^>\s?/.test(raw)) {
-      doc.font('Helvetica-Oblique').fontSize(10).fillColor('#526174').text(cleanInline(raw.replace(/^>\s?/, '')), { indent: 12, lineGap: 3 });
+      doc.font(pdfFont(theme.fontFamily)).fontSize(bodySize - 0.5).fillColor(textColor).text(cleanInline(raw.replace(/^>\s?/, '')), { indent: 12, lineGap: 3 });
       continue;
     }
 
     if (/^\s*(?:---+|\*\*\*+)\s*$/.test(raw)) {
       doc.moveDown(0.25);
-      doc.strokeColor('#e2e9f2').lineWidth(0.7).moveTo(52, doc.y).lineTo(543, doc.y).stroke();
+      doc.strokeColor(accentColor).lineWidth(0.7).moveTo(margins.left, doc.y).lineTo(595.28 - margins.right, doc.y).stroke();
       doc.moveDown(0.45);
       continue;
     }
 
-    doc.font('Helvetica').fontSize(10.5).fillColor('#263449').text(cleanInline(raw), { lineGap: 3 });
+    doc.font(bodyFont).fontSize(bodySize).fillColor(textColor).text(cleanInline(raw), { lineGap: 3 });
   }
   flushCode();
 
@@ -166,8 +194,10 @@ export async function renderMarkdownPdf(input: PdfRenderInput): Promise<PdfRende
   if (range.count > MAX_PAGES) throw new Error('pdf_too_many_pages');
   for (let page = range.start; page < range.start + range.count; page++) {
     doc.switchToPage(page);
-    doc.font('Helvetica').fontSize(8).fillColor('#718096');
-    doc.text(`Memora · ${page + 1} / ${range.count}`, 52, doc.page.height - 34, { align: 'center', width: 491, lineBreak: false });
+    doc.font(bodyFont).fontSize(8).fillColor(theme.textColor ?? '#718096');
+    const footer = (theme.footer ?? 'Memora · {page} / {pages}').replaceAll('{page}', String(page + 1)).replaceAll('{pages}', String(range.count));
+    doc.text(footer, margins.left, doc.page.height - Math.max(24, margins.bottom), { align: 'center', width: contentWidth, lineBreak: false });
+    if (theme.header) doc.font(headingFont).fontSize(8).fillColor(theme.textColor ?? '#718096').text(theme.header, margins.left, Math.max(18, margins.top / 2), { align: 'left', width: contentWidth, lineBreak: false });
   }
   doc.end();
   const buffer = await completed;
@@ -357,12 +387,33 @@ export async function renderHtmlPreviewImage(html: string, options: PreviewImage
   }
 }
 
+function themeCss(theme: OfficeDocumentTheme): string {
+  const margins = theme.pageMargins ?? {};
+  const safeFont = (value: string | undefined, fallback: string) => (value ?? '').replace(/[^a-zA-Z0-9 ,'_"-]/g, '').trim() || fallback;
+  const bodyFont = safeFont(theme.fontFamily, 'Helvetica, Arial, sans-serif');
+  const headingFont = safeFont(theme.headingFontFamily ?? theme.fontFamily, 'Helvetica, Arial, sans-serif');
+  const pageMargin = [margins.top ?? 54, margins.right ?? 52, margins.bottom ?? 52, margins.left ?? 52].map(value => `${value}pt`).join(' ');
+  return `<style id="memora-document-theme">
+@page { size: A4; margin: ${pageMargin}; }
+body { font-family: ${bodyFont}; color: ${theme.textColor ?? '#263449'}; ${theme.bodySize ? `font-size: ${theme.bodySize}pt;` : ''} }
+h1, h2, h3, h4, h5, h6 { color: ${theme.headingColor ?? '#111827'}; font-family: ${headingFont}; }
+a, hr { color: ${theme.accentColor ?? '#c9dcf8'}; }
+</style>`;
+}
+
+function injectThemeCss(html: string, theme: OfficeDocumentTheme): string {
+  const head = html.search(/<\/head\s*>/i);
+  if (head >= 0) return `${html.slice(0, head)}${themeCss(theme)}${html.slice(head)}`;
+  return `${themeCss(theme)}${html}`;
+}
+
 /** Converte HTML in PDF con Chromium headless; fallback a pdfmake se il browser non è disponibile. */
 export async function renderHtmlPdf(input: HtmlPdfRenderInput): Promise<PdfRenderResult> {
+  const themed = input.theme ? { ...input, html: injectThemeCss(input.html, input.theme) } : input;
   try {
-    return await withBrowserQueue(() => renderHtmlPdfBrowser(input));
+    return await withBrowserQueue(() => renderHtmlPdfBrowser(themed));
   } catch {
-    return renderHtmlPdfFallback(input);
+    return renderHtmlPdfFallback(themed);
   }
 }
 

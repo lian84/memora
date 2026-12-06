@@ -17,6 +17,7 @@ import {
   REASONING_LEVELS,
   type OfficeBot,
   type OfficeBotPatch,
+  type OfficeDocumentTheme,
   type OfficeRequestBrief,
   type OfficeRequestBriefInput,
   type OfficeSnapshot,
@@ -101,6 +102,44 @@ function safeTemplatePath(value: unknown): string {
   return normalized;
 }
 
+function normalizeDocumentTheme(value: unknown): OfficeDocumentTheme | undefined {
+  if (!isRecord(value)) return undefined;
+  const text = (key: string, max: number) => {
+    const item = value[key];
+    return typeof item === 'string' && item.trim() ? item.trim().slice(0, max) : undefined;
+  };
+  const color = (key: string) => {
+    const item = value[key];
+    return typeof item === 'string' && /^#[0-9a-f]{6}$/i.test(item) ? item : undefined;
+  };
+  const size = (key: string, min: number, max: number) => {
+    const item = value[key];
+    return typeof item === 'number' && Number.isFinite(item) && item >= min && item <= max ? Math.round(item * 10) / 10 : undefined;
+  };
+  const marginValue = (key: string) => {
+    const item = isRecord(value.pageMargins) ? value.pageMargins[key] : undefined;
+    return typeof item === 'number' && Number.isFinite(item) && item >= 18 && item <= 120 ? Math.round(item * 10) / 10 : undefined;
+  };
+  const margins = isRecord(value.pageMargins) ? {
+    ...(marginValue('top') ? { top: marginValue('top') } : {}),
+    ...(marginValue('right') ? { right: marginValue('right') } : {}),
+    ...(marginValue('bottom') ? { bottom: marginValue('bottom') } : {}),
+    ...(marginValue('left') ? { left: marginValue('left') } : {}),
+  } : undefined;
+  const theme: OfficeDocumentTheme = {
+    ...(text('fontFamily', 80) ? { fontFamily: text('fontFamily', 80) } : {}),
+    ...(text('headingFontFamily', 80) ? { headingFontFamily: text('headingFontFamily', 80) } : {}),
+    ...(size('bodySize', 7, 24) ? { bodySize: size('bodySize', 7, 24) } : {}),
+    ...(color('headingColor') ? { headingColor: color('headingColor') } : {}),
+    ...(color('textColor') ? { textColor: color('textColor') } : {}),
+    ...(color('accentColor') ? { accentColor: color('accentColor') } : {}),
+    ...(margins && Object.keys(margins).length > 0 ? { pageMargins: margins } : {}),
+    ...(text('header', 300) ? { header: text('header', 300) } : {}),
+    ...(text('footer', 300) ? { footer: text('footer', 300) } : {}),
+  };
+  return Object.keys(theme).length > 0 ? theme : undefined;
+}
+
 function normalizeRequestBrief(value: unknown): OfficeRequestBrief {
   if (!isRecord(value)) throw new OfficeStoreError('invalid_office_request', 'Brief non valido');
   const requestId = optionalId(value.requestId, 'Richiesta');
@@ -118,6 +157,7 @@ function normalizeRequestBrief(value: unknown): OfficeRequestBrief {
     ...(optionalText(value.style, 'Stile', 2_000) ? { style: optionalText(value.style, 'Stile', 2_000) } : {}),
     ...(optionalText(value.layout, 'Layout', 2_000) ? { layout: optionalText(value.layout, 'Layout', 2_000) } : {}),
     ...(value.templatePath ? { templatePath: safeTemplatePath(value.templatePath) } : {}),
+    ...(normalizeDocumentTheme(value.documentSpec) ? { documentSpec: normalizeDocumentTheme(value.documentSpec) } : {}),
     ...(optionalText(value.acceptanceCriteria, 'Criteri di accettazione', OFFICE_LIMITS.acceptanceCriteriaMax) ? { acceptanceCriteria: optionalText(value.acceptanceCriteria, 'Criteri di accettazione', OFFICE_LIMITS.acceptanceCriteriaMax) } : {}),
     createdAt: typeof value.createdAt === 'number' ? value.createdAt : Date.now(),
     updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : Date.now(),
@@ -566,6 +606,7 @@ export class OfficeStore {
     const templatePath = input.templatePath === undefined || input.templatePath === null || input.templatePath === ''
       ? undefined
       : safeTemplatePath(input.templatePath);
+    const documentSpec = normalizeDocumentTheme(input.documentSpec);
     const existingIndex = this.requests.findIndex(item => item.requestId === requestId);
     const existing = existingIndex >= 0 ? this.requests[existingIndex] : undefined;
     if (existing?.projectId && projectId && existing.projectId !== projectId) {
@@ -582,6 +623,7 @@ export class OfficeStore {
       ...(style ? { style } : {}),
       ...(layout ? { layout } : {}),
       ...(templatePath ? { templatePath } : {}),
+      ...(documentSpec ? { documentSpec } : {}),
       ...(acceptanceCriteria ? { acceptanceCriteria } : {}),
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,

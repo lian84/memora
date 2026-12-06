@@ -6,6 +6,9 @@ All notable changes to Memora are documented here.
 
 ### Added
 
+- Structured `OfficeDocumentTheme` (`documentSpec`) applied by the PDF, DOCX and
+  PPTX renderers. `layout_document` loads the brief theme automatically, so all
+  artifacts of a request share fonts, colors, margins and header/footer.
 - **Impaginatore** Office bot and `layout_document` tool: Markdown content can
   be converted into PDF, DOCX or PPTX with a shared request template. One layout
   task can create several artifacts in the same turn.

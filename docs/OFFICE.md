@@ -33,8 +33,9 @@ Implemented:
 - PM tools to list bots/projects/tasks, define a shared request brief, create
   and start specialist tasks, wait for results and publish one structured
   **Consegna** per request;
-- one `OfficeRequestBrief` per request with style, layout, template and common
-  acceptance criteria; every task with the same `requestId` receives it;
+- one `OfficeRequestBrief` per request with style, layout, template, structured
+  document theme and common acceptance criteria; every task with the same
+  `requestId` receives it;
 - a separate hidden PM control session for event orchestration, so worker turns
   never appear in the user PM chat;
 - no session context/MCP panel and no web toggle in the Regia; project properties
@@ -64,7 +65,9 @@ Implemented:
 - handoff notes in `files/notes/<requestId>/` and final deliverables promoted to
   `artifacts/<requestId>/` in the project;
 - the Impaginatore bot converts Markdown into PDF, DOCX or PPTX with the shared
-  request template; one task can create several artifacts with `layout_document`;
+  request template and `documentSpec`; one task can create several artifacts with
+  `layout_document`, and the renderer applies the same typography, colors and
+  margins;
 - a project **Consegne** section with one structured delivery per completed PM
   request: report, artifacts, task IDs and handoff-note links;
 - multiple deferred artifacts per turn are queued instead of overwritten;
@@ -106,6 +109,7 @@ projects/<project-id>/
 ```
 
 `bots.json`, `deliveries.json`, `requests.json` and task files are mode `0600`.
+The request brief's `documentSpec` is the structured renderer theme.
 The store is file-based; SQLite is not the source of truth for the office.
 `state.json` maps the visible PM, the hidden control session and each project's
 threads.

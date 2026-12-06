@@ -1,3 +1,4 @@
+import type { OfficeDocumentTheme } from '@memora/shared';
 import {
   Document,
   HeadingLevel,
@@ -12,6 +13,7 @@ import {
 
 interface DocxOptions {
   title?: string;
+  theme?: OfficeDocumentTheme;
 }
 
 function inlineRuns(text: string, bold = false): TextRun[] {
@@ -69,6 +71,13 @@ function isTableSeparator(line: string): boolean {
 
 /** Converte il Markdown finale in un documento Word leggibile. */
 export async function renderDocxFromMarkdown(markdown: string, options: DocxOptions = {}): Promise<Buffer> {
+  const theme = options.theme ?? {};
+  const margins = {
+    top: Math.round((theme.pageMargins?.top ?? 54) * 20),
+    right: Math.round((theme.pageMargins?.right ?? 52) * 20),
+    bottom: Math.round((theme.pageMargins?.bottom ?? 52) * 20),
+    left: Math.round((theme.pageMargins?.left ?? 52) * 20),
+  };
   const normalized = markdown.replaceAll('\r\n', '\n');
   const lines = normalized.split('\n');
   const children: Array<Paragraph | Table> = [];
@@ -156,7 +165,18 @@ export async function renderDocxFromMarkdown(markdown: string, options: DocxOpti
 
   const document = new Document({
     ...(options.title ? { title: options.title } : {}),
-    sections: [{ properties: {}, children }],
+    styles: {
+      default: {
+        document: {
+          run: {
+            ...(theme.fontFamily ? { font: theme.fontFamily } : {}),
+            ...(theme.bodySize ? { size: Math.round(theme.bodySize * 2) } : {}),
+            ...(theme.textColor ? { color: theme.textColor.replace('#', '') } : {}),
+          },
+        },
+      },
+    },
+    sections: [{ properties: { page: { margin: margins } }, children }],
   });
   return Packer.toBuffer(document);
 }

@@ -52,6 +52,7 @@ import {
   isProjectIcon,
   defaultAgentColor,
   OFFICE_PM_PROFILE_ID,
+  type OfficeDocumentTheme,
   type OfficeHost,
   type OfficeTask,
 } from '@memora/shared';
@@ -1447,19 +1448,19 @@ export class AgentService {
     return { sessionId, archived };
   }
 
-  async createPdfArtifact(sessionId: SessionId, input: { title: string; markdown?: string; html?: string; format?: 'markdown' | 'html'; filename?: string; source?: ArtifactSource }): Promise<ChatArtifact> {
+  async createPdfArtifact(sessionId: SessionId, input: { title: string; markdown?: string; html?: string; format?: 'markdown' | 'html'; filename?: string; source?: ArtifactSource; theme?: OfficeDocumentTheme }): Promise<ChatArtifact> {
     if (!(await this.hasSession(sessionId))) throw new AgentServiceError('session_not_found', `Sessione non trovata: ${sessionId}`);
     const rendered = input.format === 'html'
-      ? await renderHtmlPdf({ title: input.title, html: input.html ?? '', author: 'Memora', dataDir: this.config.dataDir })
-      : await renderMarkdownPdf({ title: input.title, markdown: input.markdown ?? '', author: 'Memora' });
+      ? await renderHtmlPdf({ title: input.title, html: input.html ?? '', author: 'Memora', dataDir: this.config.dataDir, ...(input.theme ? { theme: input.theme } : {}) })
+      : await renderMarkdownPdf({ title: input.title, markdown: input.markdown ?? '', author: 'Memora', ...(input.theme ? { theme: input.theme } : {}) });
     const filename = input.filename?.trim() || `${input.title.trim() || 'documento'}.pdf`;
     return this.artifactStore.save(sessionId, { name: filename.toLowerCase().endsWith('.pdf') ? filename : `${filename}.pdf`, kind: 'pdf', content: rendered.buffer, ...(input.source ? { source: input.source } : {}) });
   }
 
-  async createDocxArtifact(sessionId: SessionId, input: { title: string; markdown: string; filename?: string; source?: ArtifactSource }): Promise<ChatArtifact> {
+  async createDocxArtifact(sessionId: SessionId, input: { title: string; markdown: string; filename?: string; source?: ArtifactSource; theme?: OfficeDocumentTheme }): Promise<ChatArtifact> {
     if (!(await this.hasSession(sessionId))) throw new AgentServiceError('session_not_found', `Sessione non trovata: ${sessionId}`);
     if (!input.markdown.trim()) throw new AgentServiceError('empty_docx', 'Il documento DOCX è vuoto');
-    const rendered = await renderDocxFromMarkdown(input.markdown, { title: input.title });
+    const rendered = await renderDocxFromMarkdown(input.markdown, { title: input.title, ...(input.theme ? { theme: input.theme } : {}) });
     const filename = input.filename?.trim() || `${input.title.trim() || 'documento'}.docx`;
     return this.artifactStore.save(sessionId, {
       name: filename.toLowerCase().endsWith('.docx') ? filename : `${filename}.docx`,
@@ -1482,10 +1483,10 @@ export class AgentService {
     });
   }
 
-  async createPptxArtifact(sessionId: SessionId, input: { title: string; markdown: string; filename?: string; source?: ArtifactSource }): Promise<ChatArtifact> {
+  async createPptxArtifact(sessionId: SessionId, input: { title: string; markdown: string; filename?: string; source?: ArtifactSource; theme?: OfficeDocumentTheme }): Promise<ChatArtifact> {
     if (!(await this.hasSession(sessionId))) throw new AgentServiceError('session_not_found', `Sessione non trovata: ${sessionId}`);
     if (!input.markdown.trim()) throw new AgentServiceError('empty_pptx', 'La presentazione PPTX è vuota');
-    const rendered = await renderPptxFromMarkdown({ markdown: input.markdown, title: input.title });
+    const rendered = await renderPptxFromMarkdown({ markdown: input.markdown, title: input.title, ...(input.theme ? { theme: input.theme } : {}) });
     const filename = input.filename?.trim() || `${input.title.trim() || 'presentazione'}.pptx`;
     const artifact = await this.artifactStore.save(sessionId, {
       name: filename.toLowerCase().endsWith('.pptx') ? filename : `${filename}.pptx`,
@@ -2280,20 +2281,31 @@ export class AgentService {
             execute: async (_toolCallId, params, _signal, _onUpdate, ctx) => {
               const sessionId = ctx.sessionManager.getSessionId();
               const filename = params.filename?.trim() || undefined;
+              let theme: OfficeDocumentTheme | undefined;
+              if (agentRef.officeTaskId && this.config.officeHost) {
+                try {
+                  const task = await this.config.officeHost.getTask(agentRef.officeTaskId);
+                  const brief = task?.requestId ? await this.config.officeHost.getRequestBrief(task.requestId) : undefined;
+                  theme = brief?.documentSpec;
+                } catch {
+                  // Il layout può funzionare anche senza brief.
+                }
+              }
               if (params.format === 'pdf') {
                 const html = params.contentFormat === 'html';
                 const artifact = await this.createPdfArtifact(sessionId, {
                   title: params.title,
                   ...(html ? { html: params.content, format: 'html' as const } : { markdown: params.content, format: 'markdown' as const }),
                   ...(filename ? { filename } : {}),
+                  ...(theme ? { theme } : {}),
                 });
                 return { content: [{ type: 'text' as const, text: `PDF creato: ${artifact.name}` }], details: { artifact } };
               }
               if (params.format === 'pptx') {
-                const artifact = await this.createPptxArtifact(sessionId, { title: params.title, markdown: params.content, ...(filename ? { filename } : {}) });
+                const artifact = await this.createPptxArtifact(sessionId, { title: params.title, markdown: params.content, ...(filename ? { filename } : {}), ...(theme ? { theme } : {}) });
                 return { content: [{ type: 'text' as const, text: `PPTX creato: ${artifact.name}` }], details: { artifact } };
               }
-              const artifact = await this.createDocxArtifact(sessionId, { title: params.title, markdown: params.content, ...(filename ? { filename } : {}) });
+              const artifact = await this.createDocxArtifact(sessionId, { title: params.title, markdown: params.content, ...(filename ? { filename } : {}), ...(theme ? { theme } : {}) });
               return { content: [{ type: 'text' as const, text: `DOCX creato: ${artifact.name}` }], details: { artifact } };
             },
           });
@@ -2450,6 +2462,17 @@ export class AgentService {
                 style: Type.Optional(Type.String({ description: 'Tono, font, colori e stile grafico' })),
                 layout: Type.Optional(Type.String({ description: 'Copertina, margini, intestazione, piè di pagina e impaginazione' })),
                 templatePath: Type.Optional(Type.String({ description: 'Percorso del template condiviso nel progetto, se esiste' })),
+                documentSpec: Type.Optional(Type.Object({
+                  fontFamily: Type.Optional(Type.String()),
+                  headingFontFamily: Type.Optional(Type.String()),
+                  bodySize: Type.Optional(Type.Number({ minimum: 7, maximum: 24 })),
+                  headingColor: Type.Optional(Type.String()),
+                  textColor: Type.Optional(Type.String()),
+                  accentColor: Type.Optional(Type.String()),
+                  pageMargins: Type.Optional(Type.Object({ top: Type.Optional(Type.Number()), right: Type.Optional(Type.Number()), bottom: Type.Optional(Type.Number()), left: Type.Optional(Type.Number()) })),
+                  header: Type.Optional(Type.String()),
+                  footer: Type.Optional(Type.String()),
+                }, { description: 'Tema strutturato per il renderer unico PDF/DOCX/PPTX' })),
                 acceptanceCriteria: Type.Optional(Type.String({ description: 'Criteri di accettazione comuni' })),
               }),
               execute: async (_toolCallId, params) => {
@@ -2465,6 +2488,7 @@ export class AgentService {
                   ...(params.style ? { style: params.style } : {}),
                   ...(params.layout ? { layout: params.layout } : {}),
                   ...(params.templatePath ? { templatePath: params.templatePath } : {}),
+                  ...(params.documentSpec ? { documentSpec: params.documentSpec } : {}),
                   ...(params.acceptanceCriteria ? { acceptanceCriteria: params.acceptanceCriteria } : {}),
                 });
                 return officeResult(brief);
