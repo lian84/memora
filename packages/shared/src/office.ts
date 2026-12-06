@@ -128,6 +128,9 @@ export interface OfficeTask {
   output?: string;
   error?: string;
   artifacts: OfficeTaskArtifact[];
+  /** Task terminale rimosso dalla vista Kanban ma conservato nello storico. */
+  archived?: boolean;
+  archivedAt?: number;
   /** Checklist operativa del task, aggiornata dallo specialista. */
   subtasks?: OfficeSubtask[];
   /** Il task deve essere approvato prima di essere considerato completato. */

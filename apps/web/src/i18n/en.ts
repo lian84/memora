@@ -1348,4 +1348,8 @@ export const en: Record<string, string> = {
   "Rimuovere il task dalla coda?": "Remove the task from the queue?",
   "Eliminare il task?": "Delete the task?",
   "Il task verr\u00e0 rimosso dall\u2019Ufficio. Se esiste, verr\u00e0 eliminata anche la sessione Pi collegata; gli artefatti gi\u00e0 promossi nel progetto restano.": "The task will be removed from the Office. If present, its linked Pi session will also be deleted; artifacts already promoted to the project remain.",
+  "Tutti i task chiusi e archiviati": "All closed and archived tasks",
+  "Nessun task chiuso.": "No closed tasks.",
+  "Tutte le richieste in attesa, anche degli altri progetti.": "All pending requests, including other projects.",
+  "Nessuna richiesta in attesa di approvazione.": "No pending approval requests.",
 };

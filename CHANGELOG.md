@@ -6,6 +6,11 @@ All notable changes to Memora are documented here.
 
 ### Added
 
+- Focused Kanban: the Conclusi column shows only today's non-archived tasks.
+  A dedicated dialog lists all closed/archived tasks with archive/restore, open
+  chat and delete actions. Pending approvals are available in a global dialog
+  independent of the selected project, and the failed-task counter opens the
+  terminal-task history.
 - Structured `OfficeDocumentTheme` (`documentSpec`) applied by the PDF, DOCX and
   PPTX renderers. `layout_document` loads the brief theme automatically, so all
   artifacts of a request share fonts, colors, margins and header/footer.

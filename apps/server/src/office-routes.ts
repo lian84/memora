@@ -198,6 +198,18 @@ export function registerOfficeRoutes(app: FastifyInstance, deps: OfficeRoutesDep
     }
   });
 
+  app.post<{ Params: { id: string }; Body: { archived?: boolean } | undefined }>('/api/office/tasks/:id/archive', async (request, reply) => {
+    try {
+      const task = await deps.store.setTaskArchived(request.params.id, request.body?.archived !== false);
+      return reply.send({ task });
+    } catch (error) {
+      const handled = sendOfficeError(reply, error);
+      if (handled !== null) return handled;
+      app.log.error(error);
+      return reply.status(500).send({ error: 'office_task_archive_failed' });
+    }
+  });
+
   app.delete<{ Params: { id: string } }>('/api/office/tasks/:id', async (request, reply) => {
     try {
       const task = await deps.store.deleteTask(request.params.id);

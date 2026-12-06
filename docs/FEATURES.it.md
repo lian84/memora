@@ -213,7 +213,8 @@ Ultimo aggiornamento: 2026-12-03.
 - [x] Tema strutturato `documentSpec` applicato automaticamente ai renderer PDF, DOCX e PPTX.
 - [x] Il PM controlla le preferenze nella memoria globale prima di chiedere chiarimenti.
 - [x] Sessione PM di controllo nascosta per l’orchestrazione eventi; i turni del worker non compaiono nella chat PM.
-- [x] Inbox delle approvazioni in Regia e Task con badge numerico.
+- [x] Inbox delle approvazioni in Regia e Task con badge numerico; una finestra globale copre tutti i progetti.
+- [x] Il Kanban mostra solo i task chiusi di oggi; tutti i chiusi/archiviati sono in una finestra dedicata con archiviazione/ripristino.
 - [x] Layout dedicato della chat task, senza pannello laterale e con header compatto obiettivo/checklist.
 - [ ] Ciclo deterministico di accettazione/revisione con limiti di retry applicati.
 - [x] Limite tentativi e approvazione a tre esiti: approva, rifiuta con revisione collegata oppure chiudi.

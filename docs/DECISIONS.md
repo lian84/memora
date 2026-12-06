@@ -3479,3 +3479,39 @@ visually different files even when using the same brief.
   each format's renderer; pixel-identical cross-format output is not claimed.
 - Brand fonts not installed on the server fall back to the closest built-in PDF
   font, while DOCX/PPTX retain the requested family name.
+
+---
+## ADR-094 — Focused Kanban and global approval visibility
+**Date:** 2026-12-04
+**Status:** accepted
+
+### Context
+
+The Conclusi column accumulated every terminal task, making the Kanban hard to
+read. The summary counted approvals across the whole office while the Task tab
+inbox was filtered to the selected project, so a pending approval could be counted
+but not visible. Interrupted/failed tasks had no direct path from the summary.
+
+### Decision
+
+- Show only **today's non-archived terminal tasks** in the Kanban Conclusi
+  column.
+- Add an `archived` flag to terminal tasks and manual archive/restore actions.
+- Add a **Tutti i task chiusi e archiviati** dialog containing every terminal
+  task, with archive/restore, open-chat and delete actions.
+- Add a global **Approvazioni** dialog showing all `waiting_approval` tasks,
+  independent of the selected project. The header exposes the global count.
+- Make the scoped summary consistent with the selected project; the global
+  approvals dialog remains the cross-project escape hatch.
+- Make the “da controllare” summary counter open the terminal-task dialog so
+  interrupted, failed and timeout tasks can be found.
+
+### Consequences
+
+- The daily Kanban stays small and focused; history remains available in one
+  click.
+- Archiving is reversible and does not delete artifacts or delivery references.
+- A pending approval is always discoverable from the header, even when the
+  selected project filter would hide it from the Task tab.
+- The user can distinguish an approval from an interrupted/failed task and act on
+  the correct one.

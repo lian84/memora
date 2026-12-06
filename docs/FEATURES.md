@@ -235,7 +235,8 @@ Last updated: 2026-12-03.
 - [x] Structured `documentSpec` theme applied automatically to PDF, DOCX and PPTX renderers.
 - [x] PM checks global memory preferences before asking the user for clarification.
 - [x] Hidden PM control session for event orchestration; worker turns never appear in the PM chat.
-- [x] Approval inbox in Regia and Task with a count badge.
+- [x] Approval inbox in Regia and Task with a count badge; a global approval dialog covers every project.
+- [x] Kanban shows only today's closed tasks; all closed/archived tasks are available in a dedicated dialog with archive/restore.
 - [x] Dedicated panel-free task chat layout with compact objective/checklist header.
 - [ ] Deterministic acceptance/revision loop with enforced retry limits.
 - [x] Task attempt limits and three-way approval: approve, reject with a linked revision, or close.

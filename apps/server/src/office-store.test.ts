@@ -96,6 +96,22 @@ describe('OfficeStore', () => {
     await expect(store.deleteTask(done.id)).resolves.toMatchObject({ id: done.id, status: 'completed' });
   });
 
+  it('archives terminal tasks and hides them from the active board', async () => {
+    const { root, store } = await fixture();
+    const task = await store.createTask({ botId: 'scout', objective: 'Concluso' });
+    await store.finishTask(task.id, { status: 'completed', output: 'ok' });
+    const archived = await store.setTaskArchived(task.id, true);
+    expect(archived).toMatchObject({ archived: true, status: 'completed' });
+    expect(store.getTask(task.id)?.archived).toBe(true);
+    const reloaded = new OfficeStore({ dataDir: root });
+    await reloaded.load();
+    expect(reloaded.getTask(task.id)?.archived).toBe(true);
+    const restored = await reloaded.setTaskArchived(task.id, false);
+    expect(restored.archived).toBe(false);
+    const queued = await reloaded.createTask({ botId: 'scout', objective: 'In coda' });
+    await expect(reloaded.setTaskArchived(queued.id, true)).rejects.toThrow('conclusi');
+  });
+
   it('keeps a global PM session and one PM session per project', async () => {
     const { root, store } = await fixture();
     await store.setPmSessionId('pm-global');

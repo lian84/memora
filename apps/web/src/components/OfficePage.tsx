@@ -25,6 +25,7 @@ import {
   artifactPreviewUrl,
   projectFileUrl,
   artifactUrl,
+  archiveOfficeTask,
   closeOfficeTask,
   deleteOfficeTask,
   createOfficeDirectChat,
@@ -112,6 +113,11 @@ function taskTone(status: OfficeTaskStatus): string {
   if (status === 'queued') return 'is-queued';
   if (status === 'failed' || status === 'timeout' || status === 'interrupted' || status === 'rejected') return 'is-failed';
   return '';
+}
+
+const TERMINAL_TASK_STATUSES: OfficeTaskStatus[] = ['completed', 'failed', 'timeout', 'interrupted', 'cancelled', 'rejected', 'closed'];
+function isTerminalTask(task: OfficeTask): boolean {
+  return TERMINAL_TASK_STATUSES.includes(task.status);
 }
 
 function BotSettingsDialog({ bot, onClose, onSaved }: { bot: OfficeBot; onClose: () => void; onSaved: (bot: OfficeBot) => void }) {
@@ -264,6 +270,8 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
   const [directChat, setDirectChat] = useState<{ sessionId: string; title: string } | null>(null);
   const [decision, setDecision] = useState<{ task: OfficeTask; action: 'reject' | 'close' } | null>(null);
   const [taskToDelete, setTaskToDelete] = useState<OfficeTask | null>(null);
+  const [closedOpen, setClosedOpen] = useState(false);
+  const [approvalsOpen, setApprovalsOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -310,10 +318,25 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
   const selectedDetailBot = snapshot?.bots.find(bot => bot.id === detailBotId) ?? null;
   const specialists = snapshot?.bots.filter(bot => bot.role === 'specialist') ?? [];
   const projectTasks = (snapshot?.tasks ?? []).filter(task => !pmProjectId || task.projectId === pmProjectId);
-  const pendingApprovals = projectTasks.filter(task => task.status === 'waiting_approval');
+  const activeProjectTasks = projectTasks.filter(task => !task.archived);
+  const pendingApprovals = activeProjectTasks.filter(task => task.status === 'waiting_approval');
+  const allPendingApprovals = (snapshot?.tasks ?? []).filter(task => task.status === 'waiting_approval');
   const requests = (snapshot?.requests ?? []).filter(request => !pmProjectId || request.projectId === pmProjectId);
+  const allTerminalTasks = (snapshot?.tasks ?? []).filter(isTerminalTask);
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const todayStartMs = todayStart.getTime();
+  const todayClosedTasks = activeProjectTasks.filter(task => isTerminalTask(task) && (task.finishedAt ?? task.updatedAt) >= todayStartMs);
+  const scopedSummary = snapshot ? {
+    ...snapshot.summary,
+    runningTasks: activeProjectTasks.filter(task => task.status === 'running').length,
+    queuedTasks: activeProjectTasks.filter(task => task.status === 'queued').length,
+    waitingApprovalTasks: pendingApprovals.length,
+    failedTasks: activeProjectTasks.filter(task => ['failed', 'timeout', 'interrupted', 'rejected'].includes(task.status)).length,
+    completedTasks: activeProjectTasks.filter(task => task.status === 'completed').length,
+  } : null;
 
-  const activeTaskFor = (botId: string) => projectTasks.find(task => task.botId === botId && (task.status === 'running' || task.status === 'queued' || task.status === 'waiting_approval'));
+  const activeTaskFor = (botId: string) => activeProjectTasks.find(task => task.botId === botId && (task.status === 'running' || task.status === 'queued' || task.status === 'waiting_approval'));
   const activeChatTask = chatTask ? snapshot?.tasks.find(task => task.id === chatTask.id) ?? chatTask : null;
   const botName = useMemo(() => new Map((snapshot?.bots ?? []).map(bot => [bot.id, bot.name])), [snapshot]);
   const projectName = useMemo(() => new Map(projects.map(project => [project.id, project.name])), [projects]);
@@ -355,6 +378,16 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
     }
   };
 
+  const toggleArchive = async (task: OfficeTask, archived: boolean) => {
+    setError(null);
+    try {
+      await archiveOfficeTask(task.id, archived);
+      await load(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const openTaskChat = (task: OfficeTask) => { if (task.sessionId) setChatTask(task); };
   const statusOfBot = (bot: OfficeBot): string => {
     if (bot.status === 'paused') return 'paused';
@@ -388,17 +421,18 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
         </nav>
         <div className="office-header-actions">
           <button type="button" className="admin-secondary office-settings-trigger" onClick={() => setSettingsBotId('pm')} title={t('Impostazioni Project Manager')} aria-label={t('Impostazioni Project Manager')}><GearIcon /> {t('PM')}</button>
+          {allPendingApprovals.length > 0 && <button type="button" className="admin-secondary office-approval-trigger" onClick={() => setApprovalsOpen(true)}>{t('{count} da approvare', { count: allPendingApprovals.length })}</button>}
           {onClose && <button type="button" className="admin-secondary" onClick={onClose}>{t('Chiudi')}</button>}
         </div>
       </header>
 
-      {snapshot && (
+      {snapshot && scopedSummary && (
         <div className="office-summary" aria-label={t('Riepilogo ufficio')}>
-          <span><strong>{snapshot.summary.activeBots}</strong> {t('bot attivi')}</span>
-          <span><strong>{snapshot.summary.runningTasks}</strong> {t('task in corso')}</span>
-          <span><strong>{snapshot.summary.queuedTasks}</strong> {t('in coda')}</span>
-          <span><strong>{snapshot.summary.waitingApprovalTasks}</strong> {t('da approvare')}</span>
-          {snapshot.summary.failedTasks > 0 && <span className="is-alert"><strong>{snapshot.summary.failedTasks}</strong> {t('da controllare')}</span>}
+          <span><strong>{scopedSummary.activeBots}</strong> {t('bot attivi')}</span>
+          <span><strong>{scopedSummary.runningTasks}</strong> {t('task in corso')}</span>
+          <span><strong>{scopedSummary.queuedTasks}</strong> {t('in coda')}</span>
+          <span><strong>{scopedSummary.waitingApprovalTasks}</strong> {t('da approvare')}</span>
+          {scopedSummary.failedTasks > 0 && <button type="button" className="office-summary-alert" onClick={() => setClosedOpen(true)}><strong>{scopedSummary.failedTasks}</strong> {t('da controllare')}</button>}
         </div>
       )}
       {error && <div className="admin-alert is-error" role="alert">{error}</div>}
@@ -465,9 +499,10 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
             ))}
           </section>
         )}
+        <div className="office-task-toolbar"><button type="button" className="office-closed-link" onClick={() => setClosedOpen(true)}>{t('Tutti i task chiusi e archiviati')} <span>{allTerminalTasks.length}</span></button></div>
         <section className="office-kanban" aria-label={t('Bacheca dei task')}>
           {KANBAN_COLUMNS.map(column => {
-            const tasks = projectTasks.filter(task => column.statuses.includes(task.status));
+            const tasks = column.id === 'closed' ? todayClosedTasks : activeProjectTasks.filter(task => column.statuses.includes(task.status));
             return (
               <div className="office-kanban-column" key={column.id}>
                 <div className="office-kanban-heading"><h3>{t(column.label)}</h3><span>{tasks.length}</span></div>
@@ -504,13 +539,13 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
               )}
               <h3>{t('Task recenti')}</h3>
               <div className="office-specialist-tasks">
-                {projectTasks.filter(task => task.botId === selectedDetailBot.id).map(task => (
+                {activeProjectTasks.filter(task => task.botId === selectedDetailBot.id).map(task => (
                   <article className="office-specialist-task" key={task.id}>
                     <div><span className={`office-task-status ${taskTone(task.status)}`}>{t(TASK_LABELS[task.status])}</span><h4>{task.objective}</h4><small>{task.projectId ? projectName.get(task.projectId) ?? task.projectId : t('Nessun progetto')} · {task.attempts}/{task.maxAttempts}</small><OfficeSubtaskChecklist subtasks={task.subtasks ?? []} compact /></div>
                     {task.sessionId && <button type="button" className="admin-secondary" onClick={() => openTaskChat(task)}>{t('Apri chat')}</button>}
                   </article>
                 ))}
-                {projectTasks.every(task => task.botId !== selectedDetailBot.id) && <p className="office-empty">{t('Nessun task per questo specialista.')}</p>}
+                {activeProjectTasks.every(task => task.botId !== selectedDetailBot.id) && <p className="office-empty">{t('Nessun task per questo specialista.')}</p>}
               </div>
             </div>
           ) : (
@@ -557,6 +592,37 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
           <div className="office-chat-drawer" role="dialog" aria-modal="true" aria-label={t('Chat diretta')} onClick={event => event.stopPropagation()}>
             <OfficeSessionChat sessionId={directChat.sessionId} title={directChat.title} subtitle={t('Chat diretta dello specialista, confinata nell’Ufficio.')} projects={projects} onClose={() => setDirectChat(null)} />
           </div>
+        </div>
+      )}
+
+      {closedOpen && (
+        <div className="office-chat-overlay" role="presentation" onClick={() => setClosedOpen(false)}>
+          <section className="office-closed-dialog" role="dialog" aria-modal="true" aria-label={t('Tutti i task chiusi e archiviati')} onClick={event => event.stopPropagation()}>
+            <header><div><span className="office-eyebrow">{t('Ufficio')}</span><h2>{t('Tutti i task chiusi e archiviati')}</h2></div><button type="button" className="admin-secondary" onClick={() => setClosedOpen(false)}>{t('Chiudi')}</button></header>
+            <div className="office-closed-list">
+              {allTerminalTasks.map(task => (
+                <article className={`office-closed-row${task.archived ? ' is-archived' : ''}`} key={task.id}>
+                  <div><span className={`office-task-status ${taskTone(task.status)}`}>{t(TASK_LABELS[task.status])}</span>{task.archived && <span className="office-archive-badge">{t('Archiviato')}</span>}<h4>{task.objective}</h4><small>{botName.get(task.botId) ?? task.botId} · {task.projectId ? projectName.get(task.projectId) ?? task.projectId : t('Nessun progetto')} · {new Date(task.finishedAt ?? task.updatedAt).toLocaleString()}</small></div>
+                  <div className="office-closed-actions">
+                    {task.sessionId && <button type="button" className="office-task-link" onClick={() => { setClosedOpen(false); openTaskChat(task); }}>{t('Apri chat')}</button>}
+                    <button type="button" className="admin-secondary" onClick={() => void toggleArchive(task, !task.archived)}>{task.archived ? t('Ripristina') : t('Archivia')}</button>
+                    <button type="button" className="office-task-delete" onClick={() => { setClosedOpen(false); setDeleteError(null); setTaskToDelete(task); }}>{t('Elimina')}</button>
+                  </div>
+                </article>
+              ))}
+              {allTerminalTasks.length === 0 && <p className="office-empty">{t('Nessun task chiuso.')}</p>}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {approvalsOpen && (
+        <div className="office-chat-overlay" role="presentation" onClick={() => setApprovalsOpen(false)}>
+          <section className="office-approvals-dialog" role="dialog" aria-modal="true" aria-label={t('Richieste di approvazione')} onClick={event => event.stopPropagation()}>
+            <header><div><span className="office-eyebrow">{t('Ufficio')}</span><h2>{t('Richieste di approvazione')}</h2><p>{t('Tutte le richieste in attesa, anche degli altri progetti.')}</p></div><button type="button" className="admin-secondary" onClick={() => setApprovalsOpen(false)}>{t('Chiudi')}</button></header>
+            <ApprovalInbox tasks={allPendingApprovals} botName={botName} onApprove={task => void decide(task, 'approve')} onReject={task => setDecision({ task, action: 'reject' })} onClose={task => setDecision({ task, action: 'close' })} />
+            {allPendingApprovals.length === 0 && <p className="office-empty">{t('Nessuna richiesta in attesa di approvazione.')}</p>}
+          </section>
         </div>
       )}
 

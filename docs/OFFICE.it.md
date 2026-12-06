@@ -46,6 +46,9 @@ Implementato:
 - card specialista con stato libero/occupato/approvazione, storico task,
   ingranaggio impostazioni e chat diretta confinata nell’Ufficio;
 - approvazione con tre esiti: Approva, Rifiuta con revisione, Chiudi;
+- Kanban Conclusi mostra solo i task di oggi non archiviati; una finestra espone
+  tutti i chiusi/archiviati con azioni di archiviazione/ripristino;
+- una finestra globale delle approvazioni mostra quelle di tutti i progetti;
 - sessioni task, chat dirette e sessioni PM filtrate dalla sidebar normale;
 - la chat del task nasconde l’envelope interno/personalità e mostra
   obiettivo/checklist, con un layout di lettura dedicato più largo e senza
@@ -155,6 +158,7 @@ POST  /api/office/tasks/:id/run
 POST  /api/office/tasks/:id/approve
 POST  /api/office/tasks/:id/reject  (restituisce task + revisione)
 POST  /api/office/tasks/:id/close
+POST  /api/office/tasks/:id/archive  (body: { archived: boolean })
 DELETE /api/office/tasks/:id  (solo coda, revisione o terminali)
 POST  /api/office/bots/:id/chat
 POST  /api/office/pm/session  (body: { projectId? }; una sessione per progetto)

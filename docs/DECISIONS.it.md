@@ -3384,3 +3384,42 @@ visivamente diversi anche con lo stesso brief.
   formati diversi.
 - I font di brand non installati sul server ricadono sul font PDF integrato più
   vicino, mentre DOCX/PPTX conservano il nome della famiglia richiesta.
+
+---
+## ADR-094 — Kanban focalizzato e approvazioni sempre visibili
+**Data:** 2026-12-04
+**Stato:** accepted
+
+### Contesto
+
+La colonna Conclusi accumulava tutti i task terminali, rendendo il Kanban poco
+leggibile. Il riepilogo contava le approvazioni di tutto l’ufficio mentre l’inbox
+della scheda Task era filtrata sul progetto selezionato: un’approvazione poteva
+essere contata ma non visibile. I task interrotti/falliti non avevano un percorso
+diretto dal riepilogo.
+
+### Decisione
+
+- Mostrare nella colonna Conclusi solo i task terminali **di oggi e non
+  archiviati**.
+- Aggiungere il flag `archived` ai task terminali e le azioni manuali archivia/
+  ripristina.
+- Aggiungere una finestra **Tutti i task chiusi e archiviati** con tutti i task
+  terminali, azioni archivia/ripristina, apri chat ed elimina.
+- Aggiungere una finestra globale **Approvazioni** con tutti i task
+  `waiting_approval`, indipendente dal progetto selezionato. L’header espone il
+  conteggio globale.
+- Rendere il riepilogo coerente con il progetto selezionato; la finestra globale
+  delle approvazioni resta la via per gli altri progetti.
+- Fare aprire al contatore “da controllare” la finestra dei task terminali, così
+  interrotti, falliti e timeout sono raggiungibili.
+
+### Conseguenze
+
+- Il Kanban giornaliero resta piccolo e leggibile; lo storico è a un clic.
+- L’archiviazione è reversibile e non elimina artefatti o riferimenti nelle
+  consegne.
+- Un’approvazione pendente è sempre raggiungibile dall’header, anche quando il
+  filtro progetto la nasconderebbe nella scheda Task.
+- L’utente distingue un’approvazione da un task interrotto/fallito e agisce sulla
+  cosa giusta.

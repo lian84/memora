@@ -44,6 +44,9 @@ Implemented:
 - specialist cards with free/busy/approval state, task history, settings gear and
   an Office-confined direct chat;
 - task approval with three outcomes: Approve, Reject with revision, Close;
+- Kanban Conclusi shows only today's non-archived tasks; a dialog exposes all
+  closed/archived tasks with archive/restore actions;
+- a global approval dialog exposes pending approvals from every project;
 - task, direct-chat and PM sessions are filtered from the normal sidebar;
 - task chat hides the internal prompt/personality envelope and shows the
   objective/checklist instead, with a dedicated wider reading layout and no side
@@ -152,6 +155,7 @@ POST  /api/office/tasks/:id/run
 POST  /api/office/tasks/:id/approve
 POST  /api/office/tasks/:id/reject  (returns task + revision)
 POST  /api/office/tasks/:id/close
+POST  /api/office/tasks/:id/archive  (body: { archived: boolean })
 DELETE /api/office/tasks/:id  (queued, revision or terminal only)
 POST  /api/office/bots/:id/chat
 POST  /api/office/pm/session  (body: { projectId? }; one session per project)

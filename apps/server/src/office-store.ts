@@ -383,6 +383,8 @@ function taskFrom(value: unknown): OfficeTask {
       : {}),
     ...(typeof value.output === 'string' && value.output ? { output: value.output } : {}),
     ...(typeof value.error === 'string' && value.error ? { error: value.error } : {}),
+    ...(value.archived === true ? { archived: true } : {}),
+    ...(typeof value.archivedAt === 'number' ? { archivedAt: value.archivedAt } : {}),
     artifacts: value.artifacts.flatMap((item) => {
       if (
         !isRecord(item) ||
@@ -854,6 +856,18 @@ export class OfficeStore {
       subtasks: task.subtasks.map(item => item.id === subtaskId ? { ...item, status } : item),
       updatedAt: this.now(),
     };
+    this.tasks[index] = updated;
+    await this.persistTask(updated);
+    return structuredClone(updated);
+  }
+
+  async setTaskArchived(id: string, archived: boolean): Promise<OfficeTask> {
+    const index = this.tasks.findIndex((item) => item.id === id);
+    if (index < 0) throw new OfficeStoreError('office_task_not_found', 'Task non trovato', 404);
+    const task = this.tasks[index];
+    const terminal: OfficeTaskStatus[] = ['completed', 'failed', 'timeout', 'interrupted', 'cancelled', 'rejected', 'closed'];
+    if (!terminal.includes(task.status)) throw new OfficeStoreError('office_task_not_archivable', 'Solo i task conclusi possono essere archiviati', 409);
+    const updated: OfficeTask = { ...task, archived, archivedAt: archived ? this.now() : undefined, updatedAt: this.now() };
     this.tasks[index] = updated;
     await this.persistTask(updated);
     return structuredClone(updated);

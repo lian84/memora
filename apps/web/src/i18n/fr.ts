@@ -1349,4 +1349,8 @@ export const fr: Record<string, string> = {
   "Rimuovere il task dalla coda?": "Retirer la t\u00e2che de la file ?",
   "Eliminare il task?": "Supprimer la t\u00e2che ?",
   "Il task verr\u00e0 rimosso dall\u2019Ufficio. Se esiste, verr\u00e0 eliminata anche la sessione Pi collegata; gli artefatti gi\u00e0 promossi nel progetto restano.": "La t\u00e2che sera supprim\u00e9e du Bureau. Si elle existe, la session Pi associ\u00e9e sera \u00e9galement supprim\u00e9e ; les artefacts d\u00e9j\u00e0 promus dans le projet restent.",
+  "Tutti i task chiusi e archiviati": "Toutes les t\u00e2ches ferm\u00e9es et archiv\u00e9es",
+  "Nessun task chiuso.": "Aucune t\u00e2che ferm\u00e9e.",
+  "Tutte le richieste in attesa, anche degli altri progetti.": "Toutes les demandes en attente, y compris les autres projets.",
+  "Nessuna richiesta in attesa di approvazione.": "Aucune demande en attente d\u2019approbation.",
 };
