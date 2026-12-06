@@ -3515,3 +3515,39 @@ but not visible. Interrupted/failed tasks had no direct path from the summary.
   selected project filter would hide it from the Task tab.
 - The user can distinguish an approval from an interrupted/failed task and act on
   the correct one.
+
+---
+## ADR-095 — Read-only specialist chats and content/layout separation
+**Date:** 2026-12-04
+**Status:** accepted
+
+### Context
+
+The specialist task chat exposed a composer even though the agreed interface is
+the Project Manager. The task objective was shown twice (header subtitle and task
+context), and old task prompts could still appear as a large repeated user
+message. The PM also assigned final PDF creation to Scribe, producing unrelated
+layouts. Completed requests remained in the “work in progress” strip.
+
+### Decision
+
+- Make specialist task chats and direct specialist chats read-only: the composer
+  is hidden and a note points the user to the PM.
+- Remove the duplicated task objective from the task-chat subtitle; the task
+  context remains the single canonical objective.
+- Filter task prompts and legacy objective-only messages from the task transcript.
+- Make the PM planning rule explicit: Scribe produces Markdown/content, while
+  Impaginatore produces PDF/DOCX/PPTX from that content with the shared brief and
+  template. A layout task depends on all content tasks.
+- Reinforce the rule in the Scribe system prompt for existing rosters.
+- The request strip shows only requests with running/queued work or pending
+  approvals; completed requests belong to Consegne and the closed-task history.
+
+### Consequences
+
+- The Office has one conversational interface: the PM.
+- Specialist chats are audit/monitoring views, not a second request channel.
+- PDF/Word/PPTX layout is centralized in Impaginatore, improving consistency.
+- The task view no longer repeats the same objective twice.
+- Completed work disappears from the “in lavorazione” strip and remains in
+  Consegne/history.

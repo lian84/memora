@@ -1353,4 +1353,6 @@ export const fr: Record<string, string> = {
   "Nessun task chiuso.": "Aucune t\u00e2che ferm\u00e9e.",
   "Tutte le richieste in attesa, anche degli altri progetti.": "Toutes les demandes en attente, y compris les autres projets.",
   "Nessuna richiesta in attesa di approvazione.": "Aucune demande en attente d\u2019approbation.",
+  "Lavoro dello specialista \u00b7 sola lettura": "Travail du sp\u00e9cialiste \u00b7 lecture seule",
+  "Chat in sola lettura. Per richieste e modifiche usa il Project Manager.": "Chat en lecture seule. Utilisez le Project Manager pour les demandes et les modifications.",
 };

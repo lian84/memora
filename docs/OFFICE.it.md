@@ -30,7 +30,8 @@ Implementato:
 - un PM di progetto ha un `projectId` fissato: non può creare, leggere o
   pubblicare task di altri progetti; la Regia globale vede il portfolio;
 - pianificazione PM con `memory_search` sulla memoria globale prima di chiedere
-  una preferenza; chiede solo se manca;
+  una preferenza; chiede solo se manca. Scribe produce Markdown/contenuti;
+  Impaginatore produce PDF/DOCX/PPTX;
 - tool PM per elencare bot/progetti/task, definire un brief condiviso, creare e
   avviare task, attendere i risultati e pubblicare una **Consegna** strutturata
   per richiesta;
@@ -44,15 +45,16 @@ Implementato:
   impostazioni progetto;
 - Kanban da sinistra a destra con animazione dei cambi di stato;
 - card specialista con stato libero/occupato/approvazione, storico task,
-  ingranaggio impostazioni e chat diretta confinata nell’Ufficio;
+  ingranaggio impostazioni e chat diretta confinata nell’Ufficio; le chat task e
+  dirette degli specialisti sono in sola lettura;
 - approvazione con tre esiti: Approva, Rifiuta con revisione, Chiudi;
 - Kanban Conclusi mostra solo i task di oggi non archiviati; una finestra espone
   tutti i chiusi/archiviati con azioni di archiviazione/ripristino;
 - una finestra globale delle approvazioni mostra quelle di tutti i progetti;
 - sessioni task, chat dirette e sessioni PM filtrate dalla sidebar normale;
 - la chat del task nasconde l’envelope interno/personalità e mostra
-  obiettivo/checklist, con un layout di lettura dedicato più largo e senza
-  pannello laterale;
+  obiettivo/checklist, con un layout di lettura dedicato più largo, senza pannello
+  laterale e senza composer;
 - le istruzioni di scope del PM di progetto vivono nel system prompt transitorio
   e non compaiono come prefisso del messaggio utente;
 - le nuove sessioni task hanno `officeTaskId` e le sessioni PM hanno `officePm`;
@@ -63,7 +65,7 @@ Implementato:
 - la ricerca web resta una capability dello specialista ed è nascosta dai
   composer del PM e dei task;
 - metadati task graph (`requestId`, `dependsOn`, `inputRefs`, `noteRequired`) e
-  progresso per richiesta nella vista Task;
+  progresso per richiesta attiva nella vista Task;
 - coda eventi durevole e PM worker seriale: il PM si risveglia in turni brevi
   quando un task completa, fallisce o richiede una decisione;
 - checklist operative dei task visibili in Kanban e nella chat; gli specialisti

@@ -1352,4 +1352,6 @@ export const en: Record<string, string> = {
   "Nessun task chiuso.": "No closed tasks.",
   "Tutte le richieste in attesa, anche degli altri progetti.": "All pending requests, including other projects.",
   "Nessuna richiesta in attesa di approvazione.": "No pending approval requests.",
+  "Lavoro dello specialista \u00b7 sola lettura": "Specialist work \u00b7 read only",
+  "Chat in sola lettura. Per richieste e modifiche usa il Project Manager.": "Read-only chat. Use the Project Manager for requests and changes.",
 };

@@ -222,6 +222,9 @@ Last updated: 2026-12-03.
 - [x] Durable Office event queue and serial PM worker for short event-driven wake-ups.
 - [x] Operational task checklists updated by specialists and shown in Kanban/task chat.
 - [x] Specialist task chat hides the internal prompt and personality envelope.
+- [x] Specialist task/direct chats are read-only; the PM is the only conversational interface.
+- [x] Scribe produces Markdown/content; Impaginatore produces PDF/DOCX/PPTX.
+- [x] The request strip shows only active requests.
 - [x] Tabbed Office console: Regia, Task Kanban and Specialists.
 - [x] Global Regia plus one project-scoped PM session per project. Project PM sessions live only in the Office; their tools are fixed to the project. One structured **Consegna** per completed request replaces the result chat.
 - [x] Project **Consegne** section (sidebar + dedicated page) with report, artifacts, task IDs and handoff-note links.

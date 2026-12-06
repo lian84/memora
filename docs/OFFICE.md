@@ -29,7 +29,8 @@ Implemented:
 - a project PM has a fixed `projectId`: it cannot create, read or publish tasks
   for another project; the global Regia can inspect the portfolio;
 - PM planning checks global memory with `memory_search` before asking for a
-  preference; it asks only when the preference is missing;
+  preference; it asks only when the preference is missing. Scribe produces
+  Markdown/content; Impaginatore produces PDF/DOCX/PPTX from it;
 - PM tools to list bots/projects/tasks, define a shared request brief, create
   and start specialist tasks, wait for results and publish one structured
   **Consegna** per request;
@@ -42,15 +43,15 @@ Implemented:
   are read-only in the left rail and edited from project settings;
 - Kanban from left to right with animated status movement;
 - specialist cards with free/busy/approval state, task history, settings gear and
-  an Office-confined direct chat;
+  an Office-confined direct chat; specialist task/direct chats are read-only;
 - task approval with three outcomes: Approve, Reject with revision, Close;
 - Kanban Conclusi shows only today's non-archived tasks; a dialog exposes all
   closed/archived tasks with archive/restore actions;
 - a global approval dialog exposes pending approvals from every project;
 - task, direct-chat and PM sessions are filtered from the normal sidebar;
 - task chat hides the internal prompt/personality envelope and shows the
-  objective/checklist instead, with a dedicated wider reading layout and no side
-  panel;
+  objective/checklist instead, with a dedicated wider reading layout, no side
+  panel and no composer;
 - project PM scope instructions live in the transient system prompt and never
   appear as a user-message prefix;
 - new task sessions carry `officeTaskId` and PM sessions carry `officePm`; both

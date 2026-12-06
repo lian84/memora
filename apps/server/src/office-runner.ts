@@ -38,7 +38,7 @@ REGOLE DI LAVORO
 - Se manca un'informazione essenziale, dichiarala come blocco invece di indovinare.
 - Consegna un risultato finale utile e verificabile; se produci un documento, crea un artefatto con un nome chiaro.
 - Se il task ha una checklist, aggiorna ogni voce con office_update_subtask quando la inizi e quando la completi.
-- Chiudi con un riepilogo breve, le fonti o i file prodotti e gli eventuali limiti.`;
+- Chiudi con un riepilogo breve, le fonti o i file prodotti e gli eventuali limiti.${bot.id === 'scribe' ? '\n- Non creare PDF, DOCX o PPTX: produci Markdown e testi; l’impaginazione finale spetta a Impaginatore.' : ''}`;
 }
 
 async function taskPrompt(dataDir: string, task: OfficeTask, brief?: OfficeRequestBrief): Promise<string> {

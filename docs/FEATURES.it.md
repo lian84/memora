@@ -200,6 +200,9 @@ Ultimo aggiornamento: 2026-12-03.
 - [x] Coda eventi Office durevole e PM worker seriale per risvegli brevi event-driven.
 - [x] Checklist operative aggiornate dagli specialisti e mostrate in Kanban/chat task.
 - [x] La chat del task specialista nasconde l’envelope interno e la personalità.
+- [x] Le chat task/dirette degli specialisti sono in sola lettura; il PM è l’unica interfaccia conversazionale.
+- [x] Scribe produce Markdown/contenuti; Impaginatore produce PDF/DOCX/PPTX.
+- [x] La striscia richieste mostra solo quelle attive.
 - [x] Console Office a schede: Regia, Kanban Task e Specialisti.
 - [x] Regia globale più una sessione PM dedicata per progetto. Le sessioni PM di progetto vivono solo nell’Ufficio; i tool sono vincolati al progetto. Una **Consegna** strutturata per richiesta conclusa sostituisce la chat di risultato.
 - [x] Sezione **Consegne** del progetto (sidebar + pagina dedicata) con relazione, artefatti, ID task e link alle note di handoff.

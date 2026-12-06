@@ -16,6 +16,7 @@ interface OfficeSessionChatProps {
   showPanel?: boolean;
   showWebToggle?: boolean;
   showTelegramShare?: boolean;
+  readOnly?: boolean;
   composerContext?: ReactNode;
   onClose?: () => void;
   onTurnComplete?: () => void;
@@ -47,18 +48,19 @@ function hideLegacyWorkerTurns<T extends { role: 'user' | 'assistant'; content: 
   return visible;
 }
 
-export function OfficeSessionChat({ sessionId, task = null, title, subtitle, projects = [], turnProjectId, composerContext, onClose, onTurnComplete, className, showPanel, showWebToggle, showTelegramShare }: OfficeSessionChatProps) {
+export function OfficeSessionChat({ sessionId, task = null, title, subtitle, projects = [], turnProjectId, composerContext, onClose, onTurnComplete, className, showPanel, showWebToggle, showTelegramShare, readOnly = false }: OfficeSessionChatProps) {
   const { t } = useI18n();
   const [messages, setMessages] = useState<DisplayChatMessage[]>([]);
   const [loading, setLoading] = useState(Boolean(sessionId));
   const [error, setError] = useState<string | null>(null);
 
+  const taskObjective = task?.objective.trim() ?? '';
   const load = useCallback(async () => {
     if (!sessionId) { setMessages([]); setLoading(false); return; }
     try {
       const mapped = (await getSessionMessages(sessionId))
         .map((message, index) => ({ ...message, content: message.role === 'user' ? stripLegacyOfficePrefix(message.content) : message.content, id: `office-${message.timestamp}-${index}` }))
-        .filter(message => !(message.role === 'user' && (message.content.includes('TASK ASSEGNATO') || message.content.includes('MISSIONE DEL BOT') || message.content.includes('REGOLE DI LAVORO'))));
+        .filter(message => !(message.role === 'user' && (message.content.includes('TASK ASSEGNATO') || message.content.includes('MISSIONE DEL BOT') || message.content.includes('REGOLE DI LAVORO') || (taskObjective.length > 20 && message.content.trim().startsWith(taskObjective.slice(0, 80))))));
       const next = hideLegacyWorkerTurns(mapped);
       setMessages(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
       setError(null);
@@ -67,7 +69,7 @@ export function OfficeSessionChat({ sessionId, task = null, title, subtitle, pro
     } finally {
       setLoading(false);
     }
-  }, [sessionId]);
+  }, [sessionId, taskObjective]);
 
   useEffect(() => { setLoading(Boolean(sessionId)); void load(); }, [load, sessionId]);
 
@@ -99,6 +101,7 @@ export function OfficeSessionChat({ sessionId, task = null, title, subtitle, pro
           <OfficeSubtaskChecklist subtasks={task.subtasks ?? []} />
         </div>
       )}
+      {readOnly && <div className="office-readonly-note">{t('Chat in sola lettura. Per richieste e modifiche usa il Project Manager.')}</div>}
       {error && <div className="admin-alert is-error" role="alert">{error}</div>}
       {!sessionId || loading ? (
         <div className="office-chat-loading">{t('Caricamento chat…')}</div>
@@ -118,6 +121,7 @@ export function OfficeSessionChat({ sessionId, task = null, title, subtitle, pro
           allowAgentPicker={false}
           turnProjectId={turnProjectId}
           showPanel={showPanel ?? false}
+          readOnly={readOnly}
           showWebToggle={showWebToggle}
           showTelegramShare={showTelegramShare}
           composerContext={composerContext}

@@ -3423,3 +3423,42 @@ diretto dal riepilogo.
   filtro progetto la nasconderebbe nella scheda Task.
 - L’utente distingue un’approvazione da un task interrotto/fallito e agisce sulla
   cosa giusta.
+
+---
+## ADR-095 — Chat specialistiche in sola lettura e separazione contenuto/layout
+**Data:** 2026-12-04
+**Stato:** accepted
+
+### Contesto
+
+La chat del task specialista mostrava il composer anche se l’interfaccia concordata
+è il Project Manager. L’obiettivo del task era duplicato (sottotitolo e contesto)
+e i vecchi prompt potevano apparire come un grande messaggio utente ripetuto. Il
+PM assegnava inoltre la creazione dei PDF finali a Scribe, producendo layout
+diversi. Le richieste completate restavano nella striscia “in lavorazione”.
+
+### Decisione
+
+- Rendere in sola lettura le chat dei task e le chat dirette degli specialisti:
+  composer nascosto e nota che rimanda al PM.
+- Rimuovere l’obiettivo duplicato dal sottotitolo della chat task; il contesto del
+  task resta l’unica fonte dell’obiettivo.
+- Filtrare dal transcript i prompt del task e i vecchi messaggi che ripetono solo
+  l’obiettivo.
+- Rendere esplicita la regola di pianificazione: Scribe produce Markdown/contenuti,
+  Impaginatore produce PDF/DOCX/PPTX con brief e template condivisi. Il task di
+  impaginazione dipende da tutti i task di contenuto.
+- Rinforzare la regola nel system prompt di Scribe anche per i roster esistenti.
+- La striscia richieste mostra solo richieste con lavoro in corso o approvazioni
+  pendenti; le richieste concluse vivono in Consegne e nello storico.
+
+### Conseguenze
+
+- L’Ufficio ha un’unica interfaccia conversazionale: il PM.
+- Le chat degli specialisti sono viste di audit/monitoraggio, non un secondo canale
+  per fare richieste.
+- L’impaginazione PDF/Word/PPTX è centralizzata in Impaginatore, con maggiore
+  coerenza.
+- La vista del task non ripete più due volte lo stesso obiettivo.
+- Il lavoro concluso sparisce dalla striscia “in lavorazione” e resta in
+  Consegne/storico.

@@ -321,7 +321,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
   const activeProjectTasks = projectTasks.filter(task => !task.archived);
   const pendingApprovals = activeProjectTasks.filter(task => task.status === 'waiting_approval');
   const allPendingApprovals = (snapshot?.tasks ?? []).filter(task => task.status === 'waiting_approval');
-  const requests = (snapshot?.requests ?? []).filter(request => !pmProjectId || request.projectId === pmProjectId);
+  const requests = (snapshot?.requests ?? []).filter(request => (!pmProjectId || request.projectId === pmProjectId) && (request.running > 0 || request.waitingApproval > 0));
   const allTerminalTasks = (snapshot?.tasks ?? []).filter(isTerminalTask);
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
@@ -577,7 +577,8 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
               sessionId={chatTask.sessionId}
               task={activeChatTask}
               title={`${botName.get(chatTask.botId) ?? chatTask.botId}`}
-              subtitle={chatTask.objective}
+              subtitle={t('Lavoro dello specialista · sola lettura')}
+              readOnly
               projects={projects}
               turnProjectId={chatTask.projectId}
               showWebToggle={false}
@@ -590,7 +591,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
       {directChat && (
         <div className="office-chat-overlay" role="presentation" onClick={() => setDirectChat(null)}>
           <div className="office-chat-drawer" role="dialog" aria-modal="true" aria-label={t('Chat diretta')} onClick={event => event.stopPropagation()}>
-            <OfficeSessionChat sessionId={directChat.sessionId} title={directChat.title} subtitle={t('Chat diretta dello specialista, confinata nell’Ufficio.')} projects={projects} onClose={() => setDirectChat(null)} />
+            <OfficeSessionChat sessionId={directChat.sessionId} title={directChat.title} subtitle={t('Chat diretta dello specialista, confinata nell’Ufficio.')} projects={projects} readOnly onClose={() => setDirectChat(null)} />
           </div>
         </div>
       )}

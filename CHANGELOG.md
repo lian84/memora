@@ -6,6 +6,11 @@ All notable changes to Memora are documented here.
 
 ### Added
 
+- Specialist task and direct chats are now read-only; the PM remains the only
+  conversational interface. Task chats no longer repeat the objective or show a
+  composer. The request strip only shows active requests.
+- Planning separates content from layout: Scribe produces Markdown/content and
+  Impaginatore creates PDF/DOCX/PPTX with the shared brief/template.
 - Focused Kanban: the Conclusi column shows only today's non-archived tasks.
   A dedicated dialog lists all closed/archived tasks with archive/restore, open
   chat and delete actions. Pending approvals are available in a global dialog
