@@ -254,7 +254,7 @@ export default function App() {
     if (officeSessionIds.has(session.sessionId)) return false;
     // Le sessioni PM vivono solo nell'Ufficio, mai nella sidebar normale del progetto.
     if (session.agent?.id === OFFICE_PM_PROFILE_ID) return false;
-    if (session.officeTaskId) return false;
+    if (session.officeTaskId || session.officePm) return false;
     if (!session.archived) return true;
     if (!session.projectId) return true;
     return projects.find(project => project.id === session.projectId)?.showArchivedSessions === true;

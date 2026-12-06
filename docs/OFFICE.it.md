@@ -43,8 +43,8 @@ Implementato:
   pannello laterale;
 - le istruzioni di scope del PM di progetto vivono nel system prompt transitorio
   e non compaiono come prefisso del messaggio utente;
-- le nuove sessioni task hanno `officeTaskId` e sono nascoste subito dalla
-  sidebar normale;
+- le nuove sessioni task hanno `officeTaskId` e le sessioni PM hanno `officePm`;
+  entrambe sono nascoste subito dalla sidebar normale;
 - inbox delle approvazioni sia nella Regia sia in cima alla scheda Task, con
   badge numerico sulla scheda Task;
 - gate di approvazione con anteprima artefatti; output tecnico grezzo chiuso;

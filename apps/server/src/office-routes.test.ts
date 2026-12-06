@@ -105,7 +105,7 @@ describe('office routes', () => {
       const created = await app.inject({ method: 'POST', url: '/api/office/pm/session' });
       expect(created.statusCode).toBe(201);
       expect(created.json().sessionId).toBe('pm_session');
-      expect(agentService.createSession).toHaveBeenCalledWith(undefined, undefined, 'high', undefined, 'project-manager', { autoTitle: false });
+      expect(agentService.createSession).toHaveBeenCalledWith(undefined, undefined, 'high', undefined, 'project-manager', expect.objectContaining({ autoTitle: false, officePm: true }));
       const again = await app.inject({ method: 'POST', url: '/api/office/pm/session' });
       expect(again.statusCode).toBe(200);
       expect(agentService.resumeSession).toHaveBeenCalledWith('pm_session');
@@ -149,7 +149,7 @@ describe('office routes', () => {
       const created = await app.inject({ method: 'POST', url: '/api/office/pm/session', payload: { projectId: 'alpha' } });
       expect(created.statusCode).toBe(201);
       expect(created.json()).toMatchObject({ sessionId: 'pm_alpha', projectId: 'alpha' });
-      expect(agentService.createSession).toHaveBeenCalledWith(undefined, undefined, 'high', 'alpha', 'project-manager', { autoTitle: false, officeProjectId: 'alpha' });
+      expect(agentService.createSession).toHaveBeenCalledWith(undefined, undefined, 'high', 'alpha', 'project-manager', expect.objectContaining({ autoTitle: false, officePm: true, officeProjectId: 'alpha' }));
       expect(store.getPmSessionId('alpha')).toBe('pm_alpha');
       expect(store.getPmSessionId()).toBeUndefined();
       const again = await app.inject({ method: 'POST', url: '/api/office/pm/session', payload: { projectId: 'alpha' } });

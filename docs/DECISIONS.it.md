@@ -3234,7 +3234,8 @@ solo nella Regia anche quando si lavorava nella scheda Task.
 - Persistire il metadata `memora.office-task` sulle sessioni specialistiche ed
   esporre `officeTaskId` nella lista sessioni. La sidebar normale nasconde subito
   quelle sessioni; lo snapshot Office resta il fallback per i task storici.
-- Le sessioni PM di progetto restano nascoste dal profilo `project-manager`; lo
+- Persistire il metadata `memora.office-pm` sulle sessioni PM e nasconderle
+  tramite `officePm`; il profilo `project-manager` resta un secondo confine. Lo
   scope viene ricostruito al resume.
 - Mostrare l’inbox delle approvazioni sia nella Regia sia in cima alla scheda
   Task, con un badge numerico sulla scheda Task.

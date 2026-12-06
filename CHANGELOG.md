@@ -9,10 +9,10 @@ All notable changes to Memora are documented here.
 - Project PM scope instructions are injected into the transient system prompt
   instead of being prepended to every visible user message. Legacy visible
   prefixes are stripped from existing Office transcripts at display time.
-- New Office task sessions carry `officeTaskId` metadata and are hidden from the
-  normal project sidebar immediately. Pending approvals now appear in both the
-  Regia and the Task tab, with a count badge. The specialist task chat uses a
-  wider, panel-free reading layout.
+- New Office task sessions carry `officeTaskId` metadata and PM sessions carry
+  `officePm`; both are hidden from the normal project sidebar immediately.
+  Pending approvals now appear in both the Regia and the Task tab, with a count
+  badge. The specialist task chat uses a wider, panel-free reading layout.
 - Delete queued, revision and terminal Office tasks from the Kanban with
   confirmation. Running and waiting-approval tasks remain protected. Deleting a
   task also removes its Pi session and session artifacts while preserving

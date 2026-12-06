@@ -3335,7 +3335,8 @@ the user was working in the Task tab.
 - Persist `memora.office-task` metadata on specialist sessions and expose
   `officeTaskId` in the session list. The normal sidebar hides those sessions
   immediately; the Office snapshot remains the fallback for historical tasks.
-- Project PM sessions remain hidden by the `project-manager` profile; their
+- Persist `memora.office-pm` metadata on PM sessions and hide them through
+  `officePm`; the `project-manager` profile remains a second boundary. The
   project scope is reconstructed on resume.
 - Show the approval inbox both in the Regia and at the top of the Task tab, with
   a count badge on the Task tab.

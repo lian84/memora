@@ -95,7 +95,7 @@ export class OfficeWorker {
       pm.reasoningLevel,
       projectId,
       pm.agentProfileId ?? OFFICE_PM_PROFILE_ID,
-      { autoTitle: false, ...(projectId ? { officeProjectId: projectId } : {}) },
+      { autoTitle: false, officePm: true, ...(projectId ? { officeProjectId: projectId } : {}) },
     );
     await this.store.setPmSessionId(created.sessionId, projectId);
     await this.agentService.renameSession(created.sessionId, projectId ? 'Project Manager · progetto' : 'Project Manager · Regia').catch(() => undefined);

@@ -56,7 +56,7 @@ export function registerOfficeRoutes(app: FastifyInstance, deps: OfficeRoutesDep
         pm.reasoningLevel,
         projectId,
         pm.agentProfileId ?? OFFICE_PM_PROFILE_ID,
-        { autoTitle: false, ...(projectId ? { officeProjectId: projectId } : {}) },
+        { autoTitle: false, officePm: true, ...(projectId ? { officeProjectId: projectId } : {}) },
       );
       await deps.store.setPmSessionId(created.sessionId, projectId);
       const title = project ? `Project Manager · ${project.name}` : 'Project Manager · Regia';

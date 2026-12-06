@@ -112,6 +112,8 @@ export interface SessionInfo {
   agent?: SessionAgentInfo;
   /** Task Office associato: la sessione non appare nella sidebar normale. */
   officeTaskId?: string;
+  /** Sessione PM dell'Ufficio: non appare nella sidebar normale. */
+  officePm?: boolean;
 }
 
 export type ProjectPatch = Partial<Pick<ProjectRecord, 'name' | 'description' | 'prompt' | 'status' | 'showArchivedSessions' | 'mcpAccounts' | 'defaults' | 'retrieval' | 'sources'>> & { sectionId?: string | null; icon?: ProjectIcon | null };

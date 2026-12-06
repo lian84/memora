@@ -70,6 +70,8 @@ export interface SessionInfo {
   agent?: SessionAgentInfo;
   /** Task Office associato: la sessione non appare nella sidebar normale. */
   officeTaskId?: string;
+  /** Sessione PM dell'Ufficio: non appare nella sidebar normale. */
+  officePm?: boolean;
 }
 
 /** Stato di un candidato memoria. */
