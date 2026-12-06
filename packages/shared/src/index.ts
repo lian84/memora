@@ -68,6 +68,8 @@ export interface SessionInfo {
   draft?: boolean;
   /** Profilo agente scelto per questa chat; assente = Memo base. */
   agent?: SessionAgentInfo;
+  /** Task Office associato: la sessione non appare nella sidebar normale. */
+  officeTaskId?: string;
 }
 
 /** Stato di un candidato memoria. */

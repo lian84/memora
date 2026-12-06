@@ -3209,3 +3209,46 @@ task senza modificare i file dell’ufficio.
   eliminato.
 - Non viene emesso un evento di eliminazione; il worker considera un task
   mancante come già concluso.
+
+---
+## ADR-090 — Contesto PM nascosto e approvazioni visibili nell’Ufficio
+**Data:** 2026-12-04
+**Stato:** accepted
+
+### Contesto
+
+Le istruzioni del PM di progetto venivano anteposte a ogni messaggio utente dal
+composer. Erano visibili nel transcript e facevano sembrare la chat del PM un
+prompt tecnico. Le sessioni PM di progetto e quelle dei task avevano bisogno di
+un confine più forte nella sidebar, e le approvazioni pendenti erano visibili
+solo nella Regia anche quando si lavorava nella scheda Task.
+
+### Decisione
+
+- Iniettare lo scope del PM di progetto nel system prompt transitorio durante
+  `before_agent_start`, usando l’`officeProjectId` persistito. Non fa mai parte
+  del messaggio utente visibile.
+- Rimuovere il prefisso per messaggio dal composer delle chat Office.
+- Rimuovere a livello di visualizzazione i vecchi prefissi già persistiti nei
+  transcript Office, preservando la richiesta effettiva dell’utente.
+- Persistire il metadata `memora.office-task` sulle sessioni specialistiche ed
+  esporre `officeTaskId` nella lista sessioni. La sidebar normale nasconde subito
+  quelle sessioni; lo snapshot Office resta il fallback per i task storici.
+- Le sessioni PM di progetto restano nascoste dal profilo `project-manager`; lo
+  scope viene ricostruito al resume.
+- Mostrare l’inbox delle approvazioni sia nella Regia sia in cima alla scheda
+  Task, con un badge numerico sulla scheda Task.
+- Dare alla chat del task un layout dedicato: drawer più largo, nessun pannello
+  laterale, header compatto con obiettivo/checklist e una sola colonna di lettura.
+
+### Conseguenze
+
+- Le risposte del PM partono direttamente dalla richiesta dell’utente; le regole
+  di scope lavorano in background e non possono essere scambiate per testo
+  dell’utente.
+- Il metadata di sessione è ora il confine autorevole per le nuove sessioni task,
+  non una finestra di polling di 10 secondi.
+- Le approvazioni pendenti sono raggiungibili dalla scheda Task senza tornare
+  alla Regia.
+- Il transcript conserva comunque il system prompt nascosto per audit; la chat
+  Office non lo mostra.

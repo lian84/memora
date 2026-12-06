@@ -110,6 +110,8 @@ export interface SessionInfo {
   draft?: boolean;
   /** Profilo agente scelto per questa chat; assente = Memo base. */
   agent?: SessionAgentInfo;
+  /** Task Office associato: la sessione non appare nella sidebar normale. */
+  officeTaskId?: string;
 }
 
 export type ProjectPatch = Partial<Pick<ProjectRecord, 'name' | 'description' | 'prompt' | 'status' | 'showArchivedSessions' | 'mcpAccounts' | 'defaults' | 'retrieval' | 'sources'>> & { sectionId?: string | null; icon?: ProjectIcon | null };

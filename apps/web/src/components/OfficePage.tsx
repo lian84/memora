@@ -216,6 +216,37 @@ function TaskDecisionDialog({ task, action, onClose, onConfirm }: { task: Office
   );
 }
 
+function ApprovalInbox({ tasks, botName, onApprove, onReject, onClose }: {
+  tasks: OfficeTask[];
+  botName: Map<string, string>;
+  onApprove: (task: OfficeTask) => void;
+  onReject: (task: OfficeTask) => void;
+  onClose: (task: OfficeTask) => void;
+}) {
+  const { t } = useI18n();
+  if (tasks.length === 0) return null;
+  return (
+    <section className="office-approval-inbox" aria-label={t('Richieste di approvazione')}>
+      <div className="office-section-heading"><h3>{t('Il PM chiede una decisione')}</h3><span>{tasks.length}</span></div>
+      {tasks.map(task => (
+        <article className="office-approval-card" key={task.id}>
+          <div>
+            <span className="office-task-bot">{botName.get(task.botId) ?? task.botId}</span>
+            <h4>{task.objective}</h4>
+            <OfficeSubtaskChecklist subtasks={task.subtasks ?? []} compact />
+            {task.artifacts.length > 0 && <div className="office-artifacts">{task.artifacts.map(artifact => task.sessionId ? <span className="office-artifact" key={artifact.id}><a href={artifactPreviewUrl(task.sessionId, artifact.id)} target="_blank" rel="noreferrer">{artifact.name}</a><a href={artifactUrl(task.sessionId, artifact.id)} target="_blank" rel="noreferrer" aria-label={t('Scarica {name}', { name: artifact.name })}>↓</a>{artifact.projectPath && task.projectId && <a href={projectFileUrl(task.projectId, artifact.projectPath)} target="_blank" rel="noreferrer" aria-label={t('Apri nel progetto')}>↗</a>}</span> : null)}</div>}
+          </div>
+          <div className="office-approval-actions">
+            <button type="button" className="admin-primary" onClick={() => onApprove(task)}>{t('Approva')}</button>
+            <button type="button" className="admin-secondary" onClick={() => onReject(task)}>{t('Rifiuta e correggi')}</button>
+            <button type="button" className="admin-secondary" onClick={() => onClose(task)}>{t('Chiudi')}</button>
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+}
+
 export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }: OfficePageProps) {
   const { t } = useI18n();
   const [snapshot, setSnapshot] = useState<OfficeSnapshot | null>(null);
@@ -352,7 +383,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
         </div>
         <nav className="office-tabs" role="tablist" aria-label={t('Sezioni ufficio')}>
           <button type="button" role="tab" aria-selected={tab === 'regia'} className={tab === 'regia' ? 'is-active' : ''} onClick={() => setTab('regia')}>{t('Regia')}</button>
-          <button type="button" role="tab" aria-selected={tab === 'tasks'} className={tab === 'tasks' ? 'is-active' : ''} onClick={() => setTab('tasks')}>{t('Task')}</button>
+          <button type="button" role="tab" aria-selected={tab === 'tasks'} className={tab === 'tasks' ? 'is-active' : ''} onClick={() => setTab('tasks')}>{t('Task')}{pendingApprovals.length > 0 && <span className="office-tab-badge">{pendingApprovals.length}</span>}</button>
           <button type="button" role="tab" aria-selected={tab === 'specialists'} className={tab === 'specialists' ? 'is-active' : ''} onClick={() => setTab('specialists')}>{t('Specialisti')}</button>
         </nav>
         <div className="office-header-actions">
@@ -408,9 +439,6 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
                 title={pmProject ? `Project Manager · ${pmProject.name}` : 'Project Manager · Regia'}
                 subtitle={pmProject ? t('PM del progetto: organizza il lavoro e pubblica una consegna quando la richiesta è conclusa.') : t('Regia globale: coordina i progetti e risponde alle richieste trasversali.')}
                 projects={projects}
-                promptPrefix={pmProject
-                  ? `Contesto fissato: progetto "${pmProject.name}" (id: ${pmProject.id}). Sei il PM di questo progetto e non puoi cambiare progetto in questa chat. Crea task solo con projectId ${pmProject.id}. Per richieste con più consegne usa lo stesso requestId, noteRequired sul task di ricerca e inputRefs/dependsOn sui task successivi. Non usare office_wait_task nel flusso normale: avvia i task e lascia che il worker eventi ti risvegli. Quando tutti i task della richiesta sono completi, chiama office_publish_result con requestId, una relazione breve e i nomi degli artefatti: la consegna comparirà nella sezione Consegne del progetto.`
-                  : `Sei la Regia globale. Coordini il portfolio e rispondi alle richieste trasversali. Per lavorare su un progetto, chiedi all'utente di selezionarlo dalla barra a sinistra: in questa chat non cambiare progetto per singoli task. Quando una richiesta di progetto è conclusa, la consegna viene pubblicata dal PM di progetto nella sezione Consegne.`}
                 className="office-pm-chat"
                 showPanel={false}
                 showWebToggle={false}
@@ -418,27 +446,14 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
                 onTurnComplete={() => onSessionsChanged?.()}
               />
             )}
-            {pendingApprovals.length > 0 && (
-              <section className="office-approval-inbox" aria-label={t('Richieste di approvazione')}>
-                <div className="office-section-heading"><h3>{t('Il PM chiede una decisione')}</h3><span>{pendingApprovals.length}</span></div>
-                {pendingApprovals.map(task => (
-                  <article className="office-approval-card" key={task.id}>
-                    <div><span className="office-task-bot">{botName.get(task.botId) ?? task.botId}</span><h4>{task.objective}</h4><OfficeSubtaskChecklist subtasks={task.subtasks ?? []} compact />{task.artifacts.length > 0 && <div className="office-artifacts">{task.artifacts.map(artifact => task.sessionId ? <span className="office-artifact" key={artifact.id}><a href={artifactPreviewUrl(task.sessionId, artifact.id)} target="_blank" rel="noreferrer">{artifact.name}</a><a href={artifactUrl(task.sessionId, artifact.id)} target="_blank" rel="noreferrer" aria-label={t('Scarica {name}', { name: artifact.name })}>↓</a>{artifact.projectPath && task.projectId && <a href={projectFileUrl(task.projectId, artifact.projectPath)} target="_blank" rel="noreferrer" aria-label={t('Apri nel progetto')}>↗</a>}</span> : null)}</div>}</div>
-                    <div className="office-approval-actions">
-                      <button type="button" className="admin-primary" onClick={() => void decide(task, 'approve')}>{t('Approva')}</button>
-                      <button type="button" className="admin-secondary" onClick={() => setDecision({ task, action: 'reject' })}>{t('Rifiuta e correggi')}</button>
-                      <button type="button" className="admin-secondary" onClick={() => setDecision({ task, action: 'close' })}>{t('Chiudi')}</button>
-                    </div>
-                  </article>
-                ))}
-              </section>
-            )}
+            <ApprovalInbox tasks={pendingApprovals} botName={botName} onApprove={task => void decide(task, 'approve')} onReject={task => setDecision({ task, action: 'reject' })} onClose={task => setDecision({ task, action: 'close' })} />
           </div>
         </div>
       )}
 
       {tab === 'tasks' && (
         <>
+        <ApprovalInbox tasks={pendingApprovals} botName={botName} onApprove={task => void decide(task, 'approve')} onReject={task => setDecision({ task, action: 'reject' })} onClose={task => setDecision({ task, action: 'close' })} />
         {requests.length > 0 && (
           <section className="office-request-strip" aria-label={t('Richieste in lavorazione')}>
             {requests.map(request => (

@@ -39,7 +39,14 @@ Implementato:
 - approvazione con tre esiti: Approva, Rifiuta con revisione, Chiudi;
 - sessioni task, chat dirette e sessioni PM filtrate dalla sidebar normale;
 - la chat del task nasconde l’envelope interno/personalità e mostra
-  obiettivo/checklist;
+  obiettivo/checklist, con un layout di lettura dedicato più largo e senza
+  pannello laterale;
+- le istruzioni di scope del PM di progetto vivono nel system prompt transitorio
+  e non compaiono come prefisso del messaggio utente;
+- le nuove sessioni task hanno `officeTaskId` e sono nascoste subito dalla
+  sidebar normale;
+- inbox delle approvazioni sia nella Regia sia in cima alla scheda Task, con
+  badge numerico sulla scheda Task;
 - gate di approvazione con anteprima artefatti; output tecnico grezzo chiuso;
 - la ricerca web resta una capability dello specialista ed è nascosta dai
   composer del PM e dei task;

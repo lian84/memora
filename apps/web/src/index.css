@@ -2516,3 +2516,17 @@ html[data-theme="dark"] .brand-logo-dark { display: block; }
 .sidebar-deliveries-heading > span:last-child { color: var(--muted); font-weight: 600; }
 .office-task-delete { align-self: flex-start; padding: 3px 0; border: 0; background: transparent; color: var(--danger, #b91c1c); font: inherit; font-size: 10px; cursor: pointer; }
 .office-task-delete:hover { text-decoration: underline; }
+.office-tab-badge { display: inline-grid; place-items: center; min-width: 15px; height: 15px; margin-left: 5px; padding: 0 4px; border-radius: 999px; background: var(--warning, #d97706); color: #fff; font-size: 8px; font-weight: 700; vertical-align: middle; }
+.office-session-chat.is-task { border-radius: 16px; }
+.office-session-chat.is-task .office-session-chat-header { padding: 15px 18px 13px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, var(--surface)), var(--surface)); }
+.office-session-chat.is-task .office-session-chat-header h3 { font-size: 18px; }
+.office-session-chat.is-task .office-task-context { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 280px); gap: 14px; align-items: start; padding: 13px 18px 14px; }
+.office-session-chat.is-task .office-task-context > strong { font-size: 12px; line-height: 1.55; }
+.office-session-chat.is-task .office-task-context .office-subtasks { margin-top: 0; }
+.office-session-chat.is-task > .chat-layout { min-height: 0; }
+.office-chat-drawer { width: min(96vw, 860px); padding: 14px; }
+@media (max-width: 760px) {
+  .office-session-chat.is-task .office-task-context { grid-template-columns: 1fr; gap: 8px; padding: 11px 14px; }
+  .office-session-chat.is-task .office-session-chat-header { padding: 12px 14px; }
+  .office-chat-drawer { padding: 0; }
+}

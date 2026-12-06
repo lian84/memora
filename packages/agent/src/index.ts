@@ -473,6 +473,9 @@ export class AgentService {
     });
 
     const effectiveReasoning = isReasoningLevel(session.thinkingLevel) ? session.thinkingLevel : resolvedReasoning;
+    if (options?.taskId) {
+      session.sessionManager.appendCustomEntry('memora.office-task', { taskId: options.taskId });
+    }
 
     // Associa lo stato per-turno della memoria a questa sessione.
     this.turnMemorySources.set(session.sessionId, sourcesRef);
@@ -1154,6 +1157,7 @@ export class AgentService {
         name: info.name,
         archived: meta.archived,
         ...(meta.projectId ? { projectId: meta.projectId } : {}),
+        ...(meta.officeTaskId ? { officeTaskId: meta.officeTaskId } : {}),
         ...(this.currentAgentInfo(meta.agent ?? null, currentProfiles) ? { agent: this.currentAgentInfo(meta.agent ?? null, currentProfiles) } : {}),
       });
     }
@@ -1177,6 +1181,7 @@ export class AgentService {
           name: entry.session.sessionName,
           archived: false,
           ...(entry.projectId ? { projectId: entry.projectId } : {}),
+          ...(entry.agentRef.officeTaskId ? { officeTaskId: entry.agentRef.officeTaskId } : {}),
           ...(this.currentAgentInfo(entry.agent, currentProfiles) ? { agent: this.currentAgentInfo(entry.agent, currentProfiles) } : {}),
           draft: true,
         });
@@ -1187,7 +1192,7 @@ export class AgentService {
   }
 
   /** Legge archivio e progetto dalle custom entry Pi senza aprire un database. */
-  private async readSessionMeta(sessionId: SessionId, knownSessionFile?: string): Promise<{ archived: boolean; projectId?: string; agent?: SessionAgentSnapshot; mcp?: McpSessionSettings; context: SessionContextSettings; webEnabled: boolean; webSources: WebSource[]; nextWebSourceNumber: number; titleSource?: 'auto' | 'manual'; titleKind?: 'fallback' | 'llm'; titleAttempts?: number }> {
+  private async readSessionMeta(sessionId: SessionId, knownSessionFile?: string): Promise<{ archived: boolean; projectId?: string; officeTaskId?: string; agent?: SessionAgentSnapshot; mcp?: McpSessionSettings; context: SessionContextSettings; webEnabled: boolean; webSources: WebSource[]; nextWebSourceNumber: number; titleSource?: 'auto' | 'manual'; titleKind?: 'fallback' | 'llm'; titleAttempts?: number }> {
     const sessionFile = knownSessionFile ?? await this.findSessionFile(sessionId);
     if (!sessionFile) return { archived: false, context: { ...DEFAULT_SESSION_CONTEXT }, webEnabled: false, webSources: [], nextWebSourceNumber: 1 };
     const sessionManager = SessionManager.open(sessionFile, this.sessionDir);
@@ -1196,6 +1201,7 @@ export class AgentService {
     }>;
     let archived = false;
     let projectId: string | undefined;
+    let officeTaskId: string | undefined;
     let agent: SessionAgentSnapshot | undefined;
     let mcp: McpSessionSettings | undefined;
     let context: SessionContextSettings = { ...DEFAULT_SESSION_CONTEXT };
@@ -1212,6 +1218,10 @@ export class AgentService {
       if (customType === 'memora.project') {
         const value = entry.data?.projectId;
         if (typeof value === 'string' && value) projectId = value;
+      }
+      if (customType === 'memora.office-task') {
+        const value = (entry.data as { taskId?: unknown } | undefined)?.taskId;
+        if (typeof value === 'string' && value) officeTaskId = value;
       }
       if (customType === 'memora.agent') {
         const value = entry.data?.agent;
@@ -1243,7 +1253,7 @@ export class AgentService {
         };
       }
     }
-    return { archived, projectId, ...(agent ? { agent } : {}), ...(mcp ? { mcp } : {}), context, webEnabled, webSources, nextWebSourceNumber, ...(titleSource ? { titleSource } : {}), ...(titleKind ? { titleKind } : {}), ...(titleAttempts !== undefined ? { titleAttempts } : {}) };
+    return { archived, projectId, ...(officeTaskId ? { officeTaskId } : {}), ...(agent ? { agent } : {}), ...(mcp ? { mcp } : {}), context, webEnabled, webSources, nextWebSourceNumber, ...(titleSource ? { titleSource } : {}), ...(titleKind ? { titleKind } : {}), ...(titleAttempts !== undefined ? { titleAttempts } : {}) };
   }
 
   /** Genera il titolo della prima richiesta: fallback locale + eventuale titolo LLM. */
@@ -2505,6 +2515,7 @@ export class AgentService {
             if (event.messageType !== 'user') return undefined;
 
             let projectPrompt: string | undefined;
+            let projectName: string | undefined;
             let includeGlobal = true;
             let includeProjectMemory = true;
             let includeProjectSources = true;
@@ -2512,6 +2523,7 @@ export class AgentService {
             if (activeProjectId && this.config.projectStore) {
               try {
                 const project = await this.config.projectStore.get(activeProjectId);
+                projectName = project?.name;
                 projectPrompt = project?.prompt || undefined;
                 includeGlobal = project?.retrieval.includeGlobal !== false;
                 includeProjectMemory = project?.retrieval.includeProjectMemory !== false;
@@ -2549,6 +2561,12 @@ export class AgentService {
               } catch {
                 // La memoria storica è opzionale: non deve rompere il turno.
               }
+            }
+
+            if (agentRef.officeProjectId) {
+              const label = projectName ? `${projectName} (${agentRef.officeProjectId})` : agentRef.officeProjectId;
+              const scopePrompt = `Sei il Project Manager del progetto ${label}. Il progetto è fissato: crea, leggi, avvia e pubblica solo task e consegne di questo progetto. Non cambiare progetto in questa chat e non usare il PM globale come scorciatoia. Per ogni richiesta usa un requestId stabile; quando tutti i task sono conclusi pubblica una sola Consegna con office_publish_result.`;
+              projectPrompt = [projectPrompt, scopePrompt].filter(Boolean).join('\n\n');
             }
 
             const attachments = attachmentsRef.attachments;

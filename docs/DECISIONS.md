@@ -3310,3 +3310,45 @@ the office files.
 - Project deliverables remain intact even if the originating task is removed.
 - A deletion event is not emitted; the worker treats a missing task as already
   settled.
+
+---
+## ADR-090 — Hidden PM context and visible Office approvals
+**Date:** 2026-12-04
+**Status:** accepted
+
+### Context
+
+The project PM instructions were prepended to every user message by the chat
+composer. They were visible in the transcript and made the PM chat look like a
+technical prompt. Project PM sessions and task sessions also needed a stronger
+sidebar boundary, and pending approvals were only visible in the Regia even when
+the user was working in the Task tab.
+
+### Decision
+
+- Inject the project PM scope into the transient system prompt at
+  `before_agent_start`, using the persisted `officeProjectId`. It is never part
+  of the visible user message.
+- Remove the per-message prompt prefix from the Office chat composer.
+- Strip legacy visible prefixes from already-persisted Office chat transcripts at
+  display time, preserving the user's actual request.
+- Persist `memora.office-task` metadata on specialist sessions and expose
+  `officeTaskId` in the session list. The normal sidebar hides those sessions
+  immediately; the Office snapshot remains the fallback for historical tasks.
+- Project PM sessions remain hidden by the `project-manager` profile; their
+  project scope is reconstructed on resume.
+- Show the approval inbox both in the Regia and at the top of the Task tab, with
+  a count badge on the Task tab.
+- Give the task chat a dedicated layout: wider drawer, no side panel, compact
+  objective/checklist header, and a single reading column for messages.
+
+### Consequences
+
+- PM answers start directly with the user's request; scope rules work in the
+  background and cannot be mistaken for user text.
+- Session metadata is now the authoritative sidebar boundary for new task
+  sessions, not a 10-second polling window.
+- Pending approvals are discoverable from the Task tab without switching back to
+  the Regia.
+- The transcript still contains the hidden system prompt for audit; only its
+  rendering in the Office chat is excluded.

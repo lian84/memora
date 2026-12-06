@@ -206,7 +206,10 @@ Ultimo aggiornamento: 2026-12-03.
 - [x] I composer PM/task nascondono contesto/MCP e ricerca web; il web resta una capability dello specialista.
 - [x] Kanban da sinistra a destra con animazione degli stati, assegnatario e metadati artefatti.
 - [x] Card specialista con stato libero/occupato/approvazione, storico task, impostazioni e chat diretta confinata nell’Ufficio.
-- [x] Sessioni task, chat dirette e sessioni PM filtrate dalla sidebar chat normale.
+- [x] Sessioni task, chat dirette e sessioni PM filtrate dalla sidebar chat normale; le nuove sessioni task hanno `officeTaskId` per il nascondimento immediato.
+- [x] Scope del PM di progetto iniettato come system prompt transitorio, mai come prefisso visibile del messaggio utente.
+- [x] Inbox delle approvazioni in Regia e Task con badge numerico.
+- [x] Layout dedicato della chat task, senza pannello laterale e con header compatto obiettivo/checklist.
 - [ ] Ciclo deterministico di accettazione/revisione con limiti di retry applicati.
 - [x] Limite tentativi e approvazione a tre esiti: approva, rifiuta con revisione collegata oppure chiudi.
 - [ ] Inbox delle approvazioni e gate per singole azioni esterne.

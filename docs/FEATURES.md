@@ -228,7 +228,10 @@ Last updated: 2026-12-03.
 - [x] PM/task composers hide session context/MCP controls and web search; web remains a specialist capability.
 - [x] Left-to-right Kanban with animated status movement, assignee and artifact metadata.
 - [x] Specialist cards with free/busy/approval state, task history, settings and Office-confined direct chat.
-- [x] Task, direct-chat and PM sessions filtered from the normal chat sidebar.
+- [x] Task, direct-chat and PM sessions filtered from the normal chat sidebar; new task sessions are marked with `officeTaskId` for immediate hiding.
+- [x] PM project scope injected as a transient system prompt, never as a visible user-message prefix.
+- [x] Approval inbox in Regia and Task with a count badge.
+- [x] Dedicated panel-free task chat layout with compact objective/checklist header.
 - [ ] Deterministic acceptance/revision loop with enforced retry limits.
 - [x] Task attempt limits and three-way approval: approve, reject with a linked revision, or close.
 - [ ] Approval inbox and action-level gates for external side effects.

@@ -12,7 +12,6 @@ interface OfficeSessionChatProps {
   title: string;
   subtitle?: string;
   projects?: ProjectRecord[];
-  promptPrefix?: string;
   turnProjectId?: string;
   showPanel?: boolean;
   showWebToggle?: boolean;
@@ -23,7 +22,14 @@ interface OfficeSessionChatProps {
   className?: string;
 }
 
-export function OfficeSessionChat({ sessionId, task = null, title, subtitle, projects = [], promptPrefix, turnProjectId, composerContext, onClose, onTurnComplete, className, showPanel, showWebToggle, showTelegramShare }: OfficeSessionChatProps) {
+function stripLegacyOfficePrefix(content: string): string {
+  const [first, ...rest] = content.split('\n\n');
+  if (!first || rest.length === 0) return content;
+  if (first.startsWith('Contesto fissato:') || first.startsWith('Sei la Regia globale.')) return rest.join('\n\n');
+  return content;
+}
+
+export function OfficeSessionChat({ sessionId, task = null, title, subtitle, projects = [], turnProjectId, composerContext, onClose, onTurnComplete, className, showPanel, showWebToggle, showTelegramShare }: OfficeSessionChatProps) {
   const { t } = useI18n();
   const [messages, setMessages] = useState<DisplayChatMessage[]>([]);
   const [loading, setLoading] = useState(Boolean(sessionId));
@@ -33,7 +39,7 @@ export function OfficeSessionChat({ sessionId, task = null, title, subtitle, pro
     if (!sessionId) { setMessages([]); setLoading(false); return; }
     try {
       const next = (await getSessionMessages(sessionId))
-        .map((message, index) => ({ ...message, id: `office-${message.timestamp}-${index}` }))
+        .map((message, index) => ({ ...message, content: message.role === 'user' ? stripLegacyOfficePrefix(message.content) : message.content, id: `office-${message.timestamp}-${index}` }))
         .filter(message => !(message.role === 'user' && (message.content.includes('TASK ASSEGNATO') || message.content.includes('MISSIONE DEL BOT') || message.content.includes('REGOLE DI LAVORO'))));
       setMessages(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
       setError(null);
@@ -59,7 +65,7 @@ export function OfficeSessionChat({ sessionId, task = null, title, subtitle, pro
   }, [load, onTurnComplete]);
 
   return (
-    <section className={`office-session-chat${className ? ` ${className}` : ''}`} aria-label={title}>
+    <section className={`office-session-chat${task ? ' is-task' : ''}${className ? ` ${className}` : ''}`} aria-label={title}>
       <header className="office-session-chat-header">
         <div>
           <span className="office-eyebrow">{t('Ufficio')}</span>
@@ -91,9 +97,8 @@ export function OfficeSessionChat({ sessionId, task = null, title, subtitle, pro
           agentProfiles={[]}
           agent={null}
           allowAgentPicker={false}
-          promptPrefix={promptPrefix}
           turnProjectId={turnProjectId}
-          showPanel={showPanel}
+          showPanel={showPanel ?? false}
           showWebToggle={showWebToggle}
           showTelegramShare={showTelegramShare}
           composerContext={composerContext}

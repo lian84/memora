@@ -37,7 +37,13 @@ Implemented:
 - task approval with three outcomes: Approve, Reject with revision, Close;
 - task, direct-chat and PM sessions are filtered from the normal sidebar;
 - task chat hides the internal prompt/personality envelope and shows the
-  objective/checklist instead;
+  objective/checklist instead, with a dedicated wider reading layout and no side
+  panel;
+- project PM scope instructions live in the transient system prompt and never
+  appear as a user-message prefix;
+- new task sessions carry `officeTaskId` and are hidden from the normal sidebar
+  immediately;
+- approval inbox in both Regia and Task, with a count badge on the Task tab;
 - task approval gates with artifact previews; raw technical output is collapsed;
 - web search remains a specialist capability and is hidden from the PM/task
   composers;
