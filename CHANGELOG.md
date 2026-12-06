@@ -6,6 +6,12 @@ All notable changes to Memora are documented here.
 
 ### Added
 
+- **Impaginatore** Office bot and `layout_document` tool: Markdown content can
+  be converted into PDF, DOCX or PPTX with a shared request template. One layout
+  task can create several artifacts in the same turn.
+- PM preference-aware planning: `memory_search` checks global memory before the
+  PM asks for a style/format preference; missing preferences produce one concise
+  clarification question.
 - Shared `OfficeRequestBrief` per request: the PM defines format, style, layout,
   template and common acceptance criteria before fan-out; every task with the
   same `requestId` receives the same brief and template.

@@ -317,7 +317,7 @@ async function main() {
     const office = await authFetch(`${baseUrl}/api/office`);
     assert.equal(office.status, 200, 'GET /api/office deve funzionare');
     const officeBody = await office.json();
-    assert.equal(officeBody.bots.length, 5, 'l\'ufficio deve inizializzare cinque bot');
+    assert.equal(officeBody.bots.length, 6, 'l\'ufficio deve inizializzare sei bot');
     assert.ok(officeBody.tasks.length === 0, 'l\'ufficio smoke deve partire senza task');
     const createdOfficeTask = await authFetch(`${baseUrl}/api/office/tasks`, {
       method: 'POST',

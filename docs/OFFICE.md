@@ -10,10 +10,11 @@ orchestrator; specialist chats remain inside the Office.
 
 Implemented:
 
-- persistent office roster with five default bots:
+- persistent office roster with six default bots:
   - Project Manager;
   - Scout;
   - Scribe;
+  - Impaginatore;
   - Librarian;
   - Sentinel;
 - per-bot provider, model, reasoning, mission, memory scope, approval policy,
@@ -27,6 +28,8 @@ Implemented:
   sessions live only in the Office, never in the project sidebar;
 - a project PM has a fixed `projectId`: it cannot create, read or publish tasks
   for another project; the global Regia can inspect the portfolio;
+- PM planning checks global memory with `memory_search` before asking for a
+  preference; it asks only when the preference is missing;
 - PM tools to list bots/projects/tasks, define a shared request brief, create
   and start specialist tasks, wait for results and publish one structured
   **Consegna** per request;
@@ -60,6 +63,8 @@ Implemented:
   them with `office_update_subtask`;
 - handoff notes in `files/notes/<requestId>/` and final deliverables promoted to
   `artifacts/<requestId>/` in the project;
+- the Impaginatore bot converts Markdown into PDF, DOCX or PPTX with the shared
+  request template; one task can create several artifacts with `layout_document`;
 - a project **Consegne** section with one structured delivery per completed PM
   request: report, artifacts, task IDs and handoff-note links;
 - multiple deferred artifacts per turn are queued instead of overwritten;

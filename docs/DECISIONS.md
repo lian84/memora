@@ -3401,3 +3401,45 @@ orchestration details.
 - `requests.json` and the control-session map survive restarts.
 - A deterministic PDF renderer remains the strongest future guarantee for
   pixel-identical output.
+
+---
+## ADR-092 — Layout specialist and preference-aware planning
+**Date:** 2026-12-04
+**Status:** accepted
+
+### Context
+
+Content specialists were also choosing layout, so PDFs, DOCX and PPTX files from
+the same request diverged. A dedicated layout role can reuse one template across
+multiple artifacts in a single turn. The PM also assigned work before checking
+whether the user had already expressed format or style preferences in global
+memory.
+
+### Decision
+
+- Add a sixth default Office bot, **Impaginatore**, using the existing `designer`
+  profile. It receives Markdown and layout briefs and creates PDF, DOCX or PPTX
+  artifacts without rewriting the content.
+- Add the `layout_document` tool so one layout task can create several artifacts
+  in one turn. Each call carries its own content but the task brief supplies the
+  shared template, fonts, margins, headers and footers.
+- Seed the new bot into existing office rosters without overwriting user
+  configuration.
+- Add `memory_search` to the PM tools. Before asking a preference, the PM searches
+  global memory; if the preference is present it applies it instead of asking.
+- Update the PM planning prompt: plan, check memory, ask one concise question
+  only when a missing preference changes the result, save the request brief,
+  then create tasks.
+- Keep the visible PM concise: no process narration, task IDs or status dumps.
+
+### Consequences
+
+- Content and layout are separated: Scribe produces Markdown, Impaginatore turns
+  it into deliverables with a consistent template.
+- One layout task can output multiple files, using the first specification as the
+  template for the rest.
+- Existing users receive Impaginatore on the next Office load.
+- Preference lookup depends on the quality of global memory; if no relevant
+  entry exists, the PM asks.
+- The layout tool still relies on the model following the brief; a deterministic
+  document renderer remains the strongest future guarantee.

@@ -3300,3 +3300,49 @@ dettagli interni.
 - `requests.json` e la mappa delle sessioni di controllo sopravvivono ai riavvii.
 - Un renderer PDF deterministico resta la garanzia futura più forte per un
   output identico.
+
+---
+## ADR-092 — Specialista impaginazione e pianificazione con preferenze
+**Data:** 2026-12-04
+**Stato:** accepted
+
+### Contesto
+
+Gli specialisti di contenuto sceglievano anche il layout, quindi PDF, DOCX e PPTX
+della stessa richiesta divergevano. Un ruolo dedicato può riusare lo stesso
+template per più artefatti nello stesso turno. Inoltre il PM assegnava il lavoro
+senza verificare se l’utente avesse già espresso preferenze di formato o stile
+nella memoria globale.
+
+### Decisione
+
+- Aggiungere un sesto bot Office predefinito, **Impaginatore**, che usa il profilo
+  esistente `designer`. Riceve Markdown e brief di layout e crea PDF, DOCX o PPTX
+  senza riscrivere il contenuto.
+- Aggiungere il tool `layout_document`, così un task di impaginazione può creare
+  più artefatti nello stesso turno. Ogni chiamata porta il proprio contenuto, ma
+  il brief del task fornisce template, font, margini, intestazioni e piè di pagina
+  condivisi.
+- Inserire il nuovo bot nei roster esistenti senza sovrascrivere la configurazione
+  dell’utente.
+- Aggiungere `memory_search` ai tool del PM. Prima di chiedere una preferenza, il
+  PM cerca nella memoria globale; se è presente la applica senza chiederla.
+- Aggiornare il prompt di pianificazione: pianifica, controlla la memoria, fai una
+  sola domanda concisa solo se manca una preferenza che cambia il risultato, salva
+  il brief e poi crea i task.
+- Mantenere sintetico il PM visibile: niente narrazione del processo, ID task o
+  dump di stato.
+
+### Conseguenze
+
+- Contenuto e impaginazione sono separati: Scribe produce Markdown, Impaginatore
+  lo trasforma in deliverable con un template coerente.
+- Un task di impaginazione può produrre più file, usando la prima specifica come
+  template per gli altri.
+- Gli utenti esistenti ricevono Impaginatore al successivo caricamento
+  dell’Ufficio.
+- La ricerca delle preferenze dipende dalla qualità della memoria globale; se non
+  esiste una voce pertinente, il PM chiede.
+- Il tool di impaginazione dipende comunque dal fatto che il modello segua il
+  brief; un renderer documentale deterministico resta la garanzia futura più
+  forte.

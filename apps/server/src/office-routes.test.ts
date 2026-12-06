@@ -35,7 +35,7 @@ describe('office routes', () => {
     try {
       const snapshot = await app.inject({ method: 'GET', url: '/api/office' });
       expect(snapshot.statusCode).toBe(200);
-      expect(snapshot.json().bots).toHaveLength(5);
+      expect(snapshot.json().bots).toHaveLength(6);
       const created = await app.inject({
         method: 'POST',
         url: '/api/office/tasks',

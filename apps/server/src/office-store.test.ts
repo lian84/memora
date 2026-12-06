@@ -23,6 +23,7 @@ describe('OfficeStore', () => {
       'pm',
       'scout',
       'scribe',
+      'impaginatore',
       'librarian',
       'sentinel',
     ]);
@@ -187,8 +188,8 @@ describe('OfficeStore', () => {
       artifacts: [{ id: 'art_1', kind: 'pdf' }],
     });
     expect(reloaded.snapshot().summary).toMatchObject({
-      totalBots: 5,
-      activeBots: 5,
+      totalBots: 6,
+      activeBots: 6,
       completedTasks: 1,
       failedTasks: 0,
     });

@@ -189,7 +189,7 @@ Ultimo aggiornamento: 2026-12-03.
 
 ## 10. Ufficio e bot
 
-- [x] Roster Office persistente con Project Manager, Scout, Scribe, Librarian e Sentinel.
+- [x] Roster Office persistente con Project Manager, Scout, Scribe, Impaginatore, Librarian e Sentinel.
 - [x] Provider, modello, reasoning, missione, scope memoria, policy di approvazione, accesso web e limiti per bot.
 - [x] Creazione dei task solo tramite PM, con progetto, obiettivo e criteri di accettazione opzionali.
 - [x] Esecuzione tramite l’`AgentService` esistente di Pi Coding Agent; i task in esecuzione diventano interrotti dopo un riavvio.
@@ -209,6 +209,8 @@ Ultimo aggiornamento: 2026-12-03.
 - [x] Sessioni task, chat dirette e sessioni PM filtrate dalla sidebar chat normale; le nuove sessioni task hanno `officeTaskId` per il nascondimento immediato.
 - [x] Scope del PM di progetto iniettato come system prompt transitorio, mai come prefisso visibile del messaggio utente.
 - [x] Brief condiviso con formato/stile/layout/template, iniettato in tutti i task della richiesta.
+- [x] Specialista impaginazione converte Markdown in PDF/DOCX/PPTX; un task può creare più artefatti con template condiviso.
+- [x] Il PM controlla le preferenze nella memoria globale prima di chiedere chiarimenti.
 - [x] Sessione PM di controllo nascosta per l’orchestrazione eventi; i turni del worker non compaiono nella chat PM.
 - [x] Inbox delle approvazioni in Regia e Task con badge numerico.
 - [x] Layout dedicato della chat task, senza pannello laterale e con header compatto obiettivo/checklist.

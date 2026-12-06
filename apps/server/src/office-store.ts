@@ -469,6 +469,13 @@ export class OfficeStore {
         migrated = true;
       }
     }
+    if (!bots.some(bot => bot.id === 'impaginatore')) {
+      const seed = DEFAULT_OFFICE_BOTS.find(bot => bot.id === 'impaginatore');
+      if (seed) {
+        bots.push(normalizeBot(seed, undefined, this.now()));
+        migrated = true;
+      }
+    }
     if (migrated) await this.persistBots(bots);
     return bots;
   }

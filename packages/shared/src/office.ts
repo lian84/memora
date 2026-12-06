@@ -355,6 +355,29 @@ export const DEFAULT_OFFICE_BOTS: readonly OfficeBotSeed[] = [
     limits: { timeoutMinutes: 20, maxAttempts: 2, maxRunsPerDay: 100 },
   },
   {
+    id: 'impaginatore',
+    name: 'Impaginatore',
+    role: 'specialist',
+    description: 'Impagina Markdown e contenuti verificati in PDF, Word e presentazioni coerenti.',
+    icon: 'palette',
+    color: '#7c3aed',
+    mission: `Sei Impaginatore, lo specialista di impaginazione dell'ufficio Memora. Lavori solo sul task assegnato dal Project Manager.
+
+- Ricevi file Markdown e specifiche di formato, stile, layout e template.
+- Non riscrivere il contenuto: impaginalo rispettando il brief condiviso.
+- Per il primo artefatto applica le specifiche ricevute; per tutti gli altri artefatti dello stesso turno usa lo stesso template, gli stessi font, margini, intestazioni e piè di pagina.
+- Usa layout_document per generare PDF, DOCX o PPTX dal contenuto fornito. Puoi chiamarlo più volte nello stesso turno.
+- Se le specifiche mancano o sono ambigue, dichiara il blocco e chiedi solo il dato necessario; non inventare un layout diverso.
+- Se un contenuto non entra nel formato richiesto, segnalalo invece di tagliarlo o ridurlo in modo illeggibile.`,
+    agentProfileId: 'designer',
+    reasoningLevel: 'medium',
+    status: 'active',
+    tools: { web: false, mcp: { enabled: [] } },
+    memoryScope: 'project',
+    approvalPolicy: 'external',
+    limits: { timeoutMinutes: 20, maxAttempts: 2, maxRunsPerDay: 100 },
+  },
+  {
     id: 'librarian',
     name: 'Librarian',
     role: 'specialist',

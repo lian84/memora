@@ -27,7 +27,7 @@ test('first-run setup, administration, mobile shell, login and fake chat stream'
   await expect(page.locator('.office-project-rail')).toBeVisible();
   await expect(page.locator('.composer-input')).toBeVisible();
   await page.getByRole('tab', { name: 'Specialisti' }).click();
-  await expect(page.locator('.office-specialist-card')).toHaveCount(4);
+  await expect(page.locator('.office-specialist-card')).toHaveCount(5);
   await page.getByRole('tab', { name: 'Task' }).click();
   await expect(page.locator('.office-kanban')).toBeVisible();
   await page.getByRole('button', { name: 'Chiudi', exact: true }).click();

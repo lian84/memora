@@ -10,10 +10,11 @@ orchestratore; le chat degli specialisti restano dentro l’Ufficio.
 
 Implementato:
 
-- roster Office persistente con cinque bot predefiniti:
+- roster Office persistente con sei bot predefiniti:
   - Project Manager;
   - Scout;
   - Scribe;
+  - Impaginatore;
   - Librarian;
   - Sentinel;
 - provider, modello, reasoning, missione, scope memoria, policy di
@@ -28,6 +29,8 @@ Implementato:
   di progetto vivono solo nell’Ufficio, mai nella sidebar del progetto;
 - un PM di progetto ha un `projectId` fissato: non può creare, leggere o
   pubblicare task di altri progetti; la Regia globale vede il portfolio;
+- pianificazione PM con `memory_search` sulla memoria globale prima di chiedere
+  una preferenza; chiede solo se manca;
 - tool PM per elencare bot/progetti/task, definire un brief condiviso, creare e
   avviare task, attendere i risultati e pubblicare una **Consegna** strutturata
   per richiesta;
@@ -63,6 +66,9 @@ Implementato:
   le aggiornano con `office_update_subtask`;
 - note di handoff in `files/notes/<requestId>/` e deliverable finali promossi in
   `artifacts/<requestId>/` nel progetto;
+- il bot Impaginatore converte Markdown in PDF, DOCX o PPTX con il template
+  condiviso della richiesta; un task può creare più artefatti con
+  `layout_document`;
 - sezione **Consegne** del progetto con una consegna strutturata per ogni
   richiesta PM conclusa: relazione, artefatti, task e link alle note;
 - più artefatti differiti per turno vengono accodati invece di sovrascriversi;
