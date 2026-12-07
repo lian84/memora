@@ -71,6 +71,8 @@ interface ChatProps {
   showTelegramShare?: boolean;
   /** Chat di sola lettura: nasconde il composer. */
   readOnly?: boolean;
+  /** Nome mostrato per i messaggi dell'assistente. */
+  assistantLabel?: string;
   /** Scelte rapide mostrate sopra il composer. */
   quickReplies?: Array<{ id: string; label: string }>;
   onQuickReply?: (id: string, label: string) => void;
@@ -84,7 +86,7 @@ function getMemorySources(payload: unknown): MemorySource[] {
     return typeof value.relativePath === 'string' && typeof value.category === 'string' && (typeof value.heading === 'string' || value.heading === null) && typeof value.startLine === 'number' && typeof value.endLine === 'number';
   });
 }
-export function Chat({ sessionId, messages, onStartTurn, onStreamingUpdate, onTurnComplete, onSessionTitle, turnStatus = null, queuedTurn = null, onTruncateFromMessage, project = null, projects = [], onSessionUnavailable, agentProfiles = [], agent = null, onAgentChange, allowAgentPicker = false, onRefreshMessages, composerContext, promptPrefix, turnProjectId, showPanel = true, showWebToggle = true, showTelegramShare = true, readOnly = false, quickReplies = [], onQuickReply }: ChatProps) {
+export function Chat({ sessionId, messages, onStartTurn, onStreamingUpdate, onTurnComplete, onSessionTitle, turnStatus = null, queuedTurn = null, onTruncateFromMessage, project = null, projects = [], onSessionUnavailable, agentProfiles = [], agent = null, onAgentChange, allowAgentPicker = false, onRefreshMessages, composerContext, promptPrefix, turnProjectId, showPanel = true, showWebToggle = true, showTelegramShare = true, readOnly = false, quickReplies = [], onQuickReply, assistantLabel = 'Memo' }: ChatProps) {
   const { t } = useI18n();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeAssistantIdRef = useRef<string | null>(null);
@@ -707,7 +709,7 @@ function messageTitle(content: string, html: string | null, t: (source: string) 
 
         {messages.map((message) => (
           <div className="message-row" key={message.id}>
-            <Message role={message.role} content={message.content} timestamp={message.timestamp} streaming={message.streaming} attachments={message.attachments} sessionId={sessionId} onExportPdf={message.role === 'assistant' && !isStreaming ? () => void handleExportPdf(message) : undefined} onSaveMemory={message.role === 'assistant' && !isStreaming ? () => void handleSaveMemory(message) : undefined} onRegenerate={message.role === 'assistant' && !isStreaming ? () => handleRegenerate(message) : undefined} onEditText={message.role === 'user' && message.entryId && !isStreaming ? (text: string) => handleEditMessage(message, text) : undefined} exportingPdf={pdfExportingId === message.id} hideHtmlCode={message.role === 'assistant' && artifacts.some(artifact => artifact.kind === 'pdf' || artifact.kind === 'html' || artifact.kind === 'pptx')} webSources={webSources} artifacts={artifactsForMessage(message)} onReviewArtifact={message.role === 'assistant' && !isStreaming ? (artifact) => void handleReviewArtifact(artifact) : undefined} reviewingArtifactId={reviewingArtifactId} reasoning={message.role === 'assistant' ? (message.id === lastAssistantMessageId && (!turnStream.isActive || activeAssistantIdRef.current === message.id) ? turnStream.reasoning || message.reasoning : message.reasoning) : undefined} reasoningStreaming={message.role === 'assistant' && message.id === lastAssistantMessageId && turnStream.isActive} />
+            <Message role={message.role} assistantLabel={assistantLabel} content={message.content} timestamp={message.timestamp} streaming={message.streaming} attachments={message.attachments} sessionId={sessionId} onExportPdf={message.role === 'assistant' && !isStreaming ? () => void handleExportPdf(message) : undefined} onSaveMemory={message.role === 'assistant' && !isStreaming ? () => void handleSaveMemory(message) : undefined} onRegenerate={message.role === 'assistant' && !isStreaming ? () => handleRegenerate(message) : undefined} onEditText={message.role === 'user' && message.entryId && !isStreaming ? (text: string) => handleEditMessage(message, text) : undefined} exportingPdf={pdfExportingId === message.id} hideHtmlCode={message.role === 'assistant' && artifacts.some(artifact => artifact.kind === 'pdf' || artifact.kind === 'html' || artifact.kind === 'pptx')} webSources={webSources} artifacts={artifactsForMessage(message)} onReviewArtifact={message.role === 'assistant' && !isStreaming ? (artifact) => void handleReviewArtifact(artifact) : undefined} reviewingArtifactId={reviewingArtifactId} reasoning={message.role === 'assistant' ? (message.id === lastAssistantMessageId && (!turnStream.isActive || activeAssistantIdRef.current === message.id) ? turnStream.reasoning || message.reasoning : message.reasoning) : undefined} reasoningStreaming={message.role === 'assistant' && message.id === lastAssistantMessageId && turnStream.isActive} />
           </div>
         ))}
 
@@ -743,10 +745,11 @@ function messageTitle(content: string, html: string | null, t: (source: string) 
             </div>
           </aside>
         )}
-        {turnStream.isActive && !activeAssistantIdRef.current && (
+        {turnStream.isActive && !activeAssistantIdRef.current && !messages.some(message => message.role === 'assistant' && turnStream.turn && message.timestamp >= turnStream.turn.createdAt) && (
           <div className="message-row">
             <Message
               role="assistant"
+              assistantLabel={assistantLabel}
               content={turnStream.content || t(effectiveTurnStatus === 'queued' ? 'In coda…' : 'Memo sta rispondendo…')}
               timestamp={Date.now()}
               streaming

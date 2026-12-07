@@ -24,6 +24,7 @@ interface MessageProps {
   reviewingArtifactId?: string | null;
   reasoning?: string;
   reasoningStreaming?: boolean;
+  assistantLabel?: string;
 }
 
 const roleLabel: Record<string, string> = {
@@ -32,7 +33,7 @@ const roleLabel: Record<string, string> = {
   assistant: 'Memo',
 };
 
-export function Message({ role, content, timestamp, streaming = false, attachments = [], sessionId, onExportPdf, onSaveMemory, onRegenerate, onEditText, exportingPdf = false, hideHtmlCode = false, webSources = [], artifacts = [], onReviewArtifact, reviewingArtifactId = null, reasoning = '', reasoningStreaming = false }: MessageProps) {
+export function Message({ role, content, timestamp, streaming = false, attachments = [], sessionId, onExportPdf, onSaveMemory, onRegenerate, onEditText, exportingPdf = false, hideHtmlCode = false, webSources = [], artifacts = [], onReviewArtifact, reviewingArtifactId = null, reasoning = '', reasoningStreaming = false, assistantLabel = 'Memo' }: MessageProps) {
   const { t, language } = useI18n();
   const [editing, setEditing] = useState(false);
   const [editText, setEditText] = useState(content);
@@ -110,7 +111,7 @@ export function Message({ role, content, timestamp, streaming = false, attachmen
     <article className={`message message-${role}`}>
       <header className="message-header">
         {role === 'assistant' && <img className="message-avatar" src="/brand/memora-avatar.png" alt="" aria-hidden="true" />}
-        <span className="message-author">{t(roleLabel[role]!)}</span>
+        <span className="message-author">{t(role === 'assistant' ? assistantLabel : roleLabel[role]!)}</span>
         <time className="message-time" dateTime={new Date(timestamp).toISOString()}>{time}</time>
         {streaming && <span className="message-streaming">{t('in corso')}</span>}
       </header>

@@ -2561,3 +2561,8 @@ html[data-theme="dark"] .brand-logo-dark { display: block; }
 .quick-replies button { padding: 7px 10px; border: 1px solid var(--accent-border); border-radius: 999px; background: var(--surface); color: var(--accent-strong); font: inherit; font-size: 11px; cursor: pointer; }
 .quick-replies button:hover { background: var(--accent-soft); }
 .office-question-prompt { padding: 11px 16px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); color: var(--text); font-size: 12px; line-height: 1.5; }
+.office-task-link, .office-task-delete { display: inline-flex; align-items: center; justify-content: center; min-height: 25px; margin-top: 7px; padding: 0 9px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); font: inherit; font-size: 9px; font-weight: 650; cursor: pointer; }
+.office-task-link { color: var(--accent-strong); border-color: var(--accent-border); }
+.office-task-link:hover { background: var(--accent-soft); }
+.office-task-delete { margin-left: 5px; color: var(--danger, #b91c1c); border-color: color-mix(in srgb, var(--danger) 28%, var(--border)); background: transparent; }
+.office-task-delete:hover { background: color-mix(in srgb, var(--danger) 8%, transparent); text-decoration: none; }

@@ -481,6 +481,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
                 showTelegramShare={false}
                 question={activeQuestion}
                 onAnswerQuestion={(question, answer) => { void answerOfficeQuestion(question.id, answer).then(() => load(true)).catch(err => setError(err instanceof Error ? err.message : String(err))); }}
+                assistantLabel="Memo Bot"
                 onTurnComplete={() => onSessionsChanged?.()}
               />
             )}
@@ -518,7 +519,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
                       <div className="office-task-meta">{task.projectId && <span>{projectName.get(task.projectId) ?? task.projectId}</span>}<span>{t('Tentativo {attempt}/{max}', { attempt: task.attempts, max: task.maxAttempts })}</span>{task.artifacts.length > 0 && <span>{t('{count} artefatti', { count: task.artifacts.length })}</span>}</div>
                       <OfficeSubtaskChecklist subtasks={task.subtasks ?? []} compact />
                       {task.status === 'waiting_approval' && <div className="office-approval-actions"><button type="button" className="admin-primary" onClick={() => void decide(task, 'approve')}>{t('Approva')}</button><button type="button" className="admin-secondary" onClick={() => setDecision({ task, action: 'reject' })}>{t('Rifiuta e correggi')}</button><button type="button" className="admin-secondary" onClick={() => setDecision({ task, action: 'close' })}>{t('Chiudi')}</button></div>}
-                      {task.sessionId && <button type="button" className="office-task-link" onClick={() => openTaskChat(task)}>{t('Apri chat del task')}</button>}
+                      {task.sessionId && <button type="button" className="office-task-link" onClick={() => openTaskChat(task)}>{t('Processo')}</button>}
                       {isDeletableTask(task) && <button type="button" className="office-task-delete" onClick={() => { setDeleteError(null); setTaskToDelete(task); }}>{task.status === 'queued' || task.status === 'revision_requested' ? t('Rimuovi dalla coda') : t('Elimina task')}</button>}
                     </article>
                   ))}
@@ -546,7 +547,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
                 {activeProjectTasks.filter(task => task.botId === selectedDetailBot.id).map(task => (
                   <article className="office-specialist-task" key={task.id}>
                     <div><span className={`office-task-status ${taskTone(task.status)}`}>{t(TASK_LABELS[task.status])}</span><h4>{task.objective}</h4><small>{task.projectId ? projectName.get(task.projectId) ?? task.projectId : t('Nessun progetto')} · {task.attempts}/{task.maxAttempts}</small><OfficeSubtaskChecklist subtasks={task.subtasks ?? []} compact /></div>
-                    {task.sessionId && <button type="button" className="admin-secondary" onClick={() => openTaskChat(task)}>{t('Apri chat')}</button>}
+                    {task.sessionId && <button type="button" className="admin-secondary" onClick={() => openTaskChat(task)}>{t('Processo')}</button>}
                   </article>
                 ))}
                 {activeProjectTasks.every(task => task.botId !== selectedDetailBot.id) && <p className="office-empty">{t('Nessun task per questo specialista.')}</p>}
@@ -580,7 +581,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
             <OfficeSessionChat
               sessionId={chatTask.sessionId}
               task={activeChatTask}
-              title={`${botName.get(chatTask.botId) ?? chatTask.botId}`}
+              title={`${t('Processo')} · ${botName.get(chatTask.botId) ?? chatTask.botId}`}
               subtitle={t('Lavoro dello specialista · sola lettura')}
               readOnly
               projects={projects}
@@ -609,7 +610,7 @@ export function OfficePage({ onClose, onSessionsChanged, onOpenProjectSettings }
                 <article className={`office-closed-row${task.archived ? ' is-archived' : ''}`} key={task.id}>
                   <div><span className={`office-task-status ${taskTone(task.status)}`}>{t(TASK_LABELS[task.status])}</span>{task.archived && <span className="office-archive-badge">{t('Archiviato')}</span>}<h4>{task.objective}</h4><small>{botName.get(task.botId) ?? task.botId} · {task.projectId ? projectName.get(task.projectId) ?? task.projectId : t('Nessun progetto')} · {new Date(task.finishedAt ?? task.updatedAt).toLocaleString()}</small></div>
                   <div className="office-closed-actions">
-                    {task.sessionId && <button type="button" className="office-task-link" onClick={() => { setClosedOpen(false); openTaskChat(task); }}>{t('Apri chat')}</button>}
+                    {task.sessionId && <button type="button" className="office-task-link" onClick={() => { setClosedOpen(false); openTaskChat(task); }}>{t('Processo')}</button>}
                     <button type="button" className="admin-secondary" onClick={() => void toggleArchive(task, !task.archived)}>{task.archived ? t('Ripristina') : t('Archivia')}</button>
                     <button type="button" className="office-task-delete" onClick={() => { setClosedOpen(false); setDeleteError(null); setTaskToDelete(task); }}>{t('Elimina')}</button>
                   </div>

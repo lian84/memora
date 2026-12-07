@@ -18,6 +18,7 @@ interface OfficeSessionChatProps {
   showTelegramShare?: boolean;
   readOnly?: boolean;
   question?: OfficeQuestion | null;
+  assistantLabel?: string;
   onAnswerQuestion?: (question: OfficeQuestion, answer: string) => void;
   composerContext?: ReactNode;
   onClose?: () => void;
@@ -50,7 +51,7 @@ function hideLegacyWorkerTurns<T extends { role: 'user' | 'assistant'; content: 
   return visible;
 }
 
-export function OfficeSessionChat({ sessionId, task = null, title, subtitle, projects = [], turnProjectId, composerContext, onClose, onTurnComplete, className, showPanel, showWebToggle, showTelegramShare, readOnly = false, question = null, onAnswerQuestion }: OfficeSessionChatProps) {
+export function OfficeSessionChat({ sessionId, task = null, title, subtitle, projects = [], turnProjectId, composerContext, onClose, onTurnComplete, className, showPanel, showWebToggle, showTelegramShare, readOnly = false, question = null, onAnswerQuestion, assistantLabel = 'Memo' }: OfficeSessionChatProps) {
   const { t } = useI18n();
   const [messages, setMessages] = useState<DisplayChatMessage[]>([]);
   const [loading, setLoading] = useState(Boolean(sessionId));
@@ -116,7 +117,7 @@ export function OfficeSessionChat({ sessionId, task = null, title, subtitle, pro
           onStreamingUpdate={streaming}
           onTurnComplete={complete}
           onSessionTitle={() => void load()}
-          onRefreshMessages={load}
+          onRefreshMessages={task ? load : undefined}
           project={null}
           projects={projects}
           agentProfiles={[]}
@@ -127,6 +128,7 @@ export function OfficeSessionChat({ sessionId, task = null, title, subtitle, pro
           readOnly={readOnly}
           quickReplies={question?.options.map((label, index) => ({ id: `${question.id}:${index}`, label })) ?? []}
           onQuickReply={(_id, label) => { if (question) onAnswerQuestion?.(question, label); }}
+          assistantLabel={assistantLabel}
           showWebToggle={showWebToggle}
           showTelegramShare={showTelegramShare}
           composerContext={composerContext}
