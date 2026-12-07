@@ -49,6 +49,8 @@ Implemented:
   closed/archived tasks with archive/restore actions;
 - a global approval dialog exposes pending approvals from every project;
 - task, direct-chat and PM sessions are filtered from the normal sidebar;
+- task-history buttons open a read-only **Processo** view; the PM assistant is
+  labelled **Memo Bot**;
 - task chat hides the internal prompt/personality envelope and shows the
   objective/checklist instead, with a dedicated wider reading layout, no side
   panel and no composer;

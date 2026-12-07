@@ -53,6 +53,8 @@ Implementato:
   tutti i chiusi/archiviati con azioni di archiviazione/ripristino;
 - una finestra globale delle approvazioni mostra quelle di tutti i progetti;
 - sessioni task, chat dirette e sessioni PM filtrate dalla sidebar normale;
+- i pulsanti dello storico aprono una vista **Processo** in sola lettura; il PM
+  è etichettato **Memo Bot**;
 - la chat del task nasconde l’envelope interno/personalità e mostra
   obiettivo/checklist, con un layout di lettura dedicato più largo, senza pannello
   laterale e senza composer;

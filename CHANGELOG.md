@@ -6,6 +6,10 @@ All notable changes to Memora are documented here.
 
 ### Added
 
+- Office UI polish: the PM assistant is labelled **Memo Bot**, task history
+  buttons are labelled **Processo**, specialist chats are read-only, the task
+  deletion dialog no longer repeats the objective, and duplicate streaming
+  reasoning placeholders are suppressed.
 - Task runtime disposal: completed/terminal task sessions release their Pi
   runtime while keeping transcripts, artifacts and task metadata. This prevents
   memory growth proportional to the number of completed tasks.
