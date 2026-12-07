@@ -182,6 +182,37 @@ describe('OfficeStore', () => {
     expect(withSession).toMatchObject({ status: 'running', sessionId: 'session-office-1' });
   });
 
+  it('does not duplicate an impaginatore task with the same request and inputs', async () => {
+    const { store } = await fixture();
+    const first = await store.createTask({
+      botId: 'impaginatore',
+      projectId: 'alpha',
+      requestId: 'req-layout',
+      objective: 'Impagina la scheda',
+      dependsOn: [],
+      inputRefs: ['artifacts/req-layout/task_src/scheda.md'],
+    });
+    const second = await store.createTask({
+      botId: 'impaginatore',
+      projectId: 'alpha',
+      requestId: 'req-layout',
+      objective: 'Impagina la scheda in PDF e DOCX',
+      dependsOn: [],
+      inputRefs: ['artifacts/req-layout/task_src/scheda.md'],
+    });
+    expect(second.id).toBe(first.id);
+    expect(store.listTasks()).toHaveLength(1);
+    const other = await store.createTask({
+      botId: 'impaginatore',
+      projectId: 'alpha',
+      requestId: 'req-layout',
+      objective: 'Impagina il glossario',
+      dependsOn: [],
+      inputRefs: ['artifacts/req-layout/task_src/glossario.md'],
+    });
+    expect(other.id).not.toBe(first.id);
+  });
+
   it('creates, starts and finishes a task with artifacts', async () => {
     const { root, store } = await fixture();
     const task = await store.createTask({

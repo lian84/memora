@@ -62,12 +62,29 @@ function normalizeArtifact(value: unknown): OfficeDeliveryArtifact | undefined {
   }
 }
 
+function artifactKey(item: OfficeDeliveryArtifact): string {
+  return `${item.kind ?? ''}:${item.name.trim().toLowerCase()}`;
+}
+
+/** Un solo artefatto per nome/formato; le copie Markdown sono sorgenti, non consegne. */
+function uniqueDeliveryArtifacts(items: OfficeDeliveryArtifact[]): OfficeDeliveryArtifact[] {
+  const seen = new Set<string>();
+  const unique = items.filter(item => {
+    const key = artifactKey(item);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const finalFiles = unique.filter(item => item.kind && item.kind !== 'markdown' && item.kind !== 'text');
+  return (finalFiles.length > 0 ? finalFiles : unique).slice(0, MAX_ARTIFACTS);
+}
+
 function normalizeDelivery(value: unknown): OfficeDelivery | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const record = value as Record<string, unknown>;
   if (typeof record.id !== 'string' || typeof record.projectId !== 'string' || typeof record.requestId !== 'string' || typeof record.title !== 'string' || typeof record.summary !== 'string') return undefined;
   if (!PROJECT_ID.test(record.projectId) || !REQUEST_ID.test(record.requestId)) return undefined;
-  const artifacts = Array.isArray(record.artifacts) ? record.artifacts.flatMap(item => normalizeArtifact(item) ?? []).slice(0, MAX_ARTIFACTS) : [];
+  const artifacts = Array.isArray(record.artifacts) ? uniqueDeliveryArtifacts(record.artifacts.flatMap(item => normalizeArtifact(item) ?? [])) : [];
   const taskIds = Array.isArray(record.taskIds) ? [...new Set(record.taskIds.filter((item): item is string => typeof item === 'string' && TASK_ID.test(item)))].slice(0, 100) : [];
   const notePaths = Array.isArray(record.notePaths) ? [...new Set(record.notePaths.filter((item): item is string => typeof item === 'string' && item.length <= 500))].slice(0, MAX_NOTES) : [];
   return {
@@ -134,7 +151,7 @@ export class OfficeDeliveryStore {
     const title = text(input.title, 'Titolo', 160);
     const summary = text(input.summary, 'Sintesi', MAX_SUMMARY);
     const artifacts = (input.artifacts ?? []).flatMap(item => normalizeArtifact(item) ?? []);
-    const uniqueArtifacts = [...new Map(artifacts.map(item => [item.projectPath, item])).values()].slice(0, MAX_ARTIFACTS);
+    const uniqueArtifacts = uniqueDeliveryArtifacts(artifacts);
     const taskIds = [...new Set((input.taskIds ?? []).filter(item => TASK_ID.test(item)))].slice(0, 100);
     const notePaths = [...new Set((input.notePaths ?? []).filter(item => typeof item === 'string' && item.length <= 500))].slice(0, MAX_NOTES);
     const now = Date.now();

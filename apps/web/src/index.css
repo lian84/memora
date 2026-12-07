@@ -2398,8 +2398,8 @@ html[data-theme="dark"] .brand-logo-dark { display: block; }
 .office-settings-dialog .admin-label, .office-decision-dialog .admin-label { margin-top: 8px; }
 .office-decision-dialog p { color: var(--muted); font-size: 11px; line-height: 1.55; }
 .office-chat-overlay { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: flex-end; background: rgba(15, 23, 42, .32); }
-.office-chat-drawer { width: min(96vw, 760px); height: 100%; padding: 10px; background: var(--bg); box-shadow: var(--shadow-lg); }
-.office-chat-drawer .office-session-chat { height: 100%; }
+.office-chat-drawer { display: flex; flex-direction: column; width: min(96vw, 760px); height: 100%; padding: 10px; background: var(--bg); box-shadow: var(--shadow-lg); }
+.office-chat-drawer .office-session-chat { flex: 1 1 0; height: auto; min-height: 0; }
 .office-chat-drawer .office-session-chat-header { border-radius: 12px 12px 0 0; }
 .composer-context { margin: 0 14px 7px; }
 @keyframes office-card-in { from { opacity: .3; transform: translateY(5px); } to { opacity: 1; transform: none; } }
@@ -2467,8 +2467,16 @@ html[data-theme="dark"] .brand-logo-dark { display: block; }
 .office-subtasks li.is-in_progress .office-subtask-icon { color: var(--accent); }
 .office-subtasks.is-compact { padding: 6px 7px; }
 .office-subtasks.is-compact li { font-size: 9px; }
-.office-task-context { padding: 11px 16px; border-bottom: 1px solid var(--border); background: var(--surface-muted); }
-.office-task-context > strong { display: block; color: var(--text); font-size: 11px; line-height: 1.45; }
+.office-task-context { flex: 0 0 auto; max-height: 32%; overflow: auto; padding: 10px 16px 11px; border-bottom: 1px solid var(--border); background: var(--surface-muted); }
+.office-task-context details { min-width: 0; }
+.office-task-context summary { display: flex; align-items: center; gap: 7px; min-width: 0; cursor: pointer; color: var(--text); list-style: none; }
+.office-task-context summary::-webkit-details-marker { display: none; }
+.office-task-context-label { flex: 0 0 auto; color: var(--muted); font-size: 9px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.office-task-context-preview { min-width: 0; overflow: hidden; color: var(--text-soft); font-size: 11px; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+.office-task-context-chevron { flex: 0 0 auto; color: var(--muted); font-size: 11px; transition: transform .15s ease; }
+.office-task-context details[open] .office-task-context-chevron { transform: rotate(90deg); }
+.office-task-context details[open] .office-task-context-preview { white-space: normal; }
+.office-task-context-body { margin: 8px 0 0; color: var(--text-soft); font-size: 11px; line-height: 1.55; white-space: pre-wrap; }
 /* Consegne */
 .sidebar-delivery-row { display: flex; align-items: center; gap: 7px; width: 100%; padding: 5px 10px 5px 30px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 10px; text-align: left; cursor: pointer; }
 .sidebar-delivery-row:hover, .sidebar-delivery-row:focus-visible { background: var(--surface-muted); color: var(--text); }
@@ -2517,16 +2525,17 @@ html[data-theme="dark"] .brand-logo-dark { display: block; }
 .office-task-delete { align-self: flex-start; padding: 3px 0; border: 0; background: transparent; color: var(--danger, #b91c1c); font: inherit; font-size: 10px; cursor: pointer; }
 .office-task-delete:hover { text-decoration: underline; }
 .office-tab-badge { display: inline-grid; place-items: center; min-width: 15px; height: 15px; margin-left: 5px; padding: 0 4px; border-radius: 999px; background: var(--warning, #d97706); color: #fff; font-size: 8px; font-weight: 700; vertical-align: middle; }
-.office-session-chat.is-task { border-radius: 16px; }
-.office-session-chat.is-task .office-session-chat-header { padding: 15px 18px 13px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, var(--surface)), var(--surface)); }
+.office-session-chat.is-task { height: 100%; min-height: 0; border-radius: 16px; }
+.office-session-chat.is-task .office-session-chat-header { flex: 0 0 auto; padding: 15px 18px 13px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, var(--surface)), var(--surface)); }
 .office-session-chat.is-task .office-session-chat-header h3 { font-size: 18px; }
-.office-session-chat.is-task .office-task-context { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 280px); gap: 14px; align-items: start; padding: 13px 18px 14px; }
-.office-session-chat.is-task .office-task-context > strong { font-size: 12px; line-height: 1.55; }
-.office-session-chat.is-task .office-task-context .office-subtasks { margin-top: 0; }
-.office-session-chat.is-task > .chat-layout { min-height: 0; }
+.office-session-chat.is-task > .office-readonly-note { flex: 0 0 auto; }
+.office-session-chat.is-task .office-task-context { display: block; padding: 10px 18px 11px; }
+.office-session-chat.is-task .office-task-context .office-subtasks { margin-top: 8px; }
+.office-session-chat.is-task > .chat-layout { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.office-session-chat.is-task .messages-container { padding-top: 18px; }
 .office-chat-drawer { width: min(96vw, 860px); padding: 14px; }
 @media (max-width: 760px) {
-  .office-session-chat.is-task .office-task-context { grid-template-columns: 1fr; gap: 8px; padding: 11px 14px; }
+  .office-session-chat.is-task .office-task-context { max-height: 38%; padding: 9px 14px 10px; }
   .office-session-chat.is-task .office-session-chat-header { padding: 12px 14px; }
   .office-chat-drawer { padding: 0; }
 }

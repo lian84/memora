@@ -3586,3 +3586,41 @@ type preferences instead of choosing from explicit alternatives.
 - PM clarifications are faster and less error-prone than free-text preferences.
 - The PM can still ask an open question when `allowCustom` is used.
 - Task artifacts and transcripts remain intact after runtime disposal.
+
+---
+## ADR-097 — Idempotent Office layout tasks and compact process view
+**Date:** 2026-12-07
+**Status:** accepted
+
+### Context
+
+Two PM orchestration turns for the same request could create two Impaginatore
+tasks with the same source inputs. Each task produced a PDF and a DOCX, so the
+Consegna showed five artifacts instead of two. The process drawer also rendered
+the complete task objective as a full-width block, leaving no room for the read
+only transcript. The DOCX renderer applied the shared font and body colour, but
+not the heading, table, header or footer theme, so DOCX and PDF looked different.
+
+### Decision
+
+- Treat an Impaginatore task as a container for all requested formats: when an
+  equivalent task already exists for the same request, project, dependencies and
+  overlapping input refs, return that task instead of creating a duplicate.
+- Deduplicate delivery artifacts by format and normalized filename, keeping the
+  newest task first. Drop Markdown/text sources when final PDF/DOCX/PPTX/XLSX
+  artifacts are present, both on publish and when loading historical deliveries.
+- Render the task objective in a collapsed `details` block with a one-line
+  preview; move the read-only note above the context and hide rewrite/export
+  actions in read-only chats.
+- Apply the full `OfficeDocumentTheme` in DOCX: heading styles, table borders and
+  shading, header, footer and page numbers. PDF footer gets page numbers when the
+  theme footer has no placeholders.
+
+### Consequences
+
+- Future layout requests normally produce one task and exactly one file per
+  requested format.
+- Existing duplicate tasks and files remain on disk; the Consegna shows only the
+  canonical current files, and deleting historical tasks remains explicit.
+- DOCX and PDF share the same base theme, colours and header/footer, but their
+  line/page layout still depends on the format renderer.

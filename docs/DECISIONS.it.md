@@ -3497,3 +3497,43 @@ libero, costringendo l’utente a digitare le preferenze invece di sceglierle.
 - I chiarimenti del PM sono più rapidi e meno ambigui del testo libero.
 - Il PM può comunque fare una domanda aperta con `allowCustom`.
 - Artefatti e transcript restano intatti dopo il rilascio del runtime.
+
+---
+## ADR-097 — Task di impaginazione idempotenti e vista processo compatta
+**Data:** 2026-12-07
+**Stato:** accettato
+
+### Contesto
+
+Due turni di orchestrazione PM per la stessa richiesta potevano creare due task
+Impaginatore con gli stessi input. Ogni task produceva un PDF e un DOCX, quindi
+la Consegna mostrava cinque artefatti invece di due. Il drawer del processo
+mostrava inoltre l’intero obiettivo del task a tutta larghezza, lasciando poco
+spazio al transcript in sola lettura. Il renderer DOCX applicava font e colore
+del corpo del tema, ma non titoli, tabelle, intestazione e piè di pagina: DOCX e
+PDF risultavano visivamente diversi.
+
+### Decisione
+
+- Trattare un task Impaginatore come contenitore di tutti i formati richiesti:
+  se esiste già un task equivalente per richiesta, progetto, dipendenze e input
+  sovrapposti, restituire quello esistente invece di crearne un duplicato.
+- Deduplicare gli artefatti della consegna per formato e nome normalizzato,
+  privilegiando il task più recente. Escludere le sorgenti Markdown/testo quando
+  sono presenti artefatti finali PDF/DOCX/PPTX/XLSX, sia alla pubblicazione sia
+  al caricamento delle consegne storiche.
+- Mostrare l’obiettivo del task in un blocco `details` chiuso con anteprima su
+  una riga; spostare la nota di sola lettura sopra il contesto e nascondere le
+  azioni di riscrittura/esportazione nelle chat in sola lettura.
+- Applicare l’intero `OfficeDocumentTheme` nel DOCX: stili dei titoli, bordi e
+  sfondo delle tabelle, intestazione, piè di pagina e numeri di pagina. Anche il
+  footer PDF riceve i numeri di pagina quando il tema non contiene placeholder.
+
+### Conseguenze
+
+- Le nuove richieste di impaginazione producono normalmente un task e un file
+  per ogni formato richiesto.
+- I task e i file duplicati già esistenti restano su disco; la Consegna mostra
+  solo i file correnti canonici e l’eliminazione storica resta esplicita.
+- DOCX e PDF condividono tema, colori e intestazione/piè di pagina, ma
+  l’impaginazione riga/pagina dipende ancora dal renderer del formato.

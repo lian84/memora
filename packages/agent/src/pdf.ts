@@ -195,7 +195,9 @@ export async function renderMarkdownPdf(input: PdfRenderInput): Promise<PdfRende
   for (let page = range.start; page < range.start + range.count; page++) {
     doc.switchToPage(page);
     doc.font(bodyFont).fontSize(8).fillColor(theme.textColor ?? '#718096');
-    const footer = (theme.footer ?? 'Memora · {page} / {pages}').replaceAll('{page}', String(page + 1)).replaceAll('{pages}', String(range.count));
+    const footerTemplate = theme.footer ?? 'Memora · {page} / {pages}';
+    const footerWithPages = /\{(?:page|pages)\}/.test(footerTemplate) ? footerTemplate : `${footerTemplate} · {page} / {pages}`;
+    const footer = footerWithPages.replaceAll('{page}', String(page + 1)).replaceAll('{pages}', String(range.count));
     doc.text(footer, margins.left, doc.page.height - Math.max(24, margins.bottom), { align: 'center', width: contentWidth, lineBreak: false });
     if (theme.header) doc.font(headingFont).fontSize(8).fillColor(theme.textColor ?? '#718096').text(theme.header, margins.left, Math.max(18, margins.top / 2), { align: 'left', width: contentWidth, lineBreak: false });
   }

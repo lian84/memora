@@ -58,6 +58,7 @@ export function OfficeSessionChat({ sessionId, task = null, title, subtitle, pro
   const [error, setError] = useState<string | null>(null);
 
   const taskObjective = task?.objective.trim() ?? '';
+  const taskObjectivePreview = taskObjective.replace(/\s+/g, ' ').trim();
   const load = useCallback(async () => {
     if (!sessionId) { setMessages([]); setLoading(false); return; }
     try {
@@ -98,13 +99,20 @@ export function OfficeSessionChat({ sessionId, task = null, title, subtitle, pro
         </div>
         {onClose && <button type="button" className="admin-secondary" onClick={onClose}>{t('Chiudi')}</button>}
       </header>
+      {readOnly && <div className="office-readonly-note">{t('Chat in sola lettura. Per richieste e modifiche usa il Project Manager.')}</div>}
       {task && (
         <div className="office-task-context">
-          <strong>{task.objective}</strong>
+          <details>
+            <summary title={t('Mostra obiettivo del task')}>
+              <span className="office-task-context-label">{t('Obiettivo del task')}</span>
+              <span className="office-task-context-preview">{taskObjectivePreview}</span>
+              <span className="office-task-context-chevron" aria-hidden="true">▸</span>
+            </summary>
+            <p className="office-task-context-body">{taskObjective}</p>
+          </details>
           <OfficeSubtaskChecklist subtasks={task.subtasks ?? []} />
         </div>
       )}
-      {readOnly && <div className="office-readonly-note">{t('Chat in sola lettura. Per richieste e modifiche usa il Project Manager.')}</div>}
       {question && <div className="office-question-prompt"><strong>{question.question}</strong></div>}
       {error && <div className="admin-alert is-error" role="alert">{error}</div>}
       {!sessionId || loading ? (

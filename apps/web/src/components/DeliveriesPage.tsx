@@ -15,6 +15,13 @@ function formatDate(timestamp: number): string {
   return new Date(timestamp).toLocaleString();
 }
 
+/** Difesa UI per le consegne storiche create prima della deduplica server. */
+function uniqueArtifacts(artifacts: OfficeDelivery['artifacts']): OfficeDelivery['artifacts'] {
+  const unique = [...new Map(artifacts.map(artifact => [`${artifact.kind ?? ''}:${artifact.name.trim().toLowerCase()}`, artifact])).values()];
+  const finalFiles = unique.filter(artifact => artifact.kind && artifact.kind !== 'markdown' && artifact.kind !== 'text');
+  return finalFiles.length > 0 ? finalFiles : unique;
+}
+
 export function DeliveriesPage({ projectId, focusDeliveryId = null, onClose }: DeliveriesPageProps) {
   const { t } = useI18n();
   const [deliveries, setDeliveries] = useState<OfficeDelivery[]>([]);
@@ -55,6 +62,7 @@ export function DeliveriesPage({ projectId, focusDeliveryId = null, onClose }: D
 
   const project = projects.find(item => item.id === projectId) ?? null;
   const selected = deliveries.find(delivery => delivery.id === selectedId) ?? null;
+  const selectedArtifacts = useMemo(() => uniqueArtifacts(selected?.artifacts ?? []), [selected]);
 
   return (
     <section className="deliveries-page" aria-label={t('Consegne del progetto')}>
@@ -94,11 +102,11 @@ export function DeliveriesPage({ projectId, focusDeliveryId = null, onClose }: D
                   <h4>{t('Relazione')}</h4>
                   <div className="delivery-summary-text" dangerouslySetInnerHTML={{ __html: renderMarkdown(selected.summary) }} />
                 </section>
-                {selected.artifacts.length > 0 && (
+                {selectedArtifacts.length > 0 && (
                   <section className="delivery-artifacts">
                     <h4>{t('Artefatti')}</h4>
                     <div className="office-artifacts">
-                      {selected.artifacts.map(artifact => (
+                      {selectedArtifacts.map(artifact => (
                         <a className="office-artifact delivery-artifact" key={`${artifact.projectPath}-${artifact.name}`} href={projectFileUrl(selected.projectId, artifact.projectPath)} target="_blank" rel="noreferrer">
                           <span>{artifact.name}</span><small>{artifact.projectPath}</small><span aria-hidden="true">↗</span>
                         </a>

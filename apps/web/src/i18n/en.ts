@@ -1,4 +1,6 @@
 export const en: Record<string, string> = {
+  'Obiettivo del task': 'Task objective',
+  'Mostra obiettivo del task': 'Show task objective',
   'Memora': 'Memora',
   'assistente personale': 'personal assistant',
   'Primo accesso': 'First access',

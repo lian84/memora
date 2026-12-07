@@ -6,6 +6,12 @@ All notable changes to Memora are documented here.
 
 ### Added
 
+- Keep one Impaginatore task per request/input set, deduplicate Consegna
+  artifacts and hide source Markdown when final files exist.
+- Apply the complete Office document theme to DOCX (headings, tables, header,
+  footer, page numbers) and add PDF page numbers when missing.
+- Collapse the task objective in the process drawer and hide rewrite/export
+  actions in read-only chats.
 - Office UI polish: the PM assistant is labelled **Memo Bot**, task history
   buttons are labelled **Processo**, specialist chats are read-only, the task
   deletion dialog no longer repeats the objective, and duplicate streaming

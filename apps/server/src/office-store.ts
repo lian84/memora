@@ -872,6 +872,19 @@ export class OfficeStore {
     }
     const dependsOn = Array.isArray(input.dependsOn) ? input.dependsOn.filter(value => typeof value === 'string' && /^[A-Za-z0-9._-]{1,120}$/.test(value)) : [];
     const inputRefs = Array.isArray(input.inputRefs) ? input.inputRefs.filter(value => typeof value === 'string' && value.length <= 500) : [];
+    // Un task di impaginazione è già un contenitore multi-formato: non
+    // duplicarlo quando due turni PM descrivono lo stesso lavoro.
+    if (bot.id === 'impaginatore' && requestId) {
+      const duplicate = this.tasks.find(item =>
+        item.botId === bot.id
+        && item.requestId === requestId
+        && (item.projectId ?? undefined) === projectId
+        && (item.status === 'queued' || item.status === 'running' || item.status === 'waiting_approval' || item.status === 'completed')
+        && sameStringSet(item.dependsOn ?? [], dependsOn)
+        && inputRefsOverlap(item.inputRefs ?? [], inputRefs),
+      );
+      if (duplicate) return structuredClone(duplicate);
+    }
     const subtasks = normalizeSubtasks(input.subtasks);
     const now = this.now();
     const task: OfficeTask = {
@@ -1141,6 +1154,17 @@ export class OfficeStore {
       },
     };
   }
+}
+
+function sameStringSet(left: string[], right: string[]): boolean {
+  if (left.length !== right.length) return false;
+  const values = new Set(left);
+  return right.every(value => values.has(value));
+}
+
+function inputRefsOverlap(left: string[], right: string[]): boolean {
+  if (left.length === 0 && right.length === 0) return true;
+  return left.some(value => right.includes(value));
 }
 
 function nodeStatus(value: unknown): OfficeTaskStatus {

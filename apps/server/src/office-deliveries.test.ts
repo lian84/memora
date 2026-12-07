@@ -48,6 +48,27 @@ describe('OfficeDeliveryStore', () => {
     expect(reloaded.list('alpha')[0]).toMatchObject({ requestId: 'req-1', title: 'Report aggiornato', taskIds: ['task_1', 'task_2'] });
   });
 
+  it('keeps one final file per name and hides markdown sources', async () => {
+    const { store } = await fixture();
+    const delivery = await store.publish({
+      projectId: 'alpha',
+      requestId: 'req-2',
+      title: 'Scheda',
+      summary: 'Due formati',
+      artifacts: [
+        { name: 'scheda.pdf', projectPath: 'artifacts/req-2/task_a/scheda.pdf', kind: 'pdf' },
+        { name: 'scheda.docx', projectPath: 'artifacts/req-2/task_a/scheda.docx', kind: 'docx' },
+        { name: 'scheda.pdf', projectPath: 'artifacts/req-2/task_b/scheda.pdf', kind: 'pdf' },
+        { name: 'scheda.docx', projectPath: 'artifacts/req-2/task_b/scheda.docx', kind: 'docx' },
+        { name: 'scheda.md', projectPath: 'artifacts/req-2/task_c/scheda.md', kind: 'markdown' },
+      ],
+    });
+    expect(delivery.artifacts).toEqual([
+      { name: 'scheda.pdf', projectPath: 'artifacts/req-2/task_a/scheda.pdf', kind: 'pdf' },
+      { name: 'scheda.docx', projectPath: 'artifacts/req-2/task_a/scheda.docx', kind: 'docx' },
+    ]);
+  });
+
   it('rejects invalid project and request IDs', async () => {
     const { store } = await fixture();
     await expect(store.publish({ projectId: '../alpha', requestId: 'req-1', title: 'x', summary: 'x' })).rejects.toThrow('Progetto non valido');
