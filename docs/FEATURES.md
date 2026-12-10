@@ -106,6 +106,9 @@ Last updated: 2026-12-10.
 - [x] Artifact versioning and version previews.
 - [x] PDF preview, sandboxed HTML, DOCX through Mammoth and XLSX in a React
   table.
+- [x] PDF/HTML previews embed public HTTP(S) images (server-side download,
+  SSRF validation, redirect/content-type/size limits); CSS background images
+  and relative URLs are not fetched.
 - [x] HTML-first PPTX: the same HTML deck produces both the preview and the
   PowerPoint file.
 - [x] 50–250% zoom and resizable panels.

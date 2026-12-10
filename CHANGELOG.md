@@ -4,6 +4,12 @@ All notable changes to Memora are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- PDF generation now embeds public HTTP(S) images used in HTML or as standalone
+  Markdown image lines. Images are downloaded server-side with SSRF checks,
+  redirect validation, content-type/size limits and a 10 MB total cap; the
+  browser still has all network requests blocked.
 ## [0.5.0] - 2026-12-10
 
 ### Fixed

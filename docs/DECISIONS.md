@@ -3752,3 +3752,39 @@ high advisory in `unzipper` through `exceljs`, plus moderate advisories in
 - `pnpm audit` reports no known vulnerabilities at release time.
 - The overrides are transitive and may need review when `exceljs` or
   `inline-css` update their own dependency ranges.
+
+
+---
+## ADR-102 — Embed public remote images in PDF documents
+**Date:** 2026-12-10
+**Status:** accepted
+
+### Context
+
+PDF rendering runs Chromium with request interception enabled and aborts every
+network request. This prevented `<img src="https://...">` from loading, so
+images found online disappeared from PDFs. The PDFKit Markdown renderer also
+reduced image syntax to its alt text.
+
+### Decision
+
+- Before handing HTML to Chromium, download HTTP(S) images server-side and
+  replace their `src` with a data URI. Chromium continues to run with every
+  network request blocked.
+- Accept only public HTTP(S) URLs, validate every redirect against private IP
+  ranges, allow only PNG/JPEG/GIF/WebP image content and enforce per-image,
+  image-count and total-byte limits.
+- Support standalone Markdown image lines in the PDFKit renderer with the same
+  downloader and a bounded fit.
+- Leave a visible alt text/placeholder when an image cannot be embedded.
+
+### Consequences
+
+- Remote images found by the agent can appear in HTML PDFs and in standalone
+  Markdown image lines.
+- The server, not Chromium, makes the external request; SSRF and resource limits
+  stay under application control.
+- CSS background images, relative image URLs and inline image syntax inside a
+  paragraph remain unsupported.
+- Embedded data URIs increase the HTML/PDF size; the PDF byte limit still
+  applies and oversized documents fail visibly.

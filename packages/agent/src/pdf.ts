@@ -10,6 +10,7 @@ import type { OfficeDocumentTheme } from '@memora/shared';
 import { memoraEnv } from './env.js';
 import htmlToPdfmake from 'html-to-pdfmake';
 import pdfMake from 'pdfmake';
+import { fetchRemoteImage, inlineHtmlImages } from './remote-images.js';
 
 export interface PdfRenderInput {
   title: string;
@@ -126,6 +127,8 @@ export async function renderMarkdownPdf(input: PdfRenderInput): Promise<PdfRende
   const lines = markdown.split('\n');
   let inCode = false;
   const codeLines: string[] = [];
+  let embeddedImages = 0;
+  let embeddedImageBytes = 0;
 
   const flushCode = () => {
     if (codeLines.length === 0) return;
@@ -165,6 +168,27 @@ export async function renderMarkdownPdf(input: PdfRenderInput): Promise<PdfRende
       const size = level === 1 ? 16 : level === 2 ? 13 : level === 3 ? 11.5 : 10.5;
       doc.font(headingFont).fontSize(size + (bodySize - 10.5)).fillColor(headingColor).text(cleanInline(heading[2]!), { lineGap: 2 });
       doc.moveDown(0.35);
+      continue;
+    }
+
+    const image = raw.match(/^\s*!\[([^\]]*)\]\((https?:\/\/[^)\s]+)(?:\s+"[^"]*")?\)\s*$/);
+    if (image) {
+      const alt = cleanInline(image[1] ?? '').trim() || 'Immagine';
+      const remote = embeddedImages < 8 && embeddedImageBytes < 10 * 1024 * 1024
+        ? await fetchRemoteImage(image[2]!)
+        : undefined;
+      embeddedImages++;
+      if (remote && embeddedImageBytes + remote.buffer.length <= 10 * 1024 * 1024) {
+        try {
+          doc.image(remote.buffer, { fit: [contentWidth, 260], align: 'center' });
+          embeddedImageBytes += remote.buffer.length;
+          doc.moveDown(0.6);
+          continue;
+        } catch {
+          // Formati non supportati da PDFKit ricadono nel testo alternativo.
+        }
+      }
+      doc.font(bodyFont).fontSize(bodySize).fillColor(textColor).text(`[Immagine non disponibile: ${alt}]`, { lineGap: 3 });
       continue;
     }
 
@@ -385,7 +409,8 @@ export async function renderHtmlPreviewImage(html: string, options: PreviewImage
     await page.setRequestInterception(true);
     page.on('request', request => { void request.abort(); });
     await page.setViewport({ width, height, deviceScaleFactor: 1 });
-    await page.setContent(cleaned, { waitUntil: 'domcontentloaded', timeout: 15_000 });
+    const printableHtml = await inlineHtmlImages(cleaned);
+    await page.setContent(printableHtml, { waitUntil: 'domcontentloaded', timeout: 15_000 });
     await page.emulateMediaType('screen');
     const image = await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width, height } });
     if (image.length > 4 * 1024 * 1024) throw new Error('preview_image_too_large');
@@ -429,7 +454,7 @@ async function renderHtmlPdfBrowser(input: HtmlPdfRenderInput): Promise<PdfRende
   const html = sanitizeHtmlForPdf(input.html).trim();
   if (!html) throw new Error('empty_html');
   if (html.length > MAX_HTML_CHARS) throw new Error('html_too_large');
-  const printableHtml = injectPrintPaginationCss(html);
+  const printableHtml = injectPrintPaginationCss(await inlineHtmlImages(html));
 
   const browser = await launchPreviewBrowser(input.dataDir);
   try {
@@ -462,7 +487,8 @@ async function renderHtmlPdfFallback(input: HtmlPdfRenderInput): Promise<PdfRend
   if (!html) throw new Error('empty_html');
   if (html.length > MAX_HTML_CHARS) throw new Error('html_too_large');
 
-  const inlined = (await inlineCss(html, {
+  const htmlWithImages = await inlineHtmlImages(html);
+  const inlined = (await inlineCss(htmlWithImages, {
     url: 'http://localhost',
     removeStyleTags: true,
     preserveMediaQueries: false,

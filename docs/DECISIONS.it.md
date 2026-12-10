@@ -3667,3 +3667,41 @@ aveva un avviso alto in `unzipper` tramite `exceljs`, più avvisi moderati in
 - `pnpm audit` non segnala vulnerabilità note al momento della release.
 - Gli override sono transitivi e vanno rivisti quando `exceljs` o `inline-css`
   aggiornano i propri range di dipendenza.
+
+
+---
+## ADR-102 — Incorporare immagini remote pubbliche nei documenti PDF
+**Data:** 2026-12-10
+**Stato:** accettato
+
+### Contesto
+
+Il rendering PDF usa Chromium con l’intercettazione richieste attiva e annulla
+ogni richiesta di rete. Questo impediva il caricamento di
+`<img src="https://...">`, quindi le immagini trovate online sparivano dai PDF.
+Anche il renderer Markdown di PDFKit riduceva la sintassi immagine al solo testo
+alternativo.
+
+### Decisione
+
+- Prima di passare l’HTML a Chromium, scaricare le immagini HTTP(S) lato server
+  e sostituire il loro `src` con un data URI. Chromium continua a girare con
+  tutte le richieste di rete bloccate.
+- Accettare solo URL HTTP(S) pubblici, validare ogni redirect contro gli intervalli
+  IP privati, consentire solo contenuti PNG/JPEG/GIF/WebP e applicare limiti per
+  singola immagine, numero di immagini e byte totali.
+- Supportare le righe immagine Markdown isolate nel renderer PDFKit con lo stesso
+  downloader e un adattamento dimensionale limitato.
+- Lasciare un testo alternativo/placeholder visibile quando un’immagine non può
+  essere incorporata.
+
+### Conseguenze
+
+- Le immagini remote trovate dall’agente possono comparire nei PDF HTML e nelle
+  righe immagine Markdown isolate.
+- È il server, non Chromium, a fare la richiesta esterna; SSRF e limiti di
+  risorsa restano sotto controllo applicativo.
+- Immagini di sfondo CSS, URL relativi e sintassi immagine inline dentro un
+  paragrafo restano non supportati.
+- I data URI incorporati aumentano la dimensione di HTML/PDF; il limite in byte
+  del PDF resta attivo e i documenti troppo grandi falliscono visibilmente.

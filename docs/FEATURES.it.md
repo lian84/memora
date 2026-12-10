@@ -92,6 +92,9 @@ Ultimo aggiornamento: 2026-12-10.
 - [x] DOCX, XLSX e PPTX generati senza LibreOffice.
 - [x] Versionamento degli artefatti e anteprima delle versioni.
 - [x] Anteprima PDF, HTML sandboxed, DOCX con Mammoth, XLSX in tabella React.
+- [x] Le anteprime PDF/HTML incorporano immagini HTTP(S) pubbliche (download
+  lato server, validazione SSRF, redirect/content-type/dimensioni); le immagini
+  di sfondo CSS e gli URL relativi non vengono scaricati.
 - [x] PPTX HTML-first: lo stesso deck HTML produce anteprima e file PowerPoint.
 - [x] Zoom 50–250% e pannelli ridimensionabili.
 - [x] Download, eliminazione, allegato alla chat e import nel progetto.
