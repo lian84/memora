@@ -3726,3 +3726,29 @@ pseudo-models, image-only models and expiring entries.
   plus stale reuse.
 - Availability still depends on the account/key; the public catalog can list a
   model that the configured key cannot call.
+
+
+---
+## ADR-101 — Patched transitive dependencies for a clean release audit
+**Date:** 2026-12-10
+**Status:** accepted
+
+### Context
+
+The release workflow runs `pnpm audit` before publishing. The branch carried a
+high advisory in `unzipper` through `exceljs`, plus moderate advisories in
+`css-what` and `glob` used by HTML-to-PDF and XLSX tooling.
+
+### Decision
+
+- Override `unzipper` to `^0.12.5` and `css-what` to `^8.1.0`.
+- Override `glob` to `14.0.6`, the patched release, and run the full test,
+  build, PDF and XLSX suites against it.
+- Keep the overrides in `pnpm-workspace.yaml` and the lockfile so CI and
+  installations resolve the same versions.
+
+### Consequences
+
+- `pnpm audit` reports no known vulnerabilities at release time.
+- The overrides are transitive and may need review when `exceljs` or
+  `inline-css` update their own dependency ranges.

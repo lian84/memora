@@ -3641,3 +3641,29 @@ voci in scadenza.
   disponibili per 10 minuti più il riuso stale.
 - La disponibilità dipende comunque dall’account/chiave; il catalogo pubblico
   può elencare un modello che la chiave configurata non può chiamare.
+
+
+---
+## ADR-101 — Dipendenze transitive corrette per un audit di release pulito
+**Data:** 2026-12-10
+**Stato:** accettato
+
+### Contesto
+
+Il workflow di release esegue `pnpm audit` prima della pubblicazione. Il branch
+aveva un avviso alto in `unzipper` tramite `exceljs`, più avvisi moderati in
+`css-what` e `glob` usati dal tooling HTML-to-PDF e XLSX.
+
+### Decisione
+
+- Applicare override `unzipper` a `^0.12.5` e `css-what` a `^8.1.0`.
+- Applicare override `glob` a `14.0.6`, la release corretta, ed eseguire contro
+  di essa l’intera suite di test, build, PDF e XLSX.
+- Mantenere gli override in `pnpm-workspace.yaml` e nel lockfile, così CI e
+  installazioni risolvono le stesse versioni.
+
+### Conseguenze
+
+- `pnpm audit` non segnala vulnerabilità note al momento della release.
+- Gli override sono transitivi e vanno rivisti quando `exceljs` o `inline-css`
+  aggiornano i propri range di dipendenza.

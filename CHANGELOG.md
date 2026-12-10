@@ -6,6 +6,8 @@ All notable changes to Memora are documented here.
 
 ### Fixed
 
+- Refresh transitive security overrides: `unzipper` and `css-what` are
+  patched, `glob` is aligned to the patched release, and `pnpm audit` is clean.
 - Chat now lists every OpenCode Go chat model from the remote catalog, even
   when absent from Pi's bundled catalog, and registers them in Pi with the
   correct API and endpoint so they can be selected and used.
