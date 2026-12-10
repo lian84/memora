@@ -13,9 +13,9 @@
     "@memora/agent": "workspace:*",
     "@memora/memory": "workspace:*",
     "@memora/shared": "workspace:*",
-    "croner": "^11.0.1",
+    "croner": "^11.1.0",
     "fastify": "^5.12.8",
-    "mammoth": "^1.13.0",
+    "mammoth": "^1.13.1",
     "pdf-parse": "^2.4.5"
   },
   "devDependencies": {
