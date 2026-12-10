@@ -1358,4 +1358,12 @@ export const en: Record<string, string> = {
   "Chat in sola lettura. Per richieste e modifiche usa il Project Manager.": "Read-only chat. Use the Project Manager for requests and changes.",
   "Scegli una risposta": "Choose an answer",
   "Processo": "Process",
+  'Sessioni di automazione': 'Automation sessions',
+  'Ogni esecuzione ha una sessione separata. Puoi leggere esito e artefatti; non è una chat e non accetta messaggi.': 'Each run has its own session. You can read the outcome and artifacts; it is not a chat and does not accept messages.',
+  'Nessuna sessione di automazione registrata.': 'No automation session recorded.',
+  'Cerco gli artefatti…': 'Looking for artifacts…',
+  'Nessun artefatto in questa sessione.': 'No artifact in this session.',
+
+  'Sessioni': 'Sessions',
+
 };

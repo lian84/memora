@@ -13,9 +13,9 @@ La sidebar principale mostra **Nuova chat** (due terzi) e **Nuova automazione**
 tutti i job, inclusi quelli di tutti i progetti e quelli senza progetto, con il
 conteggio live. Le automazioni sono oggetti di primo livello: compaiono
 nel progetto di appartenenza, accanto alle chat, oppure in **Automazioni senza
-progetto** quando non è associato un progetto. Aprendone una si vedono editor,
-cronologia e impostazioni Telegram nello spazio principale, senza passare da
-Amministrazione.
+progetto** quando non è associato un progetto. Aprendone una si vede la cronologia delle sessioni nello spazio principale,
+senza passare da Amministrazione; l’editor resta disponibile da **Modifica**.
+La sessione è in sola lettura e non ha un composer.
 
 Se un progetto è selezionato, **Nuova automazione** lo preseleziona; il progetto
 può comunque essere cambiato nel form. Il menu del progetto include anche
@@ -28,14 +28,24 @@ può comunque essere cambiato nel form. Il menu del progetto include anche
 3. La sessione riceve il progetto, il profilo agente e i server MCP del job.
 4. Il prompt viene eseguito come un normale messaggio in chat.
 5. Il testo finale dell’assistente e lo stato vengono salvati nella cronologia.
-6. La sessione temporanea viene rinominata e archiviata, per non sporcare
-   l’elenco delle chat attive.
+6. La sessione viene marcata come sessione di automazione, rinominata e
+   archiviata; resta fuori dall’elenco chat del progetto e compare solo
+   nell’automazione corrispondente.
 7. Se abilitato per il job, Telegram riceve il risultato.
 
 I job sono in `$MEMORA_DATA_DIR/automations/jobs.json` (permessi `0600`).
 La cronologia è un file JSON per esecuzione in
 `$MEMORA_DATA_DIR/automations/runs/`. Job e run contengono prompt e risultati:
 sono dati utente e devono restare fuori dal repository.
+
+## Sessioni
+
+Ogni esecuzione ha una sessione Pi separata con `automationJobId` e
+`automationRunId` stabili. Aprendo un’automazione vengono elencate le sessioni
+di quel job in ordine cronologico inverso, con stato, esito e link agli
+artefatti. L’elenco è in sola lettura: un’automazione non è una chat e non
+accetta nuovi messaggi. Anche le vecchie sessioni chiamate `🤖 <job>` senza
+metadati vengono nascoste dalla sidebar del progetto.
 
 ## Formato della pianificazione
 

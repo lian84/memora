@@ -55,6 +55,7 @@ Ultimo aggiornamento: 2026-12-10.
 - [x] Gruppi Telegram con forum topic: un supergruppo privato per workspace, General come sessione predefinita e ogni topic secondario come sessione Memora. Pairing con scope gruppo, creazione topic con `/new *progetto [agente]`, progetto e agente predefiniti del gruppo con override per topic, prefisso `[Progetto]` opzionale con riallineamento esplicito, icona a spunta predefinita, gestione topic chiusi/eliminati con risultati di sync per topic, comandi contestuali, risposte/typing/documenti/artefatti con thread, recupero dei turni pendenti, menu comandi nativo con `/help` contestuale e pannello amministrativo dei gruppi.
 - [x] Condivisione Telegram opt-in per chat dal composer web: solo risposte o conversazione completa, artefatti PDF/Office opzionali, ultimo errore visibile e read state condiviso. I turni nati da Telegram non vengono mai duplicati.
 - [x] Job e cronologia in `$MEMORA_DATA_DIR/automations/`.
+- [x] Le sessioni di automazione sono marcate, nascoste dall’elenco chat del progetto e mostrate in ordine dalla più recente nella pagina automazione, in sola lettura con esito e artefatti (senza composer).
 
 ## 2. Memoria e Second Brain
 

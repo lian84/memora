@@ -13,8 +13,9 @@ third) side by side. Below them, **All automations** opens a single page with
 every job, including jobs from all projects and unassociated jobs, with a live
 count. Automations are first-class objects: they appear under
 their project, next to chats, or under **Automations without a project** when
-no project is selected. Opening one shows its editor, run history and Telegram
-settings in the main workspace, without going through Administration.
+no project is selected. Opening one shows its session history in the main workspace, without going
+through Administration; the editor remains available from **Modifica**. A
+session is read-only and has no composer.
 
 When the current project is selected, **New automation** preselects it; the
 project can still be changed in the form. The project row menu also has **New
@@ -27,14 +28,23 @@ automation in project**.
 3. The session receives the job's project, agent profile and MCP servers.
 4. The prompt runs exactly like a normal chat message.
 5. The final assistant text and status are saved in the run history.
-6. The temporary session is renamed and archived, so it does not clutter the
-   active chat list.
+6. The session is marked as an automation session, renamed and archived; it is
+   kept out of the project chat list and shown only under that automation.
 7. If enabled for the job, Telegram receives the result.
 
 Jobs are stored in `$MEMORA_DATA_DIR/automations/jobs.json` (mode `0600`).
 Run history is stored as one JSON file per run under
 `$MEMORA_DATA_DIR/automations/runs/`. Jobs and runs contain prompts and results,
 so they are user data and must remain outside the repository.
+
+## Sessions
+
+Each run has its own Pi session with a stable `automationJobId` and
+`automationRunId`. Opening an automation lists the sessions for that job in
+reverse chronological order, with status, output and artifact links. The list
+is read-only: an automation is not a chat and does not accept new messages.
+Legacy sessions named `🤖 <job>` without metadata are hidden from the project
+sidebar as well.
 
 ## Schedule format
 

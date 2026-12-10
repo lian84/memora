@@ -70,6 +70,10 @@ export interface SessionInfo {
   agent?: SessionAgentInfo;
   /** Task Office associato: la sessione non appare nella sidebar normale. */
   officeTaskId?: string;
+  /** Automazione che ha creato la sessione; assente per le chat normali. */
+  automationJobId?: string;
+  /** Run di automazione associata alla sessione. */
+  automationRunId?: string;
   /** Sessione PM dell'Ufficio: non appare nella sidebar normale. */
   officePm?: boolean;
 }

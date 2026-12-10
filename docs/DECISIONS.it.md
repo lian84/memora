@@ -3705,3 +3705,40 @@ alternativo.
   paragrafo restano non supportati.
 - I data URI incorporati aumentano la dimensione di HTML/PDF; il limite in byte
   del PDF resta attivo e i documenti troppo grandi falliscono visibilmente.
+
+---
+## ADR-103 — Le sessioni di automazione sono separate e in sola lettura
+**Data:** 2026-12-10
+**Stato:** accettato
+
+### Contesto
+
+Il runner delle automazioni creava una normale sessione Pi, inviava il prompt e
+poi la archiviava. La sessione conservava il project id, quindi appariva nella
+sidebar del progetto come chat archiviata. Selezionando un’automazione si apriva
+l’editor e la cronologia non mostrava le sessioni né i loro artefatti.
+
+### Decisione
+
+- Aggiungere una custom entry `memora.automation` con `jobId` e `runId`; esporre
+  entrambi in `SessionInfo` e nelle sessioni draft.
+- Nascondere le sessioni di automazione dall’elenco chat normale del progetto.
+  Le vecchie sessioni chiamate `🤖 <job>` senza metadati vengono nascoste con la
+  stessa regola.
+- Aprendo un’automazione selezionare la cronologia delle esecuzioni, non
+  l’editor. La cronologia è ordinata dalla più recente e mostra stato, esito e
+  link agli artefatti della sessione.
+- Rendere la vista automazione in sola lettura: nessun composer e nessuna azione
+  chat. L’editor resta un’azione esplicita **Modifica**.
+- Allineare le sezioni Automazioni e Consegne della sidebar allo stesso rientro
+  e alla stessa geometria delle righe.
+
+### Conseguenze
+
+- Le esecuzioni non sporcano più le chat del progetto.
+- Ogni automazione conserva il proprio storico di sessioni e artefatti,
+  indipendentemente dall’elenco chat del progetto.
+- Le vecchie sessioni di automazione restano archiviate su disco; il filtro sul
+  titolo le nasconde finché non vengono eventualmente ripulite.
+- Le run senza sessione creata restano visibili come tentativi falliti senza
+  artefatti.

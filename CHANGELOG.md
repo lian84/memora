@@ -4,6 +4,12 @@ All notable changes to Memora are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Automations now mark their Pi sessions with `automationJobId`/`automationRunId`,
+  hide them from the project chat sidebar, and expose a read-only session list
+  inside each automation with outcome and artifacts, newest first. Automation
+  pages have no composer.
 ### Fixed
 
 - PDF generation now embeds public HTTP(S) images used in HTML or as standalone

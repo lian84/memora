@@ -3788,3 +3788,39 @@ reduced image syntax to its alt text.
   paragraph remain unsupported.
 - Embedded data URIs increase the HTML/PDF size; the PDF byte limit still
   applies and oversized documents fail visibly.
+
+---
+## ADR-103 — Automation sessions are read-only and separate from chats
+**Date:** 2026-12-10
+**Status:** accepted
+
+### Context
+
+The automation runner created a normal Pi session, sent the job prompt and then
+archived it. The session carried the project id, so it appeared in the project
+sidebar as an archived chat. The automation editor opened on selection, and the
+run history had no session artifacts or read-only session view.
+
+### Decision
+
+- Add an `memora.automation` custom entry with `jobId` and `runId`; expose both
+  on `SessionInfo` and on draft sessions.
+- Hide automation sessions from the normal project chat list. Legacy sessions
+  named `🤖 <job>` without metadata are hidden with the same rule.
+- Opening an automation selects its run history instead of opening the editor.
+  The history is ordered newest-first and shows status, output and artifact
+  links for the session.
+- The automation view is read-only: no composer and no chat actions. The editor
+  remains an explicit **Modifica** action.
+- Align the Automazioni and Consegne sidebar sections on the same indentation
+  and row geometry.
+
+### Consequences
+
+- Automation runs no longer pollute project chats.
+- Each automation keeps its own session history and artifacts, independent of
+  the project chat list.
+- Existing legacy automation sessions remain archived on disk; the title filter
+  hides them until they are eventually cleaned up.
+- Runs without a created session remain visible as failed attempts with no
+  artifacts.

@@ -64,7 +64,7 @@ describe('AutomationRunner', () => {
     const run = await runner.run(job, 'schedule');
     expect(run.status).toBe('completed');
     expect(run.output).toBe('Risultato finale');
-    expect(agent.createSession).toHaveBeenCalledWith(undefined, undefined, undefined, undefined, undefined, { autoTitle: false });
+    expect(agent.createSession).toHaveBeenCalledWith(undefined, undefined, undefined, undefined, undefined, expect.objectContaining({ autoTitle: false, automationJobId: job.id, automationRunId: expect.stringMatching(/^run_/) }));
     expect(agent.sendMessage).toHaveBeenCalledWith('session-1', job.prompt, expect.any(Function));
     expect(agent.setSessionArchived).toHaveBeenCalledWith('session-1', true);
     expect((await store.getRun(run.id))?.output).toBe('Risultato finale');
@@ -87,7 +87,7 @@ describe('AutomationRunner', () => {
     const runner = new AutomationRunner({ store, agentService: agent, telegram: fakeTelegram() });
     const run = await runner.run(updated, 'manual');
     expect(run.status).toBe('completed');
-    expect(agent.createSession).toHaveBeenCalledWith('deepseek-v4.1-flash', 'opencode-go', 'high', undefined, undefined, { autoTitle: false });
+    expect(agent.createSession).toHaveBeenCalledWith('deepseek-v4.1-flash', 'opencode-go', 'high', undefined, undefined, expect.objectContaining({ autoTitle: false, automationJobId: job.id, automationRunId: expect.stringMatching(/^run_/) }));
   });
 
   it('abilita la ricerca web per il job', async () => {

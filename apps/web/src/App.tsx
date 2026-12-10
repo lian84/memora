@@ -256,10 +256,21 @@ export default function App() {
     // Le sessioni PM vivono solo nell'Ufficio, mai nella sidebar normale del progetto.
     if (session.agent?.id === OFFICE_PM_PROFILE_ID) return false;
     if (session.officeTaskId || session.officePm) return false;
+    // Le sessioni create dalle automazioni hanno il proprio storico nella
+    // pagina dell'automazione e non sono chat del progetto.
+    if (session.automationJobId || session.automationRunId) return false;
+    if (session.name?.startsWith('🤖 ')) return false;
     if (!session.archived) return true;
     if (!session.projectId) return true;
     return projects.find(project => project.id === session.projectId)?.showArchivedSessions === true;
   }), [officeSessionIds, projects, sessions]);
+  useEffect(() => {
+    if (!selectedSessionId) return;
+    if (visibleSessions.some(session => session.sessionId === selectedSessionId)) return;
+    setSelectedSessionId(null);
+    setSessionInUrl(null);
+  }, [selectedSessionId, visibleSessions]);
+
   const chatProject = selectedSession?.projectId
     ? projects.find(project => project.id === selectedSession.projectId) ?? null
     : selectedProject;

@@ -6,6 +6,7 @@ import {
   type AutomationJob,
   type AutomationJobInput,
   type AutomationRun,
+  type ChatArtifact,
   type McpServerId,
   type ProjectRecord,
   type TelegramAccountView,
@@ -20,6 +21,8 @@ import {
   getWebStatus,
   listAgentProfiles,
   listAutomationRuns,
+  listSessionArtifacts,
+  artifactUrl,
   listAutomations,
   listMcpAccounts,
   listTelegramAccounts,
@@ -168,7 +171,10 @@ export function AutomationsPage({ defaultProjectId = null, focusJobId = null, st
   const [runs, setRuns] = useState<AutomationRun[]>([]);
   const [runsJobId, setRunsJobId] = useState<string | null>(null);
   const [runsLoading, setRunsLoading] = useState(false);
+  const [runArtifacts, setRunArtifacts] = useState<Record<string, ChatArtifact[]>>({});
+  const [artifactsLoading, setArtifactsLoading] = useState(false);
   const [runningIds, setRunningIds] = useState<string[]>([]);
+  const historyRef = useRef<HTMLElement | null>(null);
   const initializedRef = useRef(false);
   const modelProvider: ProviderId = form?.provider || 'openrouter';
   const { models: availableModels, loading: modelsLoading, error: modelsError } = useModels(modelProvider);
@@ -224,12 +230,51 @@ export function AutomationsPage({ defaultProjectId = null, focusJobId = null, st
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [runsJobId]);
 
+  const runSessionIds = useMemo(() => [...new Set(runs.flatMap(run => run.sessionId ? [run.sessionId] : []))], [runs]);
+
+  useEffect(() => {
+    if (!runsJobId || runSessionIds.length === 0) {
+      setRunArtifacts({});
+      setArtifactsLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setArtifactsLoading(true);
+    void Promise.all(runSessionIds.map(async (sessionId) => {
+      try {
+        return [sessionId, await listSessionArtifacts(sessionId)] as const;
+      } catch {
+        return [sessionId, []] as const;
+      }
+    })).then((entries) => {
+      if (!cancelled) setRunArtifacts(Object.fromEntries(entries));
+    }).finally(() => {
+      if (!cancelled) setArtifactsLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [runsJobId, runSessionIds]);
+
+  useEffect(() => {
+    if (!focusJobId || !runsJobId) return;
+    const timer = window.setTimeout(() => {
+      historyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [focusJobId, runsJobId]);
+
   useEffect(() => {
     if (loading || initializedRef.current) return;
     initializedRef.current = true;
     if (focusJobId) {
       const job = jobs.find(item => item.id === focusJobId);
-      if (job) startEdit(job);
+      if (job) {
+        // Aprire un'automazione mostra il suo storico di sessioni, non il form
+        // di modifica. Il form resta disponibile dal pulsante Modifica.
+        setEditingId(null);
+        setForm(null);
+        setRuns([]);
+        setRunsJobId(job.id);
+      }
       return;
     }
     if (startCreate) startNew();
@@ -346,7 +391,10 @@ export function AutomationsPage({ defaultProjectId = null, focusJobId = null, st
 
   const showRuns = (jobId: string) => {
     setRuns([]);
+    setRunArtifacts({});
     setRunsJobId(jobId);
+    setForm(null);
+    setEditingId(null);
   };
 
   return (
@@ -427,7 +475,7 @@ export function AutomationsPage({ defaultProjectId = null, focusJobId = null, st
                     </button>
                     <button type="button" onClick={() => void showRuns(job.id)}>
                       <AutomationIcon name="history" />
-                      {t('Cronologia')}
+                      {t('Sessioni')}
                     </button>
                     <button type="button" onClick={() => startEdit(job)}>
                       <AutomationIcon name="edit" />
@@ -575,35 +623,53 @@ export function AutomationsPage({ defaultProjectId = null, focusJobId = null, st
       )}
 
       {runsJobId && (
-        <section className="admin-card">
+        <section className="admin-card automation-sessions" ref={historyRef}>
           <div className="admin-card-heading">
             <div>
-              <h3>{t('Cronologia esecuzioni')} · {jobs.find(job => job.id === runsJobId)?.name ?? runsJobId}</h3>
-              <p className="admin-card-description">{t('Ogni esecuzione viene salvata anche se il browser è chiuso.')}</p>
+              <h3>{t('Sessioni di automazione')} · {jobs.find(job => job.id === runsJobId)?.name ?? runsJobId}</h3>
+              <p className="admin-card-description">{t('Ogni esecuzione ha una sessione separata. Puoi leggere esito e artefatti; non è una chat e non accetta messaggi.')}</p>
             </div>
             <div className="automation-history-actions">
               <button type="button" onClick={() => void showRuns(runsJobId)} disabled={runsLoading}>{t('Aggiorna')}</button>
-              <button type="button" onClick={() => { setRunsJobId(null); setRuns([]); }}>{t('Chiudi')}</button>
+              <button type="button" onClick={() => { setRunsJobId(null); setRuns([]); setRunArtifacts({}); }}>{t('Chiudi')}</button>
             </div>
           </div>
           {runsLoading && <div className="admin-field-note">{t('Caricamento…')}</div>}
-          {!runsLoading && runs.length === 0 && <div className="second-brain-empty">{t('Nessuna esecuzione registrata.')}</div>}
+          {!runsLoading && runs.length === 0 && <div className="second-brain-empty">{t('Nessuna sessione di automazione registrata.')}</div>}
           {!runsLoading && runs.length > 0 && (
-            <div className="automation-runs">
-              {runs.map(run => (
-                <details className="automation-run" key={run.id}>
-                  <summary>
-                    <span className={`automation-status status-${run.status}`}>{t(runStatusLabel(run.status))}</span>
-                    <span>{new Date(run.startedAt).toLocaleString()}</span>
-                    <span>{run.trigger === 'manual' ? t('manuale') : t('pianificata')}</span>
-                    {run.telegramStatus && <span>Telegram: {run.telegramStatus}{run.telegramDocuments ? ` · ${run.telegramDocuments} file` : ''}</span>}
-                    {typeof run.durationMs === 'number' && <span>{Math.round(run.durationMs / 1000)}s</span>}
-                  </summary>
-                  {run.error && <p className="automation-run-error">{run.error}</p>}
-                  {run.output && <pre className="automation-output">{run.output.slice(0, 12_000)}</pre>}
-                  {run.telegramError && <p className="automation-run-error">Telegram: {run.telegramError}</p>}
-                </details>
-              ))}
+            <div className="automation-run-list">
+              {[...runs].sort((a, b) => b.startedAt - a.startedAt).map(run => {
+                const artifacts = run.sessionId ? runArtifacts[run.sessionId] ?? [] : [];
+                const job = jobs.find(item => item.id === run.jobId);
+                return (
+                  <article className={`automation-session status-${run.status}`} key={run.id}>
+                    <header>
+                      <div className="automation-session-heading">
+                        <span className={`automation-status status-${run.status}`}>{t(runStatusLabel(run.status))}</span>
+                        <strong>{job ? formatAutomationDate(run.startedAt, job.timezone) : new Date(run.startedAt).toLocaleString()}</strong>
+                        <span>{run.trigger === 'manual' ? t('manuale') : t('pianificata')}</span>
+                        {typeof run.durationMs === 'number' && <span>{Math.round(run.durationMs / 1000)}s</span>}
+                      </div>
+                      {run.sessionId && <small className="automation-session-id">{run.sessionId}</small>}
+                    </header>
+                    {run.error && <p className="automation-run-error">{run.error}</p>}
+                    {run.output && <pre className="automation-output">{run.output.slice(0, 12_000)}</pre>}
+                    {run.sessionId && artifactsLoading && <p className="admin-field-note">{t('Cerco gli artefatti…')}</p>}
+                    {run.sessionId && artifacts.length > 0 && (
+                      <div className="automation-session-artifacts">
+                        <span>{t('Artefatti')}</span>
+                        {artifacts.map(artifact => (
+                          <a key={artifact.id} href={artifactUrl(run.sessionId!, artifact.id)} target="_blank" rel="noreferrer">
+                            {artifact.name}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                    {run.sessionId && !artifactsLoading && artifacts.length === 0 && <p className="automation-session-empty">{t('Nessun artefatto in questa sessione.')}</p>}
+                    {run.telegramError && <p className="automation-run-error">Telegram: {run.telegramError}</p>}
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>

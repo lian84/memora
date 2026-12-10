@@ -317,6 +317,10 @@ export interface AgentRef {
   officeProjectId?: string;
   /** Sessione PM dell'Ufficio, nascosta dalla sidebar normale. */
   officePm?: boolean;
+  /** Automazione che ha creato la sessione; usata per nasconderla dalla sidebar. */
+  automationJobId?: string;
+  /** Run di automazione associata alla sessione. */
+  automationRunId?: string;
 }
 
 interface ContextRef {
@@ -445,7 +449,7 @@ export class AgentService {
    *
    * Se modelId è fornito, usa quel modello; altrimenti usa il default da configurazione.
    */
-  async createSession(modelId?: string, provider?: ChatProvider, reasoningLevel?: ReasoningLevel, projectId?: string, agentProfileId?: string, options?: { autoTitle?: boolean; taskId?: string; extraSystemPrompt?: string; officeProjectId?: string; officePm?: boolean }): Promise<CreateSessionResult> {
+  async createSession(modelId?: string, provider?: ChatProvider, reasoningLevel?: ReasoningLevel, projectId?: string, agentProfileId?: string, options?: { autoTitle?: boolean; taskId?: string; extraSystemPrompt?: string; officeProjectId?: string; officePm?: boolean; automationJobId?: string; automationRunId?: string }): Promise<CreateSessionResult> {
     const profile = agentProfileId ? await this.resolveAgentProfile(agentProfileId) : null;
     const project = await this.loadProject(projectId, false);
     const requestedProvider = provider ?? project?.defaults.provider;
@@ -464,6 +468,8 @@ export class AgentService {
     agentRef.officeTaskId = options?.taskId;
     agentRef.officeProjectId = options?.officeProjectId;
     agentRef.officePm = options?.officePm;
+    agentRef.automationJobId = options?.automationJobId;
+    agentRef.automationRunId = options?.automationRunId;
     await loader.reload();
 
     const { session, extensionsResult } = await createAgentSession({
@@ -482,6 +488,12 @@ export class AgentService {
     }
     if (options?.officePm) {
       session.sessionManager.appendCustomEntry('memora.office-pm', { enabled: true });
+    }
+    if (options?.automationJobId) {
+      session.sessionManager.appendCustomEntry('memora.automation', {
+        jobId: options.automationJobId,
+        ...(options.automationRunId ? { runId: options.automationRunId } : {}),
+      });
     }
 
     // Associa lo stato per-turno della memoria a questa sessione.
@@ -566,6 +578,8 @@ export class AgentService {
     // dopo un riavvio, non solo alla creazione della sessione.
     if (sessionMeta.agent?.id === OFFICE_PM_PROFILE_ID) agentRef.officePm = true;
     if (sessionMeta.projectId && sessionMeta.agent?.id === OFFICE_PM_PROFILE_ID) agentRef.officeProjectId = sessionMeta.projectId;
+    agentRef.automationJobId = sessionMeta.automationJobId;
+    agentRef.automationRunId = sessionMeta.automationRunId;
     await loader.reload();
 
     const { session, extensionsResult } = await createAgentSession({
@@ -1167,6 +1181,8 @@ export class AgentService {
         ...(meta.projectId ? { projectId: meta.projectId } : {}),
         ...(meta.officeTaskId ? { officeTaskId: meta.officeTaskId } : {}),
         ...(meta.officePm ? { officePm: meta.officePm } : {}),
+        ...(meta.automationJobId ? { automationJobId: meta.automationJobId } : {}),
+        ...(meta.automationRunId ? { automationRunId: meta.automationRunId } : {}),
         ...(this.currentAgentInfo(meta.agent ?? null, currentProfiles) ? { agent: this.currentAgentInfo(meta.agent ?? null, currentProfiles) } : {}),
       });
     }
@@ -1192,6 +1208,8 @@ export class AgentService {
           ...(entry.projectId ? { projectId: entry.projectId } : {}),
           ...(entry.agentRef.officeTaskId ? { officeTaskId: entry.agentRef.officeTaskId } : {}),
           ...(entry.agentRef.officePm ? { officePm: entry.agentRef.officePm } : {}),
+          ...(entry.agentRef.automationJobId ? { automationJobId: entry.agentRef.automationJobId } : {}),
+          ...(entry.agentRef.automationRunId ? { automationRunId: entry.agentRef.automationRunId } : {}),
           ...(this.currentAgentInfo(entry.agent, currentProfiles) ? { agent: this.currentAgentInfo(entry.agent, currentProfiles) } : {}),
           draft: true,
         });
@@ -1202,7 +1220,7 @@ export class AgentService {
   }
 
   /** Legge archivio e progetto dalle custom entry Pi senza aprire un database. */
-  private async readSessionMeta(sessionId: SessionId, knownSessionFile?: string): Promise<{ archived: boolean; projectId?: string; officeTaskId?: string; officePm?: boolean; agent?: SessionAgentSnapshot; mcp?: McpSessionSettings; context: SessionContextSettings; webEnabled: boolean; webSources: WebSource[]; nextWebSourceNumber: number; titleSource?: 'auto' | 'manual'; titleKind?: 'fallback' | 'llm'; titleAttempts?: number }> {
+  private async readSessionMeta(sessionId: SessionId, knownSessionFile?: string): Promise<{ archived: boolean; projectId?: string; officeTaskId?: string; officePm?: boolean; automationJobId?: string; automationRunId?: string; agent?: SessionAgentSnapshot; mcp?: McpSessionSettings; context: SessionContextSettings; webEnabled: boolean; webSources: WebSource[]; nextWebSourceNumber: number; titleSource?: 'auto' | 'manual'; titleKind?: 'fallback' | 'llm'; titleAttempts?: number }> {
     const sessionFile = knownSessionFile ?? await this.findSessionFile(sessionId);
     if (!sessionFile) return { archived: false, context: { ...DEFAULT_SESSION_CONTEXT }, webEnabled: false, webSources: [], nextWebSourceNumber: 1 };
     const sessionManager = SessionManager.open(sessionFile, this.sessionDir);
@@ -1213,6 +1231,8 @@ export class AgentService {
     let projectId: string | undefined;
     let officeTaskId: string | undefined;
     let officePm = false;
+    let automationJobId: string | undefined;
+    let automationRunId: string | undefined;
     let agent: SessionAgentSnapshot | undefined;
     let mcp: McpSessionSettings | undefined;
     let context: SessionContextSettings = { ...DEFAULT_SESSION_CONTEXT };
@@ -1235,6 +1255,11 @@ export class AgentService {
         if (typeof value === 'string' && value) officeTaskId = value;
       }
       if (customType === 'memora.office-pm') officePm = (entry.data as { enabled?: unknown } | undefined)?.enabled === true;
+      if (customType === 'memora.automation') {
+        const data = entry.data as { jobId?: unknown; runId?: unknown } | undefined;
+        if (typeof data?.jobId === 'string' && data.jobId) automationJobId = data.jobId;
+        if (typeof data?.runId === 'string' && data.runId) automationRunId = data.runId;
+      }
       if (customType === 'memora.agent') {
         const value = entry.data?.agent;
         agent = value === null ? undefined : this.parseSessionAgent(value);
@@ -1265,7 +1290,7 @@ export class AgentService {
         };
       }
     }
-    return { archived, projectId, ...(officeTaskId ? { officeTaskId } : {}), ...(officePm ? { officePm } : {}), ...(agent ? { agent } : {}), ...(mcp ? { mcp } : {}), context, webEnabled, webSources, nextWebSourceNumber, ...(titleSource ? { titleSource } : {}), ...(titleKind ? { titleKind } : {}), ...(titleAttempts !== undefined ? { titleAttempts } : {}) };
+    return { archived, projectId, ...(officeTaskId ? { officeTaskId } : {}), ...(officePm ? { officePm } : {}), ...(automationJobId ? { automationJobId } : {}), ...(automationRunId ? { automationRunId } : {}), ...(agent ? { agent } : {}), ...(mcp ? { mcp } : {}), context, webEnabled, webSources, nextWebSourceNumber, ...(titleSource ? { titleSource } : {}), ...(titleKind ? { titleKind } : {}), ...(titleAttempts !== undefined ? { titleAttempts } : {}) };
   }
 
   /** Genera il titolo della prima richiesta: fallback locale + eventuale titolo LLM. */

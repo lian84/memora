@@ -76,7 +76,7 @@ export class AutomationRunner {
             job.reasoningLevel,
             job.projectId,
             job.agentProfileId,
-            { autoTitle: false },
+            { autoTitle: false, automationJobId: job.id, automationRunId: run.id },
           );
           sessionId = created.sessionId;
           const current: AutomationRun = { ...run, ...(sessionId ? { sessionId } : {}) };

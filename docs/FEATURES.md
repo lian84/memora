@@ -65,6 +65,7 @@ Last updated: 2026-12-10.
 - [x] Telegram groups with forum topics: one private supergroup per workspace, General as the default session, each secondary topic as a Memora session. Group-scoped pairing, topic creation with `/new *project [agent]`, a group default project/agent plus per-topic project and agent overrides, optional `[Project]` topic titles with explicit sync, contextual commands, thread-aware replies/typing/documents/artifacts, pending-turn recovery, a native group command menu with contextual `/help`, and an admin group panel.
 - [x] Opt-in per-chat Telegram sharing from the web composer: final answers or full conversation, optional PDF/Office delivery, last-error visibility and shared read state. Telegram-originated turns are never duplicated.
 - [x] Jobs and run history stored under `$MEMORA_DATA_DIR/automations/`.
+- [x] Automation sessions are marked, hidden from the project chat list, and shown newest-first in the automation page as read-only outcome/artifact sessions (no composer).
 
 ## 2. Memory and Second Brain
 

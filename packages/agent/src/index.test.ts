@@ -128,6 +128,18 @@ afterEach(() => {
 
 describe('AgentService', () => {
   describe('createSession', () => {
+    it('persiste i metadati della sessione di automazione', async () => {
+      const appendCustomEntry = vi.fn();
+      (mockSessionObj as unknown as { sessionManager: { appendCustomEntry: ReturnType<typeof vi.fn> } }).sessionManager.appendCustomEntry = appendCustomEntry;
+      const service = new AgentService(baseConfig);
+      await service.createSession(undefined, undefined, undefined, undefined, undefined, {
+        autoTitle: false,
+        automationJobId: 'job_test',
+        automationRunId: 'run_test',
+      });
+      expect(appendCustomEntry).toHaveBeenCalledWith('memora.automation', { jobId: 'job_test', runId: 'run_test' });
+    });
+
     it('dovrebbe creare una nuova sessione con OpenRouter', async () => {
       const service = new AgentService(baseConfig);
       const result = await service.createSession();
@@ -155,6 +167,21 @@ describe('AgentService', () => {
         '/tmp/memora/data/pi-sessions/test-session-123.jsonl'
       );
 
+      service.disposeAll();
+    });
+
+    it('espone i metadati della sessione di automazione nella lista', async () => {
+      const service = new AgentService(baseConfig);
+      const created = await service.createSession(undefined, undefined, undefined, undefined, undefined, {
+        autoTitle: false,
+        automationJobId: 'job_test',
+        automationRunId: 'run_test',
+      });
+      const sessions = await service.listSessions(false, true);
+      expect(sessions.find(session => session.sessionId === created.sessionId)).toMatchObject({
+        automationJobId: 'job_test',
+        automationRunId: 'run_test',
+      });
       service.disposeAll();
     });
 
