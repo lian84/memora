@@ -6,7 +6,7 @@ This is the single functional registry for the project. It describes what is
 implemented, the expected behavior and the known limitations. The README links
 here; architectural decisions are in [`DECISIONS.md`](DECISIONS.md).
 
-Last updated: 2026-12-03.
+Last updated: 2026-12-10.
 
 ## 1. Chat and sessions
 

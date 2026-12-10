@@ -1,15 +1,15 @@
 # Roadmap
 
-> Release pubblica corrente: **v0.4.0** — 3 dicembre 2026.
+> Release pubblica corrente: **v0.5.0** — 10 dicembre 2026.
 > P0 e P1 sono completati: installazione, aggiornamento, backup/restore e
 > rollback sono stati validati manualmente su Debian 13, mentre il provider
 > locale resta sperimentale e aperto al test della community.
 > Le fasi 0–7 descrivono il percorso del nucleo; le caselle indicano ciò che è
 > effettivamente completo. Le sezioni successive raccolgono integrazioni,
 > hardening e stabilizzazione. Non sono promesse di date.
-> L'ufficio è in sviluppo sul branch `feat/office`: roster, impostazioni, task
-> manuali, chat PM, delega e approvazioni sono operativi; trigger, inbox delle
-> approvazioni e Telegram restano le milestone successive.
+> L'ufficio è parte della release: roster, impostazioni, task manuali, chat PM,
+> delega, approvazioni, Kanban e consegne sono operativi; trigger, notifiche
+> Telegram del PM e budget/quote restano le milestone successive.
 > Dettaglio funzionalità: [`docs/FEATURES.md`](docs/FEATURES.md).
 
 ## Fase 0 — Bootstrap

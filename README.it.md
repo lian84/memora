@@ -22,7 +22,7 @@
 
 <p align="center">
   <a href="https://github.com/lian84/memora/actions/workflows/ci.yml"><img src="https://github.com/lian84/memora/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/status-v0.4.0-blue" alt="v0.4.0">
+  <img src="https://img.shields.io/badge/status-v0.5.0-blue" alt="v0.5.0">
   <img src="https://img.shields.io/badge/node-24-5FA04E" alt="Node.js 24">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg" alt="Licenza: AGPL-3.0-only"></a>
 </p>
@@ -34,7 +34,7 @@
 ---
 
 > [!WARNING]
-> Memora **v0.4.0** è la release pubblica corrente. Il nucleo è utilizzabile e
+> Memora **v0.5.0** è la release pubblica corrente. Il nucleo è utilizzabile e
 > testato; la validazione operativa P0/P1 è completa, ma il provider locale è
 > sperimentale e manca ancora una security review completa. Non esporre il
 > servizio su Internet senza HTTPS, reverse proxy e una revisione della
@@ -86,14 +86,12 @@ Il registro completo delle funzionalità, con stato e limiti noti, è in
 
 ## Stato
 
-v0.4.0: chat multi-provider con OpenRouter, OpenCode Go, OpenAI, Anthropic e un
-endpoint locale OpenAI-compatible sperimentale. Il provider locale ha un editor
-amministrativo e gestione atomica di `models.json`; attende ancora una
-validazione della community con modelli locali reali. I controlli operativi P0 e
-P1, inclusi installazione pulita, aggiornamento, backup/restore cifrato e
-rollback, sono stati validati manualmente su Debian 13. Vedi
-[`docs/FEATURES.it.md`](docs/FEATURES.it.md) per lo stato aggiornato e i limiti
-noti. Note di release: [v0.4.0](docs/RELEASE-0.4.0.it.md).
+v0.5.0: Memora Office entra nella release principale con Project Manager, bot
+specialisti, Kanban, approvazioni, brief condivisi, consegne strutturate e vista
+Processo in sola lettura. I cataloghi chat di OpenRouter e OpenCode Go vengono
+letti a runtime e i renderer PDF/DOCX condividono lo stesso tema documentale.
+Vedi [`docs/FEATURES.it.md`](docs/FEATURES.it.md) per lo stato aggiornato e i
+limiti noti. Note di release: [v0.5.0](docs/RELEASE-0.5.0.it.md).
 
 ## Funzionalità principali
 
@@ -160,7 +158,7 @@ Vedi [Installazione, ripristino e aggiornamento](docs/INSTALL.it.md).
 - [Backup](docs/BACKUP.it.md)
 - [Esportazione dati](docs/EXPORT.it.md)
 - [Aggiornamenti](docs/UPDATES.it.md)
-- [Note di release v0.4.0](docs/RELEASE-0.4.0.it.md)
+- [Note di release v0.5.0](docs/RELEASE-0.5.0.it.md)
 - [Installa Memora come app](docs/PWA.it.md)
 - [Accesso remoto con Tailscale](docs/TAILSCALE.it.md)
 - [Provider locale OpenAI-compatible](docs/LOCAL-PROVIDER.it.md)

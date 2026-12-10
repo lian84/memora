@@ -6,7 +6,7 @@ Questa è la fonte funzionale unica del progetto. Descrive ciò che è già
 implementato, il comportamento atteso e i limiti noti. Il README rimanda qui;
 le decisioni architetturali sono in [`DECISIONS.it.md`](DECISIONS.it.md).
 
-Ultimo aggiornamento: 2026-12-03.
+Ultimo aggiornamento: 2026-12-10.
 
 ## 1. Chat e sessioni
 
