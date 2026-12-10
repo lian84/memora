@@ -14,6 +14,8 @@ export interface ProviderModel {
   name: string;
   provider: ProviderId;
   api?: string;
+  /** Endpoint specifico del modello, quando diverso da quello del provider. */
+  baseUrl?: string;
   contextWindow?: number;
   maxTokens?: number;
   costInput?: number;

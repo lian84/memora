@@ -227,10 +227,17 @@ del Curator.
 
 Le credenziali provider sono in `$MEMORA_DATA_DIR/config/secrets.json` con mode
 `0600`, temp + rename. Solo `openrouter` e `opencode-go` sono ammessi; le API
-restituiscono stato e sorgente, mai il valore. OpenRouter usa il catalogo Pi;
-OpenCode Go usa `GET https://opencode.ai/inference/go/v1/models`, arricchito con
-il catalogo Pi, cache 10 minuti e fallback Pi/cache. I modelli OpenCode Go sono
-ID bare (es. `deepseek-v4.1-flash`) e il Curator richiede un modello
+restituiscono stato e sorgente, mai il valore. OpenRouter e OpenCode Go usano
+il rispettivo catalogo remoto, cache 10 minuti e fallback Pi/cache. OpenRouter
+legge `GET https://openrouter.ai/api/v1/models`, oppure `/models/user` quando
+la chiave è valida, e unisce i router sintetici di Pi (es. `auto`). OpenCode Go
+usa `GET https://opencode.ai/inference/go/v1/models`. Il catalogo remoto è la
+fonte per la lista chat: include i modelli nuovi anche se assenti da Pi,
+escludendo batch-only, embedding e decision. API ed endpoint remoti vengono
+mappati su Pi (`openai-completions`, `openai-responses`,
+`anthropic-messages`, `google-generative-ai`) e registrati nativamente nel
+runtime prima di creare, riprendere o cambiare sessione. I modelli OpenCode Go
+sono ID bare (es. `deepseek-v4.1-flash`) e il Curator richiede un modello
 OpenAI-compatible. La UI mostra i campi
 restart-required e non esegue riavvii privilegiati. I preset Lite/Standard sono
 anteprime non distruttive; ogni applicazione passa dalla PATCH validata.

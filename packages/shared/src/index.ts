@@ -204,6 +204,10 @@ export interface AgentServiceConfig {
   chatReasoningLevel?: import('./providers.js').ReasoningLevel;
   /** API key runtime per provider; non vengono scritte su disco. */
   providerApiKeys?: Partial<Record<import('./providers.js').ProviderId, string>>;
+  /** Catalogo OpenCode Go remoto; arricchisce/aggiorna i modelli nativi Pi. */
+  getOpenCodeModels?: () => Promise<import('./providers.js').ProviderModel[]>;
+  /** Catalogo OpenRouter remoto; arricchisce/aggiorna i modelli nativi Pi. */
+  getOpenRouterModels?: () => Promise<import('./providers.js').ProviderModel[]>;
   /** Servizio memoria opzionale per il retrieval di contesto. */
   memoryService?: MemoryServiceLike;
   /** Writer opzionale che propone candidati memoria dopo un turno. */

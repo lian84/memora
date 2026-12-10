@@ -3539,6 +3539,41 @@ PDF risultavano visivamente diversi.
   l’impaginazione riga/pagina dipende ancora dal renderer del formato.
 
 ---
+## ADR-098 — Catalogo remoto OpenCode Go autorevole per la chat
+**Data:** 2026-12-09
+**Stato:** accettato
+
+### Contesto
+
+La lista dei modelli chat veniva dal catalogo incluso in Pi. L’amministrazione
+usava il catalogo remoto OpenCode Go ma scartava ogni modello il cui ID non era
+noto a Pi. I nuovi modelli OpenCode Go erano quindi invisibili e selezionarli
+avrebbe fatto fallire la risoluzione del modello. Il catalogo remoto espone
+inoltre più protocolli API e tipi di modello non chat.
+
+### Decisione
+
+- Usare ogni voce remota `type=chat` con una mappatura API supportata come
+  catalogo chat; i metadati Pi arricchiscono soltanto le voci e forniscono il
+  fallback quando la richiesta remota fallisce.
+- Mappare i nomi API remoti e i base URL per modello sulle API native di Pi,
+  escludendo i modelli embedding e decision.
+- Registrare i modelli risultanti nel runtime nativo del provider Pi prima
+  della creazione, ripresa e modifica di una sessione, preservando streaming,
+  autenticazione e header di sessione OpenCode del provider.
+
+### Conseguenze
+
+- I nuovi modelli chat OpenCode Go compaiono senza aggiornare il catalogo Memora
+  o Pi e possono essere selezionati per l’inferenza.
+- Il Curator mantiene il requisito più restrittivo di compatibilità OpenAI.
+- I guasti del catalogo remoto mantengono la cache/Pi precedente; i modelli
+  presenti solo in remoto non sono risolvibili mentre è attivo il fallback.
+- La lista remota in cache si aggiorna dopo il TTL o esplicitamente
+  dall’amministrazione; l’inferenza stessa non è verificata dai soli test del
+  catalogo.
+
+---
 ## ADR-099 — Inferire il contenuto HTML del PDF invece di stamparne il sorgente
 **Data:** 2026-12-09
 **Stato:** accettato
@@ -3566,3 +3601,43 @@ invece dell’impaginazione prevista.
 - I PDF già generati restano invariati e vanno rigenerati.
 - I frammenti HTML richiedono ancora un formato HTML esplicito perché sono
   ambigui rispetto al contenuto Markdown.
+
+---
+## ADR-100 — Catalogo remoto OpenRouter con metadati Pi
+**Data:** 2026-12-09
+**Stato:** accettato
+
+### Contesto
+
+La correzione di OpenCode Go ha reso autorevole il catalogo remoto, ma
+OpenRouter usava ancora la lista inclusa in Pi. Pi include 415 modelli
+OpenRouter mentre il catalogo live conteneva 475 modelli con output testuale, 85
+dei quali sconosciuti a Pi. I nuovi modelli erano invisibili e non selezionabili.
+La lista live contiene anche pseudo-modelli batch-only, modelli solo immagine e
+voci in scadenza.
+
+### Decisione
+
+- Usare `GET /api/v1/models/user` quando la chiave OpenRouter è valida, con
+  fallback al catalogo pubblico `GET /api/v1/models` su 401/403/404.
+- Includere solo i modelli che espongono `/api/v1/chat/completions`, producono
+  testo e non sono oltre la data di scadenza.
+- Convertire i prezzi per token in costi per milione, preferire limiti, prezzi e
+  capability live e mantenere i metadati Pi per i modelli noti (compresi API e
+  base URL curati).
+- Unire le voci remote ai router sintetici di Pi come `auto` e
+  `openrouter/free` quando l’endpoint remoto li omette. Le altre voci solo-Pi
+  vengono scartate perché sono pseudo-modelli `:batch` o modelli ritirati.
+- Registrare i modelli risultanti nel provider nativo OpenRouter di Pi. I
+  modelli sconosciuti usano `openai-completions`; i template sono scelti per API
+  così un modello Anthropic non eredita flag di compatibilità OpenAI.
+
+### Conseguenze
+
+- La lista chat OpenRouter riflette il catalogo live senza aggiornare Pi,
+  mantenendo i router sintetici e il protocollo per modello curato da Pi.
+- I modelli solo-remoti restano non selezionabili mentre la richiesta remota
+  fallisce e il fallback Pi è attivo; la cache precedente li mantiene
+  disponibili per 10 minuti più il riuso stale.
+- La disponibilità dipende comunque dall’account/chiave; il catalogo pubblico
+  può elencare un modello che la chiave configurata non può chiamare.

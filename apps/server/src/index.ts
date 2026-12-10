@@ -2,7 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fastify, { type FastifyReply } from 'fastify';
 import { AgentService } from '@memora/agent';
-import { AgentServiceError, REASONING_LEVELS, isChatProvider, isOfficeArtifactKind, type MemoryCandidateStatus, type ProviderId, type ReasoningLevel, type RuntimeSettings, type SessionContextSettings } from '@memora/shared';
+import { AgentServiceError, REASONING_LEVELS, isChatProvider, isOfficeArtifactKind, type MemoryCandidateStatus, type ProviderId, type ProviderModel, type ReasoningLevel, type RuntimeSettings, type SessionContextSettings } from '@memora/shared';
 import { MemoryWriterQueue } from './memory-writer-queue.js';
 import { AdminSettingsStore } from './settings.js';
 import { RuntimeMetrics } from './metrics.js';
@@ -249,7 +249,7 @@ const mcpRuntime = {
   },
 };
 
-const agentService = new AgentService({
+const agentService: AgentService = new AgentService({
   dataDir,
   cwd,
   assistantCwd,
@@ -263,6 +263,8 @@ const agentService = new AgentService({
     anthropic: secretStore.getKey('anthropic'),
     local: secretStore.getKey('local'),
   },
+  getOpenCodeModels: async (): Promise<ProviderModel[]> => (await catalog?.getCatalog('opencode-go'))?.models ?? [],
+  getOpenRouterModels: async (): Promise<ProviderModel[]> => (await catalog?.getCatalog('openrouter'))?.models ?? [],
   memoryService,
   memoryWriter: memoryWriterQueue ?? memoryWriter,
   projectStore,
@@ -482,8 +484,8 @@ app.addHook('onRequest', async (request, reply) => {
   return reply.status(503).send({ error: 'maintenance', message: 'Backup in corso: riprova tra poco' });
 });
 
-const catalog = new ModelCatalogService({
-  getPiModels: provider => agentService.getProviderModels(provider),
+const catalog: ModelCatalogService = new ModelCatalogService({
+  getPiModels: (provider): Promise<ProviderModel[]> => agentService.getProviderModels(provider),
   getApiKey: provider => secretStore.getKey(provider),
 });
 

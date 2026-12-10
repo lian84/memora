@@ -6,6 +6,12 @@ All notable changes to Memora are documented here.
 
 ### Fixed
 
+- Chat now lists every OpenCode Go chat model from the remote catalog, even
+  when absent from Pi's bundled catalog, and registers them in Pi with the
+  correct API and endpoint so they can be selected and used.
+- Chat now lists OpenRouter models from the live catalog (personal when the
+  key allows it, public otherwise), excluding batch-only, image-only and
+  expired entries while keeping Pi's synthetic routers.
 - PDF creation now detects full HTML documents when `contentFormat` is
   omitted, preventing HTML source from being printed as Markdown text.
 

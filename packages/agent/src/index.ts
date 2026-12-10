@@ -1916,7 +1916,7 @@ export class AgentService {
     const models = provider ? modelRuntime.getModels(provider) : modelRuntime.getModels();
 
     return models
-      .filter((m) => m.type === 'chat' && isChatProvider(m.provider))
+      .filter((m) => (m.type === undefined || m.type === 'chat') && isChatProvider(m.provider))
       .map((m): AvailableModel => ({
         id: m.id,
         name: m.name,
@@ -1936,18 +1936,19 @@ export class AgentService {
 
   /** Catalogo Pi per il provider; non esegue inferenza. */
   async getProviderModels(provider: ChatProvider): Promise<ProviderModel[]> {
-    const models = await this.getAvailableModels(provider);
+    const modelRuntime = await this.createBuiltinModelRuntime();
+    const models = provider ? modelRuntime.getModels(provider) : modelRuntime.getModels();
     return models.map((model): ProviderModel => ({
       id: model.id,
       name: model.name,
       provider,
       api: model.api,
       contextWindow: model.contextWindow,
-      costInput: model.costInput,
-      costOutput: model.costOutput,
+      costInput: model.cost.input,
+      costOutput: model.cost.output,
       reasoning: model.reasoning,
-      reasoningLevels: model.reasoningLevels,
-      isFree: model.isFree,
+      reasoningLevels: reasoningLevelsForModel(model),
+      isFree: model.cost.input === 0 && model.cost.output === 0,
     }));
   }
 
@@ -1979,6 +1980,10 @@ export class AgentService {
     const entry = this.sessions.get(sessionId);
     if (!entry) {
       throw new AgentServiceError('session_not_found', `Sessione non trovata: ${sessionId}`);
+    }
+    const targetProvider = provider ?? entry.provider;
+    if (targetProvider === 'opencode-go' || targetProvider === 'openrouter') {
+      await this.registerRemoteModels(entry.modelRuntime, targetProvider);
     }
 
     const resolved = this.resolveModel(entry.modelRuntime, modelId, provider ?? entry.provider, !!provider);
@@ -2771,12 +2776,64 @@ export class AgentService {
   /* Helpers interni                                                    */
   /* ------------------------------------------------------------------ */
 
-  private async createModelRuntime(): Promise<ModelRuntime> {
+  private async createBuiltinModelRuntime(): Promise<ModelRuntime> {
     // authPath e modelsPath sotto MEMORA_DATA_DIR/.pi, mai ~/.pi
     return ModelRuntime.create({
       authPath: `${this.agentDir}/auth.json`,
       modelsPath: `${this.agentDir}/models.json`,
     });
+  }
+
+  private async createModelRuntime(): Promise<ModelRuntime> {
+    const runtime = await this.createBuiltinModelRuntime();
+    await this.registerRemoteModels(runtime, 'openrouter');
+    await this.registerRemoteModels(runtime, 'opencode-go');
+    return runtime;
+  }
+
+  /** Registra il catalogo remoto come modelli nativi Pi, preservando API e header del provider. */
+  private async registerRemoteModels(runtime: ModelRuntime, providerId: 'openrouter' | 'opencode-go'): Promise<void> {
+    const load = providerId === 'openrouter' ? this.config.getOpenRouterModels : this.config.getOpenCodeModels;
+    if (!load) return;
+    const remoteModels = await load();
+    const provider = runtime.getProvider(providerId);
+    const builtins = provider?.getModels() ?? [];
+    if (!provider || builtins.length === 0 || remoteModels.length === 0) return;
+    const byId = new Map(builtins.map(model => [model.id, model]));
+    const models = remoteModels.map((model): (typeof builtins)[number] => {
+      const api = model.api ?? builtins[0]!.api;
+      // Un template di un'API diversa trascinerebbe compat e thinkingLevelMap errati.
+      const template = byId.get(model.id) ?? builtins.find(candidate => candidate.api === api) ?? builtins[0]!;
+      const input = model.input
+        ?.map((item): 'text' | 'image' | undefined => item === 'text' ? 'text' : item === 'image' || item.startsWith('image/') ? 'image' : undefined)
+        .filter((item): item is 'text' | 'image' => item !== undefined);
+      const thinkingLevelMap = model.reasoningLevels?.length
+        ? Object.fromEntries(REASONING_LEVELS.map(level => [level, model.reasoningLevels?.includes(level) ? level : null]))
+        : (template.api === api ? template.thinkingLevelMap : undefined);
+      return {
+        ...template,
+        id: model.id,
+        name: model.name,
+        api,
+        baseUrl: model.baseUrl ?? template.baseUrl,
+        contextWindow: model.contextWindow ?? template.contextWindow,
+        maxTokens: model.maxTokens ?? template.maxTokens,
+        input: input ?? template.input,
+        cost: { input: model.costInput ?? template.cost.input, output: model.costOutput ?? template.cost.output, cacheRead: template.cost.cacheRead, cacheWrite: template.cost.cacheWrite },
+        reasoning: model.reasoning ?? template.reasoning,
+        thinkingLevelMap,
+        ...(template.api !== api ? { compat: undefined } : {}),
+      };
+    });
+    const nativeProvider = {
+      ...provider,
+      models,
+      // Il catalogo remoto è la fonte: il refresh nativo di Pi filtra di nuovo la lista.
+      refreshModels: undefined,
+      getModels: () => models,
+      getAllModels: () => models,
+    };
+    runtime.registerNativeProvider(nativeProvider);
   }
 
   private async loadProject(projectId: string | undefined, allowArchived: boolean): Promise<ProjectRecord | undefined> {

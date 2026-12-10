@@ -3626,6 +3626,40 @@ not the heading, table, header or footer theme, so DOCX and PDF looked different
   line/page layout still depends on the format renderer.
 
 ---
+## ADR-098 — Remote OpenCode Go catalog is authoritative for chat
+**Date:** 2026-12-09
+**Status:** accepted
+
+### Context
+
+The chat model list came from Pi's bundled catalog. Administration used the
+remote OpenCode Go catalog but discarded every model whose ID was unknown to
+Pi. New OpenCode Go models were therefore invisible, and selecting one would
+fail model resolution. The remote catalog also exposes multiple API protocols
+and non-chat model types.
+
+### Decision
+
+- Use every remote `type=chat` entry with a supported API mapping as the chat
+  catalog; Pi metadata only enriches entries and provides a fallback when the
+  remote request fails.
+- Map remote API names and per-model base URLs to Pi's native APIs, excluding
+  embedding and decision models.
+- Register the resulting models in Pi's native provider runtime before session
+  creation, resume and model changes, preserving built-in provider streaming,
+  authentication and OpenCode session headers.
+
+### Consequences
+
+- New OpenCode Go chat models appear without a Memora or Pi catalog update and
+  can be selected for inference.
+- The Curator keeps its stricter OpenAI-compatible requirement.
+- Remote catalog failures retain the previous cache/Pi fallback; models that
+  exist only remotely cannot be resolved while that fallback is active.
+- The cached remote list is refreshed after its TTL or explicitly from
+  Administration; inference itself remains untested by catalog-only checks.
+
+---
 ## ADR-099 — Infer PDF HTML content instead of printing its source
 **Date:** 2026-12-09
 **Status:** accepted
@@ -3653,3 +3687,42 @@ intended layout.
 - Previously generated PDFs are unchanged and must be regenerated.
 - HTML fragments still require an explicit HTML format because they are
   ambiguous with Markdown content.
+
+---
+## ADR-100 — Remote OpenRouter catalog with Pi metadata
+**Date:** 2026-12-09
+**Status:** accepted
+
+### Context
+
+The OpenCode Go fix made the remote catalog authoritative, but OpenRouter still
+used Pi's bundled list. Pi ships 415 OpenRouter models while the live catalog
+contained 475 text-output models, 85 of which Pi did not know. New models were
+invisible and could not be selected. The live list also contains batch-only
+pseudo-models, image-only models and expiring entries.
+
+### Decision
+
+- Use `GET /api/v1/models/user` when an OpenRouter key is valid, falling back to
+  the public `GET /api/v1/models` on 401/403/404.
+- Include only models that expose `/api/v1/chat/completions`, produce text and
+  are not past their expiration date.
+- Convert per-token prices to per-million costs, prefer live limits, pricing and
+  capability metadata, and keep Pi metadata for known models (including its
+  curated API and base URL).
+- Union remote entries with Pi's synthetic routers such as `auto` and
+  `openrouter/free` when the remote endpoint omits them. Other Pi-only entries
+  are dropped because they are `:batch` pseudo-models or retired models.
+- Register the resulting models in Pi's native OpenRouter provider. Unknown
+  models use `openai-completions`; templates are chosen by API so an
+  Anthropic model never inherits OpenAI compatibility flags.
+
+### Consequences
+
+- OpenRouter's chat list reflects the live catalog without a Pi update, while
+  retaining synthetic routers and Pi's curated per-model protocol.
+- Remote-only models remain unselectable while the remote request fails and the
+  Pi fallback is active; the previous cache keeps them available for 10 minutes
+  plus stale reuse.
+- Availability still depends on the account/key; the public catalog can list a
+  model that the configured key cannot call.

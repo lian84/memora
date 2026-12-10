@@ -28,8 +28,11 @@ sessioni esistenti non vengono modificate. Da questa sezione si possono anche
 abilitare o disabilitare i titoli automatici delle nuove chat; il fallback
 locale resta sempre disponibile. La sezione **Memory Curator** sceglie
 provider e modello separati e riutilizza la stessa chiave del provider, senza
-chiederne una seconda. OpenRouter, OpenAI e Anthropic usano il catalogo Pi;
-OpenCode Go usa l'endpoint remoto con cache di 10 minuti e fallback al catalogo Pi.
+chiederne una seconda. OpenRouter e OpenCode Go usano i rispettivi cataloghi
+remoti con cache di 10 minuti e fallback al catalogo Pi; OpenAI e Anthropic
+usano il catalogo Pi. OpenRouter legge `/models/user` quando la chiave è
+valida e ripiega sulla lista pubblica `/models`, mantenendo i router sintetici
+di Pi come `auto`.
 
 Retrieval mode, topK/maxChars, soglie Curator, reasoning, provider/modello Curator,
 default Chat e titoli automatici si applicano a caldo; embeddings e abilitazione/disabilitazione del

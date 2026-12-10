@@ -70,10 +70,14 @@ const mockSessionObj = {
   
 } as unknown as AgentSession;
 
+const mockRegisterNativeProvider = vi.fn();
+const mockGetProvider = vi.fn();
 const mockModelRuntimeObj = {
   setRuntimeApiKey: mockSetRuntimeApiKey,
   getModel: mockGetModel,
   getModels: vi.fn(),
+  getProvider: mockGetProvider,
+  registerNativeProvider: mockRegisterNativeProvider,
   hasConfiguredAuth: vi.fn(),
 } as unknown as ModelRuntime;
 
@@ -98,6 +102,8 @@ beforeEach(() => {
     } as unknown as CreateAgentSessionResult);
   mockModelRuntimeCreate.mockResolvedValue(mockModelRuntimeObj);
   mockGetModel.mockReturnValue({ id: 'openrouter/auto' });
+  mockGetProvider.mockReturnValue(undefined);
+  mockRegisterNativeProvider.mockReset();
   mockSessionManagerCreate.mockReturnValue({} as unknown as ReturnType<typeof SessionManager.create>);
   (mockSessionObj as unknown as { sessionManager: { getCwd: () => string; appendCustomEntry: ReturnType<typeof vi.fn> } }).sessionManager = {
     getCwd: () => '/tmp/runtime',
@@ -261,6 +267,74 @@ describe('AgentService', () => {
         const { rm } = await import('node:fs/promises');
         await rm(dataDir, { recursive: true, force: true });
       }
+    });
+  });
+
+  describe('catalogo OpenCode Go', () => {
+    it('espone e risolve anche i modelli remoti assenti dal catalogo Pi', async () => {
+      const builtin = {
+        id: 'old-model', name: 'Old', provider: 'opencode-go', api: 'openai-completions',
+        baseUrl: 'https://opencode.ai/inference/go/openai/v1', input: ['text'],
+        cost: { input: 1, output: 2, cacheRead: 0, cacheWrite: 0 }, reasoning: false, contextWindow: 1000, maxTokens: 100,
+      };
+      mockGetProvider.mockReturnValue({ ...builtin, getModels: () => [builtin] });
+      let models = [builtin];
+      let registered: { getModels: () => typeof models } | undefined;
+      mockRegisterNativeProvider.mockImplementation((provider: NonNullable<typeof registered>) => { registered = provider; models = provider.getModels(); });
+      vi.mocked(mockModelRuntimeObj.getModels).mockImplementation(() => (registered?.getModels() ?? models) as unknown as ReturnType<ModelRuntime['getModels']>);
+      mockGetModel.mockImplementation((_provider?: string, modelId?: string) => models.find(model => model.id === modelId) as ReturnType<typeof mockGetModel>);
+      const getOpenCodeModels = vi.fn(async () => [{
+        id: 'new-model', name: 'New Model', provider: 'opencode-go' as const, api: 'openai-responses',
+        baseUrl: 'https://opencode.ai/inference/go/openai/v1', contextWindow: 200000, maxTokens: 10000,
+        costInput: 0.5, costOutput: 1, reasoning: true, isFree: false, input: ['text', 'image/png', 'application/pdf'], reasoningLevels: ['high'] as ['high'],
+      }]);
+      const service = new AgentService({ ...baseConfig, chatProvider: 'opencode-go', openRouterModel: 'new-model', getOpenCodeModels });
+
+      expect((await service.getAvailableModels('opencode-go')).map(model => model.id)).toEqual(['new-model']);
+      expect(models[0]).toMatchObject({ api: 'openai-responses', baseUrl: 'https://opencode.ai/inference/go/openai/v1', contextWindow: 200000, input: ['text', 'image'], cost: { input: 0.5, output: 1 }, thinkingLevelMap: { high: 'high', low: null } });
+      expect((await service.getAvailableModels('opencode-go'))[0]?.reasoningLevels).toEqual(['high']);
+      const session = await service.createSession();
+      await expect(service.setSessionModel(session.sessionId, 'new-model', 'opencode-go')).resolves.toMatchObject({ modelId: 'new-model', provider: 'opencode-go' });
+      expect(mockSessionObj.setModel).toHaveBeenCalledWith(expect.objectContaining({ id: 'new-model' }));
+      service.disposeAll();
+    });
+  });
+
+  describe('catalogo OpenRouter', () => {
+    it('registra e risolve i modelli remoti assenti dal catalogo Pi', async () => {
+      const builtin = {
+        id: 'openrouter/free', name: 'OpenRouter Free', provider: 'openrouter', api: 'openai-completions',
+        baseUrl: 'https://openrouter.ai/api/v1', input: ['text'],
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, reasoning: false, contextWindow: 1000, maxTokens: 100,
+        compat: { thinkingFormat: 'openrouter' },
+      };
+      mockGetProvider.mockImplementation((providerId?: string) => providerId === 'openrouter'
+        ? { ...builtin, getModels: () => [builtin] }
+        : undefined);
+      let models = [builtin];
+      let registered: { getModels: () => typeof models } | undefined;
+      mockRegisterNativeProvider.mockImplementation((provider: NonNullable<typeof registered>) => { registered = provider; models = provider.getModels(); });
+      vi.mocked(mockModelRuntimeObj.getModels).mockImplementation(() => (registered?.getModels() ?? models) as unknown as ReturnType<ModelRuntime['getModels']>);
+      mockGetModel.mockImplementation((_provider?: string, modelId?: string) => models.find(model => model.id === modelId) as ReturnType<typeof mockGetModel>);
+      const getOpenRouterModels = vi.fn(async () => [{
+        id: 'new/model', name: 'New Model', provider: 'openrouter' as const, api: 'openai-completions',
+        baseUrl: 'https://openrouter.ai/api/v1', contextWindow: 200000, maxTokens: 64000,
+        costInput: 1.5, costOutput: 7.5, reasoning: true, isFree: false, input: ['text', 'image'],
+        reasoningLevels: ['low', 'high'] as ['low', 'high'],
+      }]);
+      const service = new AgentService({ ...baseConfig, chatProvider: 'openrouter', openRouterModel: 'new/model', getOpenRouterModels });
+
+      expect((await service.getAvailableModels('openrouter')).map(model => model.id)).toEqual(['new/model']);
+      expect(models[0]).toMatchObject({
+        id: 'new/model', api: 'openai-completions', baseUrl: 'https://openrouter.ai/api/v1',
+        contextWindow: 200000, maxTokens: 64000, input: ['text', 'image'],
+        cost: { input: 1.5, output: 7.5 }, reasoning: true, compat: { thinkingFormat: 'openrouter' },
+      });
+      expect((await service.getAvailableModels('openrouter'))[0]?.reasoningLevels).toEqual(['low', 'high']);
+      const session = await service.createSession();
+      await expect(service.setSessionModel(session.sessionId, 'new/model', 'openrouter')).resolves.toMatchObject({ modelId: 'new/model', provider: 'openrouter' });
+      expect(mockSessionObj.setModel).toHaveBeenCalledWith(expect.objectContaining({ id: 'new/model' }));
+      service.disposeAll();
     });
   });
 
