@@ -4,6 +4,11 @@ All notable changes to Memora are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- PDF creation now detects full HTML documents when `contentFormat` is
+  omitted, preventing HTML source from being printed as Markdown text.
+
 ### Added
 
 - Keep one Impaginatore task per request/input set, deduplicate Consegna

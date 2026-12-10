@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderHtmlPdf, renderMarkdownPdf, renderPdfPreviewImage } from './pdf.js';
+import { renderHtmlPdf, renderMarkdownPdf, renderPdfPreviewImage, resolvePdfContentFormat } from './pdf.js';
 
 describe('renderMarkdownPdf', () => {
   it('genera un PDF valido da Markdown con titolo, elenco e codice', async () => {
@@ -15,6 +15,20 @@ describe('renderMarkdownPdf', () => {
   it('rifiuta documenti vuoti o troppo grandi', async () => {
     await expect(renderMarkdownPdf({ title: 'X', markdown: '   ' })).rejects.toThrow('empty_markdown');
     await expect(renderMarkdownPdf({ title: 'X', markdown: 'x'.repeat(30_001) })).rejects.toThrow('markdown_too_large');
+  });
+});
+
+
+describe('resolvePdfContentFormat', () => {
+  it('riconosce HTML completo anche senza contentFormat esplicito', () => {
+    expect(resolvePdfContentFormat('<!DOCTYPE html><html><body><h1>Titolo</h1></body></html>')).toBe('html');
+    expect(resolvePdfContentFormat('```html\n<html><body><h1>Titolo</h1></body></html>\n```')).toBe('html');
+  });
+
+  it('mantiene Markdown e rispetta il formato dichiarato', () => {
+    expect(resolvePdfContentFormat('# Titolo\n\nTesto')).toBe('markdown');
+    expect(resolvePdfContentFormat('<html><body>x</body></html>', 'markdown')).toBe('markdown');
+    expect(resolvePdfContentFormat('<div>Testo</div>', 'html')).toBe('html');
   });
 });
 

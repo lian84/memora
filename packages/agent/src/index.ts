@@ -66,7 +66,7 @@ export { readXlsxPreview, renderXlsxFromMarkdown } from './office-xlsx.js';
 export { renderPptxFromMarkdown } from './office-pptx.js';
 export { WebError, WebService } from './web.js';
 export { mergeWebSourcesWithNumbers } from './web-sources.js';
-import { renderHtmlPdf, renderHtmlPreviewImage, renderMarkdownPdf, renderPdfPreviewImage } from './pdf.js';
+import { renderHtmlPdf, renderHtmlPreviewImage, renderMarkdownPdf, renderPdfPreviewImage, resolvePdfContentFormat } from './pdf.js';
 import { McpClient, StdioTransport, toLlmContent } from '@earendil-works/pi-mcp';
 import { renderDocxFromMarkdown } from './office-docx.js';
 import { readXlsxPreview, renderXlsxFromMarkdown } from './office-xlsx.js';
@@ -1450,8 +1450,9 @@ export class AgentService {
 
   async createPdfArtifact(sessionId: SessionId, input: { title: string; markdown?: string; html?: string; format?: 'markdown' | 'html'; filename?: string; source?: ArtifactSource; theme?: OfficeDocumentTheme }): Promise<ChatArtifact> {
     if (!(await this.hasSession(sessionId))) throw new AgentServiceError('session_not_found', `Sessione non trovata: ${sessionId}`);
-    const rendered = input.format === 'html'
-      ? await renderHtmlPdf({ title: input.title, html: input.html ?? '', author: 'Memora', dataDir: this.config.dataDir, ...(input.theme ? { theme: input.theme } : {}) })
+    const format = resolvePdfContentFormat(input.html ?? input.markdown ?? '', input.format);
+    const rendered = format === 'html'
+      ? await renderHtmlPdf({ title: input.title, html: input.html ?? input.markdown ?? '', author: 'Memora', dataDir: this.config.dataDir, ...(input.theme ? { theme: input.theme } : {}) })
       : await renderMarkdownPdf({ title: input.title, markdown: input.markdown ?? '', author: 'Memora', ...(input.theme ? { theme: input.theme } : {}) });
     const filename = input.filename?.trim() || `${input.title.trim() || 'documento'}.pdf`;
     return this.artifactStore.save(sessionId, { name: filename.toLowerCase().endsWith('.pdf') ? filename : `${filename}.pdf`, kind: 'pdf', content: rendered.buffer, ...(input.source ? { source: input.source } : {}) });
@@ -2292,10 +2293,11 @@ export class AgentService {
                 }
               }
               if (params.format === 'pdf') {
-                const html = params.contentFormat === 'html';
+                const format = resolvePdfContentFormat(params.content, params.contentFormat);
+                const html = format === 'html';
                 const artifact = await this.createPdfArtifact(sessionId, {
                   title: params.title,
-                  ...(html ? { html: params.content, format: 'html' as const } : { markdown: params.content, format: 'markdown' as const }),
+                  ...(html ? { html: params.content, format } : { markdown: params.content, format }),
                   ...(filename ? { filename } : {}),
                   ...(theme ? { theme } : {}),
                 });

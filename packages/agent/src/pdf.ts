@@ -32,6 +32,12 @@ export interface HtmlPdfRenderInput {
   theme?: OfficeDocumentTheme;
 }
 
+/** Evita che un documento HTML venga stampato come testo dal renderer Markdown. */
+export function resolvePdfContentFormat(content: string, declared?: 'markdown' | 'html'): 'markdown' | 'html' {
+  if (declared) return declared;
+  return /<!doctype\s+html|<html\b/i.test(content) ? 'html' : 'markdown';
+}
+
 const MAX_MARKDOWN_CHARS = 30_000;
 const MAX_HTML_CHARS = 60_000;
 const MAX_PAGES = 30;

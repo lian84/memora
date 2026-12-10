@@ -3537,3 +3537,32 @@ PDF risultavano visivamente diversi.
   solo i file correnti canonici e l’eliminazione storica resta esplicita.
 - DOCX e PDF condividono tema, colori e intestazione/piè di pagina, ma
   l’impaginazione riga/pagina dipende ancora dal renderer del formato.
+
+---
+## ADR-099 — Inferire il contenuto HTML del PDF invece di stamparne il sorgente
+**Data:** 2026-12-09
+**Stato:** accettato
+
+### Contesto
+
+`layout_document` accettava un `contentFormat` opzionale. Quando un modello
+forniva un documento HTML completo ma ometteva quel campo, Memora selezionava
+esplicitamente il renderer Markdown. PDFKit stampava quindi doctype, tag e CSS
+come testo visibile. Il PDF generato era valido ma conteneva codice sorgente
+invece dell’impaginazione prevista.
+
+### Decisione
+
+- Risolvere il formato del contenuto PDF omesso dal contenuto: i documenti HTML
+  completi (compresi i blocchi di codice HTML) usano il renderer HTML; il testo
+  ordinario usa Markdown.
+- Applicare la stessa inferenza in `layout_document` e `createPdfArtifact`,
+  continuando a rispettare un formato dichiarato esplicitamente.
+
+### Conseguenze
+
+- I modelli non devono più ripetere `contentFormat=html` per un documento HTML
+  completo e non possono produrre accidentalmente un PDF con il sorgente.
+- I PDF già generati restano invariati e vanno rigenerati.
+- I frammenti HTML richiedono ancora un formato HTML esplicito perché sono
+  ambigui rispetto al contenuto Markdown.

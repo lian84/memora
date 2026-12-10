@@ -3624,3 +3624,32 @@ not the heading, table, header or footer theme, so DOCX and PDF looked different
   canonical current files, and deleting historical tasks remains explicit.
 - DOCX and PDF share the same base theme, colours and header/footer, but their
   line/page layout still depends on the format renderer.
+
+---
+## ADR-099 — Infer PDF HTML content instead of printing its source
+**Date:** 2026-12-09
+**Status:** accepted
+
+### Context
+
+`layout_document` accepted an optional `contentFormat`. When a model supplied
+a complete HTML document but omitted that field, Memora explicitly selected
+the Markdown renderer. PDFKit then printed doctype, tags and CSS as visible
+text. The generated PDF was valid but contained source code instead of the
+intended layout.
+
+### Decision
+
+- Resolve an omitted PDF content format from the content: complete HTML
+  documents (including HTML code fences) use the HTML renderer; ordinary text
+  uses Markdown.
+- Apply the same inference in `layout_document` and `createPdfArtifact`, while
+  continuing to respect an explicitly declared format.
+
+### Consequences
+
+- Models no longer need to repeat `contentFormat=html` for a full HTML
+  document, and cannot accidentally produce a source-code PDF by omitting it.
+- Previously generated PDFs are unchanged and must be regenerated.
+- HTML fragments still require an explicit HTML format because they are
+  ambiguous with Markdown content.
